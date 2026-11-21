@@ -149,3 +149,47 @@ jobs:
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
             --data-urlencode "text=SLK live run FAILED / INTERRUPTED $(date -u '+%Y-%m-%d %H:%M') UTC (${GITHUB_EVENT_NAME}). Log: ${RUN_URL}" \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" || true
+
+  study-recovery:
+    name: Recover unresolved Bishop study outcomes
+    needs: live
+    if: needs.live.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    continue-on-error: true
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '1410229777' }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_ENV: demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas pymysql "protobuf>=3.20" requests websocket-client
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/rr-recovery-minutes
+          key: rr-recovery-minutes-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: rr-recovery-minutes-v1-
+      - name: Bounded recovery with persisted retry cursor
+        continue-on-error: true
+        run: timeout 240s python -u -m slk.bishop_rr_recovery_cron
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: data/rr-recovery-minutes
+          key: rr-recovery-minutes-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bishop-study-hourly-recovery
+          path: reports/rr-recovery-cron/
+          retention-days: 7
+          if-no-files-found: ignore
