@@ -1,0 +1,26 @@
+name: Kevin source-chart stop comparison
+on:
+  push:
+    branches: [research/bishop-oc-h12-20261114]
+    paths: [.github/workflows/kk-stop-pilot.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Test execution ambiguity handling
+        run: python -m unittest discover -s research/kk_stop_pilot -p 'test_*.py'
+      - name: Compare frozen entries across stop variants
+        run: python research/kk_stop_pilot/run.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-source-stop-comparison
+          path: reports/kk-stop-pilot/
+          retention-days: 30
+          if-no-files-found: error
