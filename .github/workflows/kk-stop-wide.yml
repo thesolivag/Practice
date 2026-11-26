@@ -1,0 +1,59 @@
+name: Kevin broad structural stop comparison
+on:
+  push:
+    branches: [research/bishop-oc-h12-20261114]
+    paths: [.github/workflows/kk-stop-wide.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        pair: [EURUSD, GBPUSD, AUDUSD, NZDUSD, USDJPY, USDCAD, USDCHF, EURGBP, EURJPY, EURAUD, EURCAD, EURCHF, EURNZD, GBPJPY, GBPAUD, GBPCAD, GBPCHF, GBPNZD, AUDJPY, AUDCAD, AUDCHF, AUDNZD, NZDJPY, NZDCAD, NZDCHF, CADJPY, CADCHF, CHFJPY]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandas
+      - name: Execution tests
+        run: PYTHONPATH=.:research/kk_stop_wide python -m unittest discover -s research/kk_stop_wide -p 'test_*.py'
+      - uses: actions/download-artifact@v4
+        with:
+          name: year-inputs
+          run-id: 43680765429
+          github-token: ${{ github.token }}
+          path: year-inputs
+      - name: Compare frozen entry cohort
+        run: PYTHONPATH=. python research/kk_stop_wide/study.py --pair ${{ matrix.pair }} --inputs year-inputs --out result
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-stop-wide-${{ matrix.pair }}
+          path: result
+          if-no-files-found: error
+  report:
+    needs: study
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandas
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kk-stop-wide-*
+          path: combined
+      - run: PYTHONPATH=. python research/kk_stop_wide/study.py --report --inputs combined --out report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-stop-wide-report
+          path: report
+          if-no-files-found: error
