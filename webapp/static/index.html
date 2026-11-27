@@ -20,6 +20,7 @@
       <button data-tab="review">Trade review</button>
       <button data-tab="devices">Browsers</button>
       <button data-tab="settings">Settings</button>
+      <button data-tab="demo-review">Demo review</button>
       <button data-tab="status">Status</button>
     </nav>
   </header>
@@ -146,6 +147,7 @@
       <div id="journal-list" class="list"></div>
     </section>
 
+    <section id="demo-review" hidden><h2>Demo review</h2><div id="demo-review-root"></div></section>
     <section id="review" hidden><h2>Trade review</h2><div id="review-root"></div></section>
     <section id="replay" hidden>
       <p>Reveal historical candles one at a time. Alert replay starts from an owned event; price replay starts from a market and time you choose.</p>
@@ -186,6 +188,8 @@
   <script src="/static/vendor/lightweight-charts.standalone.production.js?v=5.0.8"></script>
   <script src="/static/replay_chart.js?v=workspace-8"></script>
   <script src="/static/bishop_review.js?v=4"></script>
+  <script src="/static/demo_review.js?v=1"></script>
   <script src="/static/app.js?v=workspace-15"></script>
 </body>
 </html>
+

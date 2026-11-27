@@ -131,6 +131,8 @@ async def private_responses(request, call_next):
 B.register_routes(app, validate_init_data)
 app.include_router(alert_routes.router(require_user))
 journal_replay.register_routes(app, require_user, db)
+import demo_review
+demo_review.register_routes(app, require_user, db)
 import bishop_review
 bishop_review.register_routes(app, require_user)
 import research_reports
@@ -698,3 +700,4 @@ def alerts_tick(request: Request, background_tasks: BackgroundTasks):
         return {"ok":True,"accepted":False,"note":"A check was accepted in the last 55 seconds."}
     background_tasks.add_task(run_personal_scan)
     return {"ok":True,"accepted":True,"note":"One-minute check accepted for background processing; pending watches catch up on later calls if busy or restarted."}
+

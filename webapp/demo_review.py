@@ -1,0 +1,88 @@
+"""Demo execution evidence and append-only human reviews. Never sends broker orders."""
+import json, math, time
+from fastapi import APIRouter, Body, Depends, HTTPException
+
+SCHEMA = '''CREATE TABLE IF NOT EXISTS demo_review_trades (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT NOT NULL,
+ account_id VARCHAR(64) NOT NULL,
+ broker_position_id VARCHAR(64) NOT NULL,
+ snapshot LONGTEXT NOT NULL,
+ created_at BIGINT NOT NULL,
+ UNIQUE KEY demo_review_identity(user_id,account_id,broker_position_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_trade_reviews (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT NOT NULL,
+ trade_id BIGINT NOT NULL,
+ payload TEXT NOT NULL,
+ created_at BIGINT NOT NULL,
+ KEY demo_review_owner(user_id,trade_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;'''
+
+
+def clean_review(body):
+    allowed={'notes','verdict','proposed_entry','proposed_stop','proposed_target'}
+    if set(body)-allowed: raise HTTPException(422,'Unknown review field')
+    notes=body.get('notes','')
+    if not isinstance(notes,str) or len(notes)>4000: raise HTTPException(422,'Notes must be text, at most 4000 characters')
+    verdict=body.get('verdict','uncertain')
+    if verdict not in ('correct','incorrect','uncertain'): raise HTTPException(422,'Invalid verdict')
+    result={'notes':notes,'verdict':verdict}
+    for key in ('proposed_entry','proposed_stop','proposed_target'):
+        value=body.get(key)
+        if value is not None and (isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or not 0<value<1e12):
+            raise HTTPException(422,'Proposed prices must be positive finite numbers')
+        result[key]=value
+    return result
+
+
+def capture(db,uid,account,snapshot):
+    """Trusted execution/reconciliation adapter only; never called from a public API.
+    Caller must obtain account.is_live from authenticated broker account metadata.
+    Snapshot freezes original fill/SL/TP and strategy revision. Repeats do not overwrite.
+    """
+    if account.get('is_live') is not False: raise ValueError('Broker-verified demo account required')
+    required=('pair','side','entry','stop','target','opened_at','model','model_version','timeframe','broker_position_id')
+    if any(snapshot.get(k) is None for k in required): raise ValueError('Incomplete execution evidence')
+    if snapshot['side'] not in ('BUY','SELL'): raise ValueError('Invalid side')
+    for k in ('entry','stop','target'):
+        v=snapshot[k]
+        if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or v<=0: raise ValueError('Invalid execution price')
+    if not account.get('id'): raise ValueError('Missing account identity')
+    payload={k:snapshot[k] for k in required}
+    payload['status']='EXECUTION_SNAPSHOT'
+    payload['environment']='demo'
+    for k in ('stop_reason','stop_candle_time','entry_reason','source_entry_id','candles','price_basis'):
+        if k in snapshot: payload[k]=snapshot[k]
+    encoded=json.dumps(payload,allow_nan=False)
+    if len(encoded.encode())>1000000: raise ValueError('Execution snapshot too large')
+    return db.execute('INSERT IGNORE INTO demo_review_trades (user_id,account_id,broker_position_id,snapshot,created_at) VALUES (%s,%s,%s,%s,%s)',
+        (uid,str(account['id']),str(snapshot['broker_position_id']),encoded,int(time.time())))
+
+
+def register_routes(app,require_user,db):
+    router=APIRouter()
+    def trade(uid,ident):
+        rows=db.query('SELECT id,snapshot,created_at FROM demo_review_trades WHERE user_id=%s AND id=%s',(uid,ident))
+        if not rows: raise HTTPException(404,'Demo trade not found')
+        row=rows[0]
+        return {**json.loads(row['snapshot']),'id':row['id'],'recorded_at':row['created_at']}
+    @router.get('/api/demo-review/trades')
+    def listing(user=Depends(require_user)):
+        rows=db.query('SELECT id,snapshot,created_at FROM demo_review_trades WHERE user_id=%s ORDER BY id DESC LIMIT 200',(user['id'],))
+        return {'trades':[{**json.loads(r['snapshot']),'id':r['id'],'recorded_at':r['created_at']} for r in rows],
+                'notice':'Broker execution snapshots only. Empty means no demo executions have been imported. Snapshot status is not live broker status.'}
+    @router.get('/api/demo-review/trades/{ident}')
+    def detail(ident:int,user=Depends(require_user)):
+        original=trade(user['id'],ident)
+        rows=db.query('SELECT id,payload,created_at FROM demo_trade_reviews WHERE user_id=%s AND trade_id=%s ORDER BY id',(user['id'],ident))
+        return {'trade':original,'reviews':[{**json.loads(r['payload']),'id':r['id'],'created_at':r['created_at']} for r in rows]}
+    @router.post('/api/demo-review/trades/{ident}/reviews')
+    def save(ident:int,body:dict=Body(...),user=Depends(require_user)):
+        trade(user['id'],ident)
+        values=clean_review(body)
+        db.execute('INSERT INTO demo_trade_reviews (user_id,trade_id,payload,created_at) VALUES (%s,%s,%s,%s)',
+                   (user['id'],ident,json.dumps(values),int(time.time())))
+        return {'saved':True,'broker_order_changed':False}
+    app.include_router(router)

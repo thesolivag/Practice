@@ -1,0 +1,49 @@
+# Kevin demo review handoff — 2026-11-27
+
+## Status and user intent
+
+User authorized preparing cTrader DEMO observation and mini-app chart reviews, notes, proposed entry/SL/TP adjustments, and durable handoff. No real-money trading is authorized. This package is staged, not deployed, and places no orders. The risk per trade and maximum simultaneous open trades were requested and remain unconfirmed. Never reuse the password posted in chat; use existing managed broker credentials.
+
+The new Demo review tab is a review surface for broker-verified execution snapshots, not the existing paper entries. It must not relabel a paper result as a demo fill. No snapshots have been imported by this change. The current live.py inspection found entry alerts but no order-placement call; an execution/reconciliation adapter still needs inspection and wiring before enabling demo.
+
+## Durable storage and implementation
+
+- `webapp/demo_review.py`: authenticated per-user routes, snapshot capture contract, schema.
+- `demo_review_trades` database table: immutable first execution snapshot keyed by user/account/broker position. Contains original entry, SL, TP, model and revision, optional decision reasons and chart candles.
+- `demo_trade_reviews` database table: append-only reviews with timestamp, verdict, notes, proposed entry, proposed stop, proposed target. Never overwrites the execution snapshot. Proposed changes do not amend broker orders.
+- `webapp/static/demo_review.js`: Demo review tab, captured candles by timeframe, original and suggested level overlays, review history.
+- `tests/test_demo_review.py`: demo-only capture, duplicate preservation, user isolation, append-only review, malformed-price tests.
+- `research/qm_validation/`: source evidence and isolated trigger enumeration regression fix. Not integrated into production strategy.
+
+Both tables use explicit authenticated user IDs. The normal schema startup creates them. Do not store review notes or account secrets in GitHub. Export per-user records from the database for future analysis, retaining IDs, timestamps, original snapshot, model revision and all review versions. Review suggestions are hypotheses, not retrospectively improved historical executions.
+
+## Broker adapter contract — not wired yet
+
+Call `demo_review.capture(db, user_id, account, snapshot)` only after authenticated broker confirmation. `account` must include broker-derived `id` and boolean `is_live=False`; a configured string "demo" alone is not proof. Snapshot fields: pair, side, actual entry, original stop, target, opened_at (UTC), model, model_version (commit/config fingerprint), timeframe, broker_position_id. Optional: stop_reason, stop_candle_time, entry_reason, source_entry_id, price_basis and candles.
+
+`candles` is a mapping of H1/H2/H4/D to chronological Lightweight Charts OHLC rows `{time: unix_seconds,open,high,low,close}`. Capture enough prior context for review. Without captured candles the UI explicitly says they are unavailable. This version displays a frozen execution snapshot, not continuously refreshed broker status. Continuous reconciliation, earlier-candle loading, pending-order lifecycle and broker amendments are still to be built/tested. Never label this scaffold a running demo.
+
+## Strategy audit: known discrepancies, not resolved defaults
+
+Three independent agents checked source frames/transcripts and code. Current production `slk/entry.py` was fetched and confirmed to contain the audited assumptions.
+
+1. Entry-4 887.8–968.3s: shoulder and neck distinct; teacher explicitly selects shoulder. Direct code selects neck.
+2. Entry-4 1662–1787s: preferred H4 QM reaction then H1 break; direct limit occasional. Weekly recap 1405–1483.9s supports H2 when H1 has no setup. Story ladder currently can clamp the trigger to H2/H4.
+3. Head-first/fixed18 fallback is not supported by these sources. Entry3 247–385s discusses structural invalidation vs a particular rejection candle. Identifying that candle automatically remains unvalidated.
+4. User rejects the arbitrary 20-pip cutoff. It is a software preference, not established universal Kevin teaching. Do NOT silently tighten a structural stop to pass a cap. For demo, retain an explicit structural stop, size volume to confirmed money risk, and reject only with a recorded broker/risk reason. This policy correction is NOT yet integrated; existing production max_stop_pips remains unchanged.
+5. Candidate enumeration fix sorts triggers by completion time and continues after rejected setups. Original failed six of ten mirrored regressions; isolated candidate passed ten. These are control-flow checks, not validation of the strategy or stop rule.
+6. Weekly-recap1340s position-tool labels are inconsistent during dragging. Do not treat that frame as an exact numerical fixture. EURAUD1320s shows entry1.67481/SL1.67668 (18.7pips). GBPAUD1440s demonstrates lower-timeframe confirmation in QM context, not proof of direct-QM stop placement.
+
+## Previous experiment — do not confuse with demo performance
+
+GitHub run45911127321: 28FX pairs H2/H4, Jan1–Nov7 2026, 17,247 structural opportunities. No Kevin bias/QM/portfolio constraints, no costs; fixed experimental target. Breakout-wick gross resolved-only result +870.28R with3031unknowns. This does not establish profitability or faithful full Kevin modeling.
+
+## Required before enabling orders
+
+1. Obtain risk per trade/max open count and verify OAuth-selected account is the user's DEMO account.
+2. Select and name provisional entry/stop policy explicitly; remove unsupported cap-based substitution in the demo path; preserve source decision metadata.
+3. Connect execution with broker volume/step constraints, structural stop risk sizing, idempotent order keys, one-active-setup deduplication, kill switch and reconciliation. Capture actual broker acknowledgements/fills and chart context.
+4. Deploy review UI/API/schema and verify signed-in user isolation, mobile charts, writes, restart persistence and captured demo trade end-to-end.
+5. Observe and annotate original trades. Do not change a historical trade to match a later user correction. Version future strategy changes and test separately.
+
+No production deployment, broker order, Telegram message or account setting change was performed by this package.
