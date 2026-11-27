@@ -13,7 +13,7 @@ class Conn:
  def close(self):pass
 class DB:
  def __init__(self):
-  self.settings={'risk_pct':'0.5','demo_max_open':'1','kill_switch':'off','demo_execution_enabled':'on','demo_enabled_at':'2026-11-27T00:00:00+00:00'};self.claimed=False;self.calls=[]
+  self.settings={'risk_pct':'0.5','demo_max_open':'1','kill_switch':'off','demo_execution_enabled':'on','demo_policy_ready_at':'ready','demo_enabled_at':'2026-11-27T00:00:00+00:00'};self.claimed=False;self.calls=[]
  def get_setting(self,k,default=None):return self.settings.get(k,default)
  def set_setting(self,k,v):self.settings[k]=v
  def connect(self):return Conn()
@@ -53,6 +53,8 @@ class Tests(unittest.TestCase):
   self.b.account_is_live=True
   with self.assertRaises(ValueError):self.run_worker()
   self.assertFalse(self.b.sent)
+ def test_waits_for_policy_scan(self):
+  self.db.settings.pop('demo_policy_ready_at');self.run_worker();self.assertFalse(self.b.sent)
  def test_capacity(self):self.run_worker([{'id':1}]);self.assertFalse(self.b.sent)
  def test_uncertain_send_not_retried(self):
   self.b.fail=True;self.run_worker();self.run_worker();self.assertEqual(len(self.b.sent),1)

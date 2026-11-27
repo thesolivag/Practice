@@ -1424,6 +1424,8 @@ def main(argv=None, _profile=None, _prepared=None, _computed=None, _scan_now=Non
                 traceback.print_exc()
         print(f"timing: download {t_cpu - t_dl:.1f}s, engine {t_db - t_cpu:.1f}s, db+alerts "
               f"{time.monotonic() - t_db:.1f}s", flush=True)
+        if ecfg.get("demo_structural_stop"):
+            db.set_setting("demo_policy_ready_at", datetime.now(timezone.utc).isoformat())
         if by_pair and vals["daily_summary"] and summary_due(started, db.get_setting("last_summary")):
             if send_telegram(format_summary(started, by_pair, kill, cfg.get("close_at_target", False))) or not os.environ.get("TELEGRAM_BOT_TOKEN"):
                 db.set_setting("last_summary", _ts(started).tz_convert("America/New_York").strftime("%Y-%m-%d"))

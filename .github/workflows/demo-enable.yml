@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency: {group: slk-live, cancel-in-progress: false}
+concurrency: {group: slk-demo-enable, cancel-in-progress: false}
 jobs:
   inspect:
     runs-on: ubuntu-latest

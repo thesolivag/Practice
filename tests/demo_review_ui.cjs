@@ -1,0 +1,18 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path'),ROOT=path.resolve(__dirname,'..');
+(async()=>{const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+await page.setContent('<html><body><div id="demo-review-root"></div></body></html>');
+await page.addScriptTag({path:path.join(ROOT,'webapp/static/vendor/lightweight-charts.standalone.production.js')});
+await page.addScriptTag({path:path.join(ROOT,'webapp/static/demo_review.js')});
+await page.evaluate(async()=>{const candles=[{time:1795737600,open:1.1,high:1.12,low:1.09,close:1.11},{time:1795741200,open:1.11,high:1.13,low:1.1,close:1.12}];const trade={id:1,pair:'EURUSD',side:'BUY',entry:1.1,stop:1.09,target:1.13,timeframe:'H1',model:'TEST FIXTURE',model_version:'test',broker_position_id:'fixture',opened_at:'2026-11-27T00:00:00Z',candles:{H1:candles,H2:candles,H4:candles,D:candles}};const reviews=[];window.testTrade=trade;
+await DemoReview.open(async(url,options)=>{if(options?.method==='POST'){reviews.push({...JSON.parse(options.body),id:reviews.length+1,created_at:1795741200});return {saved:true};}if(url.endsWith('/trades'))return {trades:[trade],notice:'TEST ONLY',execution:{demo_execution_enabled:'on',risk_pct:'0.5',demo_max_open:'1'}};return {trade,reviews};});});
+await page.locator('#demo-trade-detail select').first().selectOption('H4');
+await page.locator('textarea').fill('Test: stop should be beyond this rejection candle');
+await page.locator('input[type=number]').nth(1).fill('1.08');
+await page.getByRole('button',{name:'Save review'}).click();
+await page.getByText('Suggested entry —, SL 1.08, TP —',{exact:false}).waitFor();
+assert.equal(await page.evaluate(()=>window.testTrade.stop),1.09);
+assert.equal(await page.locator('canvas').count()>0,true);assert.deepEqual(errors,[]);
+await browser.close();console.log('PASS: mobile chart, timeframe change, append review, original SL preserved, no JS errors');
+})().catch(e=>{console.error(e);process.exit(1)});

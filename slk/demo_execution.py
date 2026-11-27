@@ -131,6 +131,7 @@ def run(enable=False):
    positions,orders=reconcile(c,uid,now)
    print(json.dumps({'demo_verified':True,'risk_pct':risk,'max_open':maximum,'open':len(positions),'pending':len(orders),'enabled':db.get_setting('demo_execution_enabled')=='on'}))
    if db.get_setting('demo_execution_enabled')!='on' or db.get_setting('kill_switch','off')!='off':return
+   if not db.get_setting('demo_policy_ready_at'):print('Demo awaiting first scan with structural-stop policy');return
    if len(positions)+len(orders)>=maximum:return
    # An uncertain send blocks new exposure until reconciled; never guess it failed.
    if db.query("SELECT client_id FROM demo_execution_orders WHERE state='SUBMITTING' LIMIT 1"):return
