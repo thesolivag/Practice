@@ -1,0 +1,73 @@
+{
+  "status": "VALIDATION_NOT_PRODUCTION_CHANGE",
+  "records": [
+    {
+      "id": "QM_ENTRY_LEVEL",
+      "source": "kevin-entry-4",
+      "seconds": [
+        887.8,
+        968.3
+      ],
+      "finding": "Shoulder distinct from neck; teacher explicitly selects shoulder",
+      "code": "slk/entry.py:378",
+      "mismatch": "Direct route chooses neck"
+    },
+    {
+      "id": "QM_CONFIRMATION",
+      "source": "kevin-entry-4",
+      "seconds": [
+        1662,
+        1787
+      ],
+      "finding": "Preferred H4 reaction then H1 break; direct limit occasional",
+      "code": "slk/entry.py:359",
+      "mismatch": "Story ladder can clamp H1 to H2/H4"
+    },
+    {
+      "id": "QM_H2_ALLOWED",
+      "source": "kevin-weekly-recap",
+      "seconds": [
+        1405,
+        1483.9
+      ],
+      "finding": "H1 or H2; demonstrated H2 when H1 has no setup",
+      "constraint": "Do not replace with H1-only universal route"
+    },
+    {
+      "id": "STOP_POLICY",
+      "source": "kevin-entry3",
+      "seconds": [
+        247,
+        385
+      ],
+      "finding": "Zone invalidation or particular identified rejection candle; generic entry teaching",
+      "code": "slk/entry.py:379-384,402-404",
+      "mismatch": "Head-first cap-based switch and fixed18 not established by source"
+    },
+    {
+      "id": "STOP_CAP",
+      "source": "kevin-entry3",
+      "seconds": [
+        340,
+        360
+      ],
+      "finding": "GBPCHF stop narrows from37.1 to21.8pips",
+      "mismatch": "Universal20pip cap rejects this demonstrated stop"
+    },
+    {
+      "id": "DYNAMIC_FRAME",
+      "source": "kevin-weekly-recap",
+      "seconds": [
+        1340,
+        1340
+      ],
+      "finding": "Position tool labels inconsistent during drag",
+      "constraint": "Do not make this frame an exact stop-price regression fixture"
+    }
+  ],
+  "unresolved": [
+    "Exact automatic rejection-candle selection for each QM route",
+    "Numeric proximity threshold for competing levels",
+    "Direct vs confirmation route election criteria"
+  ]
+}

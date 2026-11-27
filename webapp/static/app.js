@@ -699,7 +699,7 @@
   }
 
   // ---------------- Tabs
-  const loaders = { review: () => window.BishopReview.open(api), alerts: loadWatches, devices: loadDevices, journal: loadJournal, replay: loadReplay, news: loadNews, bias: loadBias, entries: loadEntries, orders: loadOrders, settings: loadSettings, status: loadRuns };
+  const loaders = { 'demo-review': () => window.DemoReview.open(api), review: () => window.BishopReview.open(api), alerts: loadWatches, devices: loadDevices, journal: loadJournal, replay: loadReplay, news: loadNews, bias: loadBias, entries: loadEntries, orders: loadOrders, settings: loadSettings, status: loadRuns };
   let current = "bias";
   async function show(tab) {
     if (tab !== "replay") { stopReplay(); historyBusy=false; historyUser=false; replayGeneration++; }
@@ -1044,3 +1044,4 @@
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){stopReplay();chartFull(false);}if(!replayState||!$('#replay-panel').classList.contains('chart-full')||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName))return;if(event.shiftKey&&event.key==='ArrowRight'){event.preventDefault();stepReplay();}if(event.shiftKey&&event.key==='ArrowDown'){event.preventDefault();$('#replay-play').click();}});
   bootstrap();
 })();
+

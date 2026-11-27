@@ -1,0 +1,38 @@
+name: Enable verified demo and validate review
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: [.github/workflows/demo-enable.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: {group: slk-live, cancel-in-progress: false}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '1410229777' }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_ENV: demo
+      # workflow_dispatch tick=1 is the external hourly scheduler; manual tick=0 stays explicit.
+      SLK_HOURLY_TICK: ${{ inputs.tick || '1' }}
+      SLK_CACHE: data
+      SLK_STORE: data/store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pandas pymysql 'protobuf>=3.20' requests websocket-client fastapi httpx pytest
+      - run: python -m pytest tests/test_demo_execution.py tests/test_demo_review.py tests/test_entry.py -q
+      - run: python -m slk.demo_inspect
+      - run: python -m slk.demo_execution --enable

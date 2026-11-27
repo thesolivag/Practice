@@ -393,7 +393,7 @@ def _qmr_candidates(px, tf, story, sell, t_conf, t_end):
         cl = T["close"][k0:]
         bad = np.flatnonzero(cl > q["head"] if sell else cl < q["head"])
         k_bad = k0 + int(bad[0]) if len(bad) else len(T["close"])  # close beyond the head kills the QM
-        for p in pats[int(np.searchsorted(c1s, k0, "left")):]:
+        for p in sorted((p for p in pats if p["c1"] >= k0), key=lambda p: (T["end"][p["bo"]], p["c1"])):
             if p["bo"] >= k_bad or T["end"][p["bo"]] > t_lim or max(T["end"][p["bo"]], t_conf) >= t_end:
                 break
             if (p["c3x"] < q["neck"] - tol) if sell else (p["c3x"] > q["neck"] + tol):
@@ -401,14 +401,14 @@ def _qmr_candidates(px, tf, story, sell, t_conf, t_end):
             entry = p["line"]
             head_stop = q["head_x"] + buf if sell else q["head_x"] - buf
             pat_stop, pat_at = _stop(p, sell, cfg, P)  # the trigger line's own continuation stop (zone, else rejection)
-            stop = head_stop if abs(head_stop - entry) / P <= cfg["max_stop_pips"] + 1e-9 else pat_stop
+            stop = pat_stop if cfg.get("demo_structural_stop") else (head_stop if abs(head_stop - entry) / P <= cfg["max_stop_pips"] + 1e-9 else pat_stop)
             c = _setup(px, ttf, story, sell, entry, stop, p["bo"], t_conf, why,
                        {"model": "qmr", "c1_time": _s(T["start"][p["c1"]]), "bo_candle": p["bo"] - p["c1"] + 1,
                         "qm_tf": tf, "qm_shoulder": q["shoulder"], "qm_neck": q["neck"], "qm_head": q["head"],
-                        "stop_at": "head" if stop == head_stop else pat_at})
+                        "stop_at": pat_at if cfg.get("demo_structural_stop") else ("head" if stop == head_stop else pat_at)})
             if c:
                 out.append(c)
-            break
+                break
     return out, why
 
 
@@ -589,3 +589,4 @@ def find_entries(pair, h1, stories, cfg=None, story_cfg=None, sim=True):
         r.pop("_fill", None)
         out.append(r)
     return out
+

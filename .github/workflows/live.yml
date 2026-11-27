@@ -57,7 +57,7 @@ jobs:
           cache: pip
           cache-dependency-path: .github/workflows/live.yml
       - if: steps.s.outputs.ok == 'true'
-        run: pip install -q pandas pymysql "protobuf>=3.20" requests websocket-client
+        run: pip install -q pandas pymysql "protobuf>=3.20" requests websocket-client fastapi
       - name: Restore candle store
         if: steps.s.outputs.ok == 'true'
         uses: actions/cache/restore@v4
@@ -97,6 +97,10 @@ jobs:
           PAIRS_IN: ${{ inputs.pairs }}
         run: |
           if [ -n "$PAIRS_IN" ]; then python -m slk.jobs live --pairs "$PAIRS_IN"; else python -m slk.jobs live; fi
+      - name: Reconcile and execute owner demo
+        if: steps.s.outputs.ok == 'true' && steps.runner.outcome == 'success'
+        timeout-minutes: 5
+        run: python -m slk.demo_execution
       - name: Save incremental live candle store
         if: always() && steps.s.outputs.ok == 'true' && steps.runner.outcome == 'success'
         uses: actions/cache/save@v4
@@ -172,7 +176,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install -q pandas pymysql "protobuf>=3.20" requests websocket-client
+      - run: pip install -q pandas pymysql "protobuf>=3.20" requests websocket-client fastapi
       - uses: actions/cache/restore@v4
         with:
           path: data/rr-recovery-minutes
@@ -193,3 +197,4 @@ jobs:
           path: reports/rr-recovery-cron/
           retention-days: 7
           if-no-files-found: ignore
+

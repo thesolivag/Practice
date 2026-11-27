@@ -1088,6 +1088,8 @@ def build_cfg(stored=None, overrides=None):
            **(overrides or {})}
     cfg["next_day_rule"] = "flag"  # Live timing is a warning, never an entry veto.
     ecfg = {**ENTRY_DEFAULT, **S.entry_cfg(vals)}
+    if (stored or {}).get("demo_execution_enabled") == "on":
+        ecfg.update(demo_structural_stop=True, max_stop_pips=float("inf"), stop_at="zone", qmr_entry="trigger")
     return cfg, ecfg, vals
 
 
@@ -1456,3 +1458,4 @@ def main(argv=None, _profile=None, _prepared=None, _computed=None, _scan_now=Non
 
 if __name__ == "__main__":
     sys.exit(main())
+

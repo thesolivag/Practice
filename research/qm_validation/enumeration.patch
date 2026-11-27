@@ -1,0 +1,32 @@
+--- original_entry.py
++++ candidate_entry.py
+@@ -363,7 +363,6 @@
+     t_tap = _t(story["tap_time"])
+     out, why = [], {"wide_stop": 0, "no_room": 0}
+     pats = px.pats(ttf, sell)
+-    c1s = np.array([p["c1"] for p in pats], dtype=int)
+     for q in px.qms(tf, sell):
+         t_brk = B["end"][min(qm_known(q, cfg["pivot"]), len(B["end"]) - 1)]
+         if t_brk <= t_tap or t_brk >= t_end:
+@@ -393,7 +392,11 @@
+         cl = T["close"][k0:]
+         bad = np.flatnonzero(cl > q["head"] if sell else cl < q["head"])
+         k_bad = k0 + int(bad[0]) if len(bad) else len(T["close"])  # close beyond the head kills the QM
+-        for p in pats[int(np.searchsorted(c1s, k0, "left")):]:
++        # Formation order is not completion order: an older pattern can
++        # break later than a newer one. Evaluate eligible triggers causally.
++        eligible = sorted((p for p in pats if p["c1"] >= k0),
++                          key=lambda p: (T["end"][p["bo"]], p["c1"]))
++        for p in eligible:
+             if p["bo"] >= k_bad or T["end"][p["bo"]] > t_lim or max(T["end"][p["bo"]], t_conf) >= t_end:
+                 break
+             if (p["c3x"] < q["neck"] - tol) if sell else (p["c3x"] > q["neck"] + tol):
+@@ -408,7 +411,7 @@
+                         "stop_at": "head" if stop == head_stop else pat_at})
+             if c:
+                 out.append(c)
+-            break
++                break
+     return out, why
+ 
+ 
