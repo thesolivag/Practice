@@ -1,6 +1,6 @@
 # Deployment update — 2026-11-27
 
-This section supersedes the staged status below. Implementation now includes `slk/demo_execution.py`, cron integration in `.github/workflows/live.yml`, and a gated bootstrap `.github/workflows/demo-enable.yml`. Deployment must be confirmed by successful enable workflow and hosted `/healthz` reporting `demo_review: true`.
+This section supersedes the staged status below. Implementation now includes `slk/demo_execution.py`, cron integration in `.github/workflows/live.yml`, and a gated bootstrap `.github/workflows/demo-enable.yml`. Hosted deployment confirmed at commit e269b42d085c1bf03d8e09fd9054f20b272a98e5 through `/version` (`demo_review:true`), `/static/demo_review.js` (200), and the protected API (403 without credentials). Enable workflow46073574709 is pending behind the serialized live run at the time of this update; verify its completion before claiming orders are enabled.
 
 Read-only GitHub inspection46072894787 verified expected demo login, is_live=False, saved0.5%risk, no positions/pending orders, kill switch off. Max open/pending is conservatively1 (`demo_max_open`). Execution is owner-only, explicit `demo_execution_enabled=on`; existing `auto_trade=off` is not repurposed. Disable new demo orders with `demo_execution_enabled=off` or normal kill_switch=on. Existing pending broker orders expire after2hours; disabling new orders is NOT cancellation of already accepted orders.
 

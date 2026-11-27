@@ -74,7 +74,9 @@ def register_routes(app,require_user,db):
     @router.get('/api/demo-review/trades')
     def listing(user=Depends(require_user)):
         rows=db.query('SELECT id,snapshot,created_at FROM demo_review_trades WHERE user_id=%s ORDER BY id DESC LIMIT 200',(user['id'],))
-        return {'trades':[{**json.loads(r['snapshot']),'id':r['id'],'recorded_at':r['created_at']} for r in rows],
+        settings=db.query("SELECT k,v FROM settings WHERE k IN ('demo_execution_enabled','demo_max_open','risk_pct','kill_switch')")
+        execution={r['k']:r['v'] for r in settings}
+        return {'execution':execution,'trades':[{**json.loads(r['snapshot']),'id':r['id'],'recorded_at':r['created_at']} for r in rows],
                 'notice':'Broker execution snapshots only. Empty means no demo executions have been imported. Snapshot status is not live broker status.'}
     @router.get('/api/demo-review/trades/{ident}')
     def detail(ident:int,user=Depends(require_user)):

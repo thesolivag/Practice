@@ -6,7 +6,7 @@ window.DemoReview=(()=>{
  async function open(fn){api=fn;root=document.getElementById('demo-review-root');await catalog();}
  async function catalog(){const gen=++generation;if(chart){chart.remove();chart=null;}root.replaceChildren(el('p','Demo execution review. Original levels are preserved. Suggested changes are notes, not broker amendments.'));
   const status=el('p','Loading…');status.dataset.status='';root.append(status);
-  const data=await api('/api/demo-review/trades');if(gen!==generation)return;status.textContent=data.notice;
+  const data=await api('/api/demo-review/trades');if(gen!==generation)return;status.textContent=data.notice+' Demo engine: '+(data.execution?.demo_execution_enabled||'off')+'; risk '+(data.execution?.risk_pct||'not configured')+'%; max open/pending '+(data.execution?.demo_max_open||'1')+'; kill switch '+(data.execution?.kill_switch||'off')+'.';
   root.append(button('Refresh trades',catalog));
   if(!data.trades.length){root.append(el('p','No imported demo trades yet. This does not mean a demo order has been placed.'));return;}
   const select=el('select');data.trades.forEach(t=>select.add(new Option(`${t.pair} ${t.side} · ${t.timeframe} · ${t.opened_at}`,t.id)));

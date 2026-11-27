@@ -12,7 +12,8 @@ class DB:
    uid,account,pos,payload,at=args;self.rows.setdefault((uid,account,pos),dict(id=len(self.rows)+1,user_id=uid,snapshot=payload,created_at=at))
   else:self.reviews.append(dict(user_id=args[0],trade_id=args[1],payload=args[2],created_at=args[3],id=len(self.reviews)+1))
   return 1
- def query(self,sql,args):
+ def query(self,sql,args=None):
+  if 'FROM settings' in sql:return []
   if 'demo_review_state' in sql:return []
   if 'demo_trade_reviews' in sql:return [r for r in self.reviews if r['user_id']==args[0] and r['trade_id']==args[1]]
   return [r for r in self.rows.values() if r['user_id']==args[0] and (len(args)==1 or r['id']==args[1])]
