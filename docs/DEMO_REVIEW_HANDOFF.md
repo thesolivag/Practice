@@ -1,3 +1,15 @@
+# Verified operational status — 2026-11-28
+
+- Hosted app verified at commit41016c38bfdfcba433d5a40abe62e12b1152df20 with demo_review=true; static review script served and API requires authentication.
+- Enable workflow46074240705 succeeded:39CI tests passed, expected demo account verified, saved risk0.5%, maximum1open/pending, demo_execution_enabled=on.
+- First subsequent production scan46074240807 succeeded. Its Reconcile and execute owner demo step completed at2026-11-27T22:06:25UTC with enabled=true, open=0,pending=0. It did not report waiting for a policy scan or a submitted order.
+- Mobile browser test passed chart display, timeframe change, appended proposed-stop review and preservation of original SL.
+- No demo fill is claimed. The normal hourly cron handles future eligible entries and reconciliation; FX market closure does not create a trade.
+- Demo 20-pip cap is bypassed via explicit structural-stop policy; the legacy displayed max_stop_pips setting remains20 for other paths. Structural stop policy is provisional, not a declaration of complete source-model fidelity.
+- Actual fills and closure data are still to be observed in this deployment. Deal-history bounds, CFD conversion availability, broker minimum volume and user kill switch can prevent trading; these are not automatically bypassed.
+
+The deployment status paragraphs below are retained as chronological handoff history; this verified status supersedes their queued/staged statements.
+
 # Deployment update — 2026-11-27
 
 This section supersedes the staged status below. Implementation now includes `slk/demo_execution.py`, cron integration in `.github/workflows/live.yml`, and a gated bootstrap `.github/workflows/demo-enable.yml`. Hosted deployment confirmed at commit e269b42d085c1bf03d8e09fd9054f20b272a98e5 through `/version` (`demo_review:true`), `/static/demo_review.js` (200), and the protected API (403 without credentials). Enable workflow46073574709 is pending behind the serialized live run at the time of this update; verify its completion before claiming orders are enabled.
