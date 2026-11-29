@@ -1,0 +1,33 @@
+from slk.kk_full_replay import inspect_bar,outcome
+from slk import entry,live
+import pandas as pd
+
+def plan():return dict(side='BUY',entry=100,stop=90,observed_at=0)
+def test_no_predecision_fill():
+ p=plan();p['observed_at']=3600
+ assert outcome([[-3600,105,130,80,100],[0,105,130,80,100]],p,120,lambda t:[])['status']=='UNFILLED_END'
+def test_limit_expires():
+ assert outcome([[0,110,111,105,110],[3600,110,111,105,110],[7200,105,110,99,100]],plan(),120,lambda t:[])['status']=='UNFILLED'
+def test_missing_minute_not_loss():
+ assert outcome([[0,105,110,89,100]],plan(),120,lambda t:[])['status']=='UNKNOWN'
+def test_same_minute_both_unknown():
+ minutes=[[i*60,105,110,101,105] for i in range(60)]
+ minutes[1]=[60,105,121,89,100]
+ assert outcome([[0,105,121,89,100]],plan(),120,lambda t:minutes)['status']=='UNKNOWN'
+def test_later_tp():
+ r=outcome([[0,105,110,99,105],[3600,105,121,100,120]],plan(),120,lambda t:[])
+ assert r['status']=='WIN' and r['r']==2
+
+def test_sell_mirror():
+ p=dict(side='SELL',entry=100,stop=110,observed_at=0)
+ r=outcome([[0,95,101,94,98],[3600,95,100,79,80]],p,80,lambda t:[])
+ assert r['status']=='WIN' and r['r']==2
+
+def test_closed_h4_excludes_forming_candle():
+ idx=pd.date_range('2026-01-05T22:00Z',periods=8,freq='h')
+ df=pd.DataFrame(dict(open=range(8),high=range(1,9),low=range(8),close=range(8)),index=idx)
+ now=pd.Timestamp('2026-01-06T03:00Z')
+ a=entry.resample(live.drop_forming(df,'H4',now),'H4')
+ b=entry.resample(live.drop_forming(df.iloc[:5],'H4',now),'H4')
+ pd.testing.assert_frame_equal(a,b)
+ assert len(a)==1 and a.iloc[0]['end']==pd.Timestamp('2026-01-06T02:00Z')

@@ -1,0 +1,11 @@
+# Full Kevin causal 2026 replay
+
+Workflow: `.github/workflows/kk-full-2026.yml`. Runner: `slk/kk_full_replay.py`.
+
+Jan1 through Nov28 2026 UTC, 28FX pairs plus XAUUSD/XAGUSD. Freeze current production configuration and extend the prior cTrader input snapshot through the cutoff. Missing/stale/insufficient history is explicitly unavailable. Current NO_TRADE/bias gates and avoided pairs remain in force. Demo structural stops have no20pip cutoff. Direct QM is not introduced; current provisional confirmation logic remains.
+
+110 discovery jobs: ten groups of three pairs by eleven months. Each decision sees only H1 bars closed at its clock. Entry-timeframe resampling additionally removes still-forming H2/H4/D candles, which the legacy full-history backtest did not guarantee. No future quote/exit can choose a target or stop. First observed plan is frozen; targets changing later do not create repeated copies of the same signal. Group/month files are archived separately. Thirty pair jobs then evaluate TP1 and storyTP2 independently and fetch/capture M1 data only for ambiguous H1 execution. Ambiguous M1 ordering, gaps and missing minutes remain UNKNOWN. No forced win/loss resolution.
+
+Final artifact `kk-full-2026-report`: trades.csv, monthly.csv, summary.json, coverage.json, config.json and README.txt. Pair resolution artifacts include minute evidence. Win rates/R/drawdown are closed-result metrics; UNKNOWN and OPEN are excluded and explicitly counted. Decision-month cohorts may exit in a later month. Gross zero-cost results, not broker net P&L. Both full-exit alternatives share the same entry population. No global portfolio capacity, compounding or0.5% sizing simulation: overlapping opportunities mean summed R is not a one-position demo-account return.
+
+This workflow calls no order-placement, demo-enabling or notification code. Broker credentials are confined to input preparation and minute resolution. Discovery and reporting jobs receive no broker/database secrets. Each job is shorter than GitHub hosted six-hour limit; total wall time can exceed that because work is partitioned. Successful stages produce reusable artifacts; do not rerun completed data capture merely to retry a failed matrix job.

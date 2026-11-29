@@ -1,0 +1,120 @@
+name: Kevin full causal 2026 replay
+on:
+  push:
+    branches: [research/kk-full-20261129]
+    paths: [.github/workflows/kk-full-2026.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: kk-full-2026-replay
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_ENV: demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests 'protobuf>=3.20' websocket-client pytest
+      - run: python -m pytest tests/test_kk_full_replay.py -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: year-inputs
+          run-id: 43680765429
+          github-token: ${{ github.token }}
+          path: year-inputs
+      - name: Freeze historical prices and current strategy configuration
+        run: python -u -m slk.kk_full_replay prepare --out inputs
+      - uses: actions/upload-artifact@v4
+        with: {name: kk-full-inputs, path: inputs, if-no-files-found: error, retention-days: 90}
+  discover:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        group: [0,1,2,3,4,5,6,7,8,9]
+        month: ['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests
+      - uses: actions/download-artifact@v4
+        with: {name: kk-full-inputs, path: inputs}
+      - name: Closed-prefix decisions only; no broker credentials
+        run: python -u -m slk.kk_full_replay discover --group ${{ matrix.group }} --month ${{ matrix.month }} --out signals
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kk-signals-${{ matrix.group }}-${{ matrix.month }}
+          path: signals
+          if-no-files-found: error
+          retention-days: 90
+  resolve:
+    needs: discover
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        pair: [EURUSD,GBPUSD,AUDUSD,NZDUSD,USDJPY,USDCAD,USDCHF,EURGBP,EURJPY,EURAUD,EURCAD,EURCHF,EURNZD,GBPJPY,GBPAUD,GBPCAD,GBPCHF,GBPNZD,AUDJPY,AUDCAD,AUDCHF,AUDNZD,NZDJPY,NZDCAD,NZDCHF,CADJPY,CADCHF,CHFJPY,XAUUSD,XAGUSD]
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_ENV: demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests 'protobuf>=3.20' websocket-client
+      - uses: actions/download-artifact@v4
+        with: {name: kk-full-inputs, path: inputs}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'kk-signals-*', path: signals}
+      - name: Resolve execution with bounded cached M1 requests
+        run: python -u -m slk.kk_full_replay resolve --pair ${{ matrix.pair }} --out resolved
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-resolved-${{ matrix.pair }}
+          path: resolved
+          if-no-files-found: error
+          retention-days: 90
+  report:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas
+      - uses: actions/download-artifact@v4
+        with: {name: kk-full-inputs, path: inputs}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'kk-resolved-*', path: resolved}
+      - run: python -u -m slk.kk_full_replay report --signals resolved --out report
+      - uses: actions/upload-artifact@v4
+        with: {name: kk-full-2026-report, path: report, if-no-files-found: error, retention-days: 90}
