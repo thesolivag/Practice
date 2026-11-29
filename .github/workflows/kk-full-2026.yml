@@ -14,16 +14,6 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
-      DATABASE_CA: ${{ secrets.DATABASE_CA }}
-      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
-      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
-      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
-      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
-      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
-      CTRADER_ENV: demo
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,12 +22,11 @@ jobs:
       - run: python -m pytest tests/test_kk_full_replay.py -q
       - uses: actions/download-artifact@v4
         with:
-          name: year-inputs
-          run-id: 43680765429
+          name: kk-full-inputs
+          run-id: 46266317214
           github-token: ${{ github.token }}
-          path: year-inputs
-      - name: Freeze historical prices and current strategy configuration
-        run: python -u -m slk.kk_full_replay prepare --out inputs
+          path: inputs
+      # Reuse the successful frozen inputs; no broker or settings refresh.
       - uses: actions/upload-artifact@v4
         with: {name: kk-full-inputs, path: inputs, if-no-files-found: error, retention-days: 90}
   discover:

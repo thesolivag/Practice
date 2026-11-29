@@ -31,3 +31,15 @@ def test_closed_h4_excludes_forming_candle():
  b=entry.resample(live.drop_forming(df.iloc[:5],'H4',now),'H4')
  pd.testing.assert_frame_equal(a,b)
  assert len(a)==1 and a.iloc[0]['end']==pd.Timestamp('2026-01-06T02:00Z')
+
+def test_all_entry_timeframes_closed_only():
+ from slk import candles
+ idx=pd.date_range('2026-01-05T22:00Z',periods=24,freq='h')
+ df=pd.DataFrame(dict(open=range(24),high=range(1,25),low=range(24),close=range(24)),index=idx)
+ for pair in ('EURUSD','BTCUSD'):
+  with candles.market(pair):
+   for tf in ('H1','H2','H4'):
+    for hour in range(5,20):
+     now=idx[hour]
+     result=entry.resample(live.drop_forming(df,tf,now),tf)
+     assert (pd.to_datetime(result['end'],utc=True)<=now).all()

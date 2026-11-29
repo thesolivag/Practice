@@ -43,7 +43,7 @@ ACTIVE = ("TAPPED", "CONFIRMED")
 ALERT_ON = ("TAPPED", "CONFIRMED", "TARGET_HIT", "INVALIDATED", "ENDED_FLIP")
 ENDED_AFTER_CONF = ("TARGET_HIT", "INVALIDATED", "ENDED_FLIP", "CANCELLED")
 STATUS_OF = {"target": "TARGET_HIT", "invalidated": "INVALIDATED", "ended_flip": "ENDED_FLIP"}  # engine -> bias
-BAR_LEN = {"H1": pd.Timedelta(hours=1), "H4": pd.Timedelta(hours=4), "D": pd.Timedelta(days=1),
+BAR_LEN = {"H1": pd.Timedelta(hours=1), "H2": pd.Timedelta(hours=2), "H4": pd.Timedelta(hours=4), "D": pd.Timedelta(days=1),
            "W": pd.Timedelta(days=5)}  # a week closes Friday 17:00 New York (shifted Saturday 00:00)
 
 
@@ -1520,4 +1520,5 @@ def main(argv=None, _profile=None, _prepared=None, _computed=None, _scan_now=Non
 
 if __name__ == "__main__":
     sys.exit(main())
+
 
