@@ -596,6 +596,58 @@ def reconcile_entries(new, old):
     return writes, alerts
 
 
+def fresh_entry_fill(e, now):
+    """Only the most recently completed H1 fill candle is a live notification.
+
+    Fill times are candle starts, not tick execution times. Anchor freshness to
+    wall-clock UTC rather than the last cached bar (which may itself be stale).
+    Missing, malformed, future and still-forming fills fail closed.
+    """
+    try:
+        end = _ts(now).floor("h")
+        fill = _ts(e.get("filled_at")) if e.get("filled_at") is not None else pd.NaT
+        return bool(end - pd.Timedelta(hours=1) <= fill < end)
+    except (ValueError, TypeError, OverflowError):
+        return False
+
+
+def entry_notification_plan(alerts, tracked, now):
+    """Separate current entries from historical discoveries BEFORE sending.
+
+    Historical rows/results still get persisted. Existing open trades not in
+    alerts retain their normal outcome notifications.
+    """
+    progressed = {_entry_key(e) for e, fields, events in tracked}
+    quiet, completed, current = set(), set(), []
+    for event, e in alerts:
+        key = _entry_key(e)
+        if event == "ENTRY_TRIGGERED":
+            if not fresh_entry_fill(e, now):
+                quiet.add(key)
+                continue
+            if key in progressed:
+                completed.add(key)
+                continue
+        current.append((event, e))
+    return current, quiet, completed
+
+
+def entry_candle_times(e, fields=None, tz=None):
+    """Absolute timestamps, explicitly identified as H1 candle starts."""
+    tz = tz or S.DEFAULTS["display_tz"]
+    lines = []
+    if e.get("story"):
+        lines.append(f"Origin: {e['story']} story" + (f" · bias #{e['bias_id']}" if e.get("bias_id") else ""))
+    for label, value in (("Fill", e.get("filled_at")), ("Exit", (fields or {}).get("closed_at"))):
+        if value is not None:
+            try:
+                t = _ts(value).tz_convert(tz)
+                lines.append(f"{label} H1 candle opened: {t.strftime('%Y-%m-%d %H:%M %Z')}")
+            except (ValueError, TypeError):
+                pass
+    return lines
+
+
 # ------------------------------------------------------------------ paper outcome of filled entries
 BIAS_ENDED = ("TARGET_HIT", "INVALIDATED", "ENDED_FLIP", "CANCELLED")
 
@@ -638,7 +690,7 @@ def fmt_r(r):
     return f"{float(r):+.2f}".rstrip("0").rstrip(".") + "R"
 
 
-def format_result_alert(event, e, fields):
+def format_result_alert(event, e, fields, tz=None):
     """'✅ TP1 hit · EURUSD H4 BUY · +1.6R' (+ model and a paper-result line)."""
     r = {"TP1": fields.get("result_r"), "TP2": fields.get("result_r_tp2"), "SL": -1.0,
          "SL_AFTER_TP1": -1.0}[event]
@@ -647,13 +699,13 @@ def format_result_alert(event, e, fields):
         tail = f"{fmt_r(-1)} on the TP2 leg (TP1 {fmt_r(fields.get('result_r') or e.get('result_r') or 0)} kept)"
     model = MODEL_NAMES.get(e.get("model") or "continuation", e.get("model"))
     return "\n".join([f"KK · PAPER | {RESULT_HEAD[event]} \u00b7 {instruments.label(e['pair'])} {e.get('tf') or ''} {e.get('side') or ''} \u00b7 {tail}",
-                      f"{model} \u00b7 entry {fmt_price(e['pair'], e['entry'])} \u00b7 paper result (signal), not a broker trade"])
+                      f"{model} \u00b7 entry {fmt_price(e['pair'], e['entry'])} \u00b7 paper result (signal), not a broker trade"] + entry_candle_times(e, fields, tz))
 
 
 MODEL_NAMES = {"continuation": "Continuation", "qmr": "QMR"}
 
 
-def format_entry_alert(event, e, auto_trade="off"):
+def format_entry_alert(event, e, auto_trade="off", tz=None):
     p = e["pair"]
     model = e.get("model") or "continuation"
     fp = lambda x: fmt_price(p, x)  # noqa: E731
@@ -665,6 +717,7 @@ def format_entry_alert(event, e, auto_trade="off"):
     lines = [f"KK · PAPER | {instruments.label(p)} | {e['tf']} | {e['side']} | {MODEL_NAMES.get(model, model)} | {head}",
              f"Entry {fp(e['entry'])}  Stop {fp(e['stop'])} ({sp} pips)",
              f"TP1 {fp(e['tp1'])}  TP2 {fp(e['tp2'])}"]
+    lines.extend(entry_candle_times(e, tz=tz))
     if instruments.is_deriv(p):
         lines.append("Deriv public feed · signal only · no broker order execution")
     if event == "ENTRY_PENDING" and str(auto_trade).lower() == "confirm" and not instruments.is_deriv(p):
@@ -1406,17 +1459,24 @@ def main(argv=None, _profile=None, _prepared=None, _computed=None, _scan_now=Non
                     ew, ea = reconcile_entries(ents, db.get_entries(p)) if vals["continuation_entries"] else ([], [])
                     for e in ew:
                         db.upsert_entry(e)
-                    for ev, e in ea if vals["alert_entry"] else []:
-                        sent += send_telegram(format_entry_alert(ev, e, auto))
                     stored = db.get_entries(p)  # after the writes above
                     bstat = {r.get("id"): r["status"] for r in by_pair[p]}
                     for e, f in cancel_entries(stored, bstat):
                         db.update_entry_result(e["id"], e["status"], f)
                     closed = drop_forming(h1, "H1", now)  # closed H1 bars only (no look-ahead)
-                    for e, f, evs in track_entries(stored, closed, ecfg):
-                        if db.update_entry_result(e["id"], e["status"], f) and vals["alert_entry"]:  # write first, then
-                            for ev in evs:                                                           # alert once
-                                sent += send_telegram(format_result_alert(ev, e, f))
+                    tracked = track_entries(stored, closed, ecfg)
+                    current_entries, quiet_results, completed_before_notice = entry_notification_plan(ea, tracked, now)
+                    for ev, e in current_entries if vals["alert_entry"] else []:
+                        sent += send_telegram(format_entry_alert(ev, e, auto, tz))
+                    for e, f, evs in tracked:
+                        updated = db.update_entry_result(e["id"], e["status"], f)
+                        if updated and vals["alert_entry"] and _entry_key(e) not in quiet_results:
+                            for ev in evs:
+                                message = format_result_alert(ev, e, f, tz)
+                                if _entry_key(e) in completed_before_notice:
+                                    message = ("PAPER UPDATE · outcome already occurred before notification; "
+                                               "not a fresh entry signal\n" + message)
+                                sent += send_telegram(message)
                     print(f"{p}: {len(new)} stories, {len(writes)} written, {len(alerts)} alerts, "
                           f"{len(ew)} entries written", flush=True)
             except Exception as e:  # one bad pair must not stop the others
