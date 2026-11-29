@@ -43,3 +43,36 @@ def test_all_entry_timeframes_closed_only():
      now=idx[hour]
      result=entry.resample(live.drop_forming(df,tf,now),tf)
      assert (pd.to_datetime(result['end'],utc=True)<=now).all()
+
+def test_causal_story_remains_open_until_observed_invalidation():
+ import numpy as np
+ from types import SimpleNamespace
+ now=np.datetime64('2026-03-02T12:00','ns')
+ conf=now-np.timedelta64(2,'h')
+ origin=dict(end=np.array([conf]),close=np.array([100.]))
+ h=dict(start=np.array([conf]),end=np.array([now]),low=np.array([95.]),high=np.array([105.]))
+ px=SimpleNamespace(bars=lambda tf:origin,h1=h)
+ story=dict(story='D',level=110.,target=90.)
+ cfg=dict(max_story_bars=None,causal_open_horizon=True)
+ assert entry._story_end(px,story,True,conf,dict(max_hold=20),cfg)>now
+ h['low'][0]=89.
+ assert entry._story_end(px,story,True,conf,dict(max_hold=20),cfg)==conf
+ h['low'][0]=95.
+ story['end_time']='2026-03-02T11:00:00'
+ assert entry._story_end(px,story,True,conf,dict(max_hold=20),cfg)==np.datetime64(story['end_time'])
+
+def test_new_candidate_is_pending_before_future_fill(monkeypatch):
+ import numpy as np
+ from types import SimpleNamespace
+ now=np.datetime64('2026-03-02T12:00','ns')
+ conf=now-np.timedelta64(2,'h')
+ h=dict(start=np.array([conf]),end=np.array([now]),low=np.array([95.]),high=np.array([105.]))
+ cfg=dict(avoid_pairs=[],story_cfg=dict(max_hold=20),max_story_bars=None,causal_open_horizon=True,
+          entry_models=['continuation'],alignment='off',entry_tfs={'D':['H1']},spread_pips=0)
+ px=SimpleNamespace(pair='EURUSD',cfg=cfg,P=.0001,h1=h,bars=lambda tf:dict(end=np.array([conf]),close=np.array([100.])))
+ c=dict(active=now,expires=now+np.timedelta64(2,'h'),entry=99.,model='continuation',tf='H1')
+ monkeypatch.setattr(entry,'_candidates',lambda *args:([c],{}))
+ story=dict(story='D',side='BUY',tap_time=str(conf),confirm_time=str(conf),breakout_time=str(conf),target=120.,level=90.)
+ row=entry.find_entry(px,story)
+ assert row['status']=='PENDING'
+ assert 'fill_time' not in row

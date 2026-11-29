@@ -57,7 +57,7 @@ def load_pair(root,pair):
 
 def discover(root,out,group,month):
  from slk import live,entry,candles
- config=read(root/'config.json');ecfg=config['ecfg'];ecfg['max_stop_pips']=float('inf')
+ config=read(root/'config.json');ecfg=config['ecfg'];ecfg['max_stop_pips']=float('inf');ecfg['causal_open_horizon']=True
  lo=pd.Timestamp(month+'-01',tz='UTC');hi=min(lo+pd.offsets.MonthBegin(1),END)
  for pair in PAIRS[group*3:group*3+3]:
   raw=load_pair(root,pair)
@@ -179,6 +179,7 @@ def report(root,inputs,out):
  dump(out/'summary.json',dict(unavailable=unavailable,complete_coverage=not unavailable,signals=len(rows)//2,unknown_reasons=dict(Counter(r.get('reason') for r in rows if r['status']=='UNKNOWN')),overall=[r for r in summary if r['pair']=='ALL' and r['month']=='ALL'],scope=config['scope']))
  (out/'README.txt').write_text(config['scope']+'\n2026 Jan1 through Nov28 UTC cutoff. Decision month grouping. Two-hour limit expiry. Both exit variants use identical discovered entries, independently simulated full exits. No partial exits. Unknowns are not wins/losses. Win rates and R exclude unknown/open trades. No global one-position cap or compounding; overlapping setups mean totals are NOT demo-account returns. Research uses the current unvalidated QM/continuation semantics, and blocks incomplete higher-timeframe candles. Missing pairs are unavailable, not zero performance. M1 evidence is in pair artifacts.\n')
  print('Signals',len(rows)//2,'unavailable',unavailable,flush=True)
+ if not rows:raise RuntimeError('No discovered trades: report is not a validated backtest result')
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('stage',choices=['prepare','discover','resolve','report']);p.add_argument('--inputs',type=Path,default=Path('inputs'));p.add_argument('--frozen',type=Path,default=Path('year-inputs'));p.add_argument('--signals',type=Path,default=Path('signals'));p.add_argument('--out',type=Path,default=Path('result'));p.add_argument('--group',type=int);p.add_argument('--month');p.add_argument('--pair');a=p.parse_args()
  if a.stage=='prepare':prepare(a.out,a.frozen)

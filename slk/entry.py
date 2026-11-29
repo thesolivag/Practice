@@ -257,10 +257,12 @@ def _story_end(px, story, sell, t_conf, scfg, cfg):
     otf = STORIES[story["story"]][0]
     O = px.bars(otf)
     k0 = int(np.searchsorted(O["end"], t_conf, "right"))  # first origin bar still open at confirmation
-    if k0 >= len(O["close"]):
+    if k0 >= len(O["close"]) and not cfg.get("causal_open_horizon"):
         return px.h1["end"][-1]
     nmax = cfg["max_story_bars"] or scfg["max_hold"]
-    end = O["end"][min(k0 + nmax, len(O["close"]) - 1)]
+    end = (np.datetime64("2262-01-01", "ns")
+           if cfg.get("causal_open_horizon") and k0 + nmax >= len(O["close"])
+           else O["end"][min(k0 + nmax, len(O["close"]) - 1)])
     lvl = story["level"]
     seg = O["close"][k0:k0 + nmax + 1]
     bad = np.flatnonzero(seg > lvl if sell else seg < lvl)
@@ -589,4 +591,5 @@ def find_entries(pair, h1, stories, cfg=None, story_cfg=None, sim=True):
         r.pop("_fill", None)
         out.append(r)
     return out
+
 
