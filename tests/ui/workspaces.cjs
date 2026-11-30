@@ -152,6 +152,22 @@ const root=path.resolve(__dirname,'../../webapp/static');
  assert(await page.evaluate(()=>window.testReplayViewport.bars.every(b=>b.high<2)), 'Future extreme candle leaked into chart');
  const visibleRange=()=>page.evaluate(()=>window.testReplayViewport.chart.timeScale().getVisibleLogicalRange());
  const initialRange=await visibleRange();
+ // Horizontal time-axis scaling and two-dimensional touch movement on actual chart canvases.
+ const touchClient=await page.context().newCDPSession(page);
+ async function touchDrag(x,y,dx,dy){await touchClient.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=8;i++)await touchClient.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/8,y:y+dy*i/8}]});await touchClient.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+ await touchDrag(stage.x+100,stage.y+stage.height-10,90,0);
+ let axisRange=await visibleRange();assert(Math.abs((axisRange.to-axisRange.from)-(initialRange.to-initialRange.from))>5,'Time axis touch drag must scale horizontally');
+ await page.evaluate(r=>window.testReplayViewport.chart.timeScale().setVisibleLogicalRange(r),initialRange);
+ const referencePrice=await page.evaluate(()=>window.testReplayViewport.bars.at(-1).close);
+ const beforeY=await page.evaluate(p=>window.testReplayViewport.series.priceToCoordinate(p),referencePrice);
+ await touchDrag(stage.x+stage.width*.4,stage.y+stage.height*.55,0,65);
+ const afterY=await page.evaluate(p=>window.testReplayViewport.series.priceToCoordinate(p),referencePrice);
+ assert(Math.abs(afterY-beforeY)>20,'Touch drag must move chart vertically');
+ await touchClient.detach();
+ await page.evaluate(()=>window.testReplayViewport.series.priceScale().applyOptions({autoScale:true}));
+ const beforeShortcut=await visibleRange();await page.getByRole('button',{name:'Zoom in horizontally',exact:true}).click();await page.waitForTimeout(100);const shortcutZoom=await visibleRange();assert(shortcutZoom.to-shortcutZoom.from<beforeShortcut.to-beforeShortcut.from);
+ await page.getByRole('button',{name:'Zoom out horizontally',exact:true}).click();
+
  await page.mouse.move(stage.x+stage.width*.45,stage.y+stage.height*.45);await page.mouse.down();await page.mouse.move(stage.x+stage.width*.8,stage.y+stage.height*.45,{steps:12});await page.mouse.up();
  const pannedRange=await visibleRange();assert(Math.abs(pannedRange.from-initialRange.from)>5,'Dragging must pan candles');
  await page.mouse.move(stage.x+stage.width*.5,stage.y+stage.height*.4);await page.mouse.wheel(0,-240);
@@ -173,6 +189,9 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.locator('#chart-tools-panel summary').first().click();
 
  await tool('line');await chartClick({x:100,y:100});
+ await page.locator('#workspace-selection').getByRole('button',{name:'Delete',exact:true}).click();assert.equal(await page.locator('#drawing-select option').count(),1);
+ await page.locator('#workspace-chart-navigation').getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await page.locator('#drawing-select option').count(),2);
+
  await tool('long');await chartClick({x:100,y:100});await chartClick({x:100,y:150});assert((await page.locator('#chart-help').textContent()).includes('Risk/reward added.'));
  await page.screenshot({path:'/tmp/replay-mobile.png'});
  await toolButton('#chart-undo');await toolButton('#chart-in');await toolButton('#chart-out');
@@ -205,7 +224,16 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await toolButton('#chart-undo');await page.locator('#drawing-select').selectOption('0');assert.equal(Number(await page.locator('#drawing-price').inputValue()),linePrice);
  await toolButton('#chart-redo');await page.locator('#drawing-select').selectOption('0');assert.equal(Number(await page.locator('#drawing-price').inputValue()),movedLine);
  await page.locator('#chart-tools-panel').evaluate(el=>el.open=false);
+ const beforeDragDraw=await page.locator('#drawing-select option').count();await tool('rectangle');
+ const drawTouch=await page.context().newCDPSession(page),drawBox=await page.locator('#replay-chart-stage').boundingBox();
+ await drawTouch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:drawBox.x+90,y:drawBox.y+140}]});
+ for(let i=1;i<=8;i++)await drawTouch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:drawBox.x+90+i*12,y:drawBox.y+140+i*8}]});
+ await drawTouch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await drawTouch.detach();
+ assert.equal(await page.locator('#drawing-select option').count(),beforeDragDraw+1,'A touch drag must place a two-point drawing');
+ assert(await page.locator('#workspace-selection').isVisible());
  await page.screenshot({path:'/tmp/replay-drawings-mobile.png'});
+ await page.locator('#workspace-selection').getByRole('button',{name:'Delete',exact:true}).click();assert.equal(await page.locator('#drawing-select option').count(),beforeDragDraw);
+
  unavailableStep=true;const unchanged=await page.locator('#replay-caption').textContent();await page.locator('#replay-next').click();
  await page.getByText('History temporarily busy',{exact:true}).waitFor();assert(await page.locator('#replay-panel').isVisible());assert.equal(await page.locator('#replay-caption').textContent(),unchanged);unavailableStep=false;
 

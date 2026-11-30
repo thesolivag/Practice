@@ -7,3 +7,8 @@ Favourites persist locally per browser, with show/hide and horizontal/vertical o
 Bishop review and demo review use matching dark candle colours and fullscreen chart containers with fit/zoom controls. Their review-specific data and annotations remain intact. They do not gain the replay engine's entire drawing library in this change.
 
 Validation: serve `python -m http.server 3000 --directory webapp`, then run `node tests/replay_workspace.cjs` with Playwright and /usr/bin/chromium available. Synthetic bars and intercepted bootstrap avoid production API calls. Checks touch vertical/trend/ray/path drawing, search, favourites persistence, canonical timeframe values, small portrait/landscape/desktop bounds, and shared fullscreen control lifecycle. `node tests/replay_drawing_tools.cjs` checks existing drawing and risk/reward logic. Live-data/Telegram-device and Render deployment verification remain separate.
+
+
+## Interaction correction
+
+Enabled vertical touch dragging with manual price movement, added captured time-axis drag scaling and visible horizontal zoom/fit controls. Drawings can be placed by tapping points or dragging with a preview; selecting a drawing exposes Edit/Delete on the canvas, with visible Undo. Regression checks use CDP touch events to assert actual time-range changes, vertical price-coordinate movement, drag-to-draw and deletion/undo, alongside existing panning, drawing adjustment and replay clock tests.

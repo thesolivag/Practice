@@ -9,7 +9,7 @@
  try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a))favourites=[...new Set(a.filter(x=>tools.some(t=>t[0]===x)))];showFav=localStorage.getItem(key+'.show')!=='false';vertical=localStorage.getItem(key+'.vertical')==='true';}catch{}
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(favourites));localStorage.setItem(key+'.show',String(showFav));localStorage.setItem(key+'.vertical',String(vertical));}catch{}};
  function sync(){panel.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===$('chart-tool').value)));panel.querySelectorAll('[data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===$('chart-timeframe').value)));}
- function pick(kind){$('chart-tool').value=kind;$('chart-tool').dispatchEvent(new Event('change',{bubbles:true}));if(kind!=='text')$('chart-tools-panel').open=false;sync();}
+ function pick(kind){if(kind!=='cursor')selection.hidden=true;$('chart-tool').value=kind;$('chart-tool').dispatchEvent(new Event('change',{bubbles:true}));if(kind!=='text')$('chart-tools-panel').open=false;sync();}
  const bottom=document.createElement('div');bottom.className='workspace-bottom';panel.append(bottom);bottom.append($('workspace-symbol'),$('chart-timeframe'));
  const details=$('chart-tools-panel');bottom.append(details);const summary=details.querySelector('summary');summary.innerHTML=icon('tools');summary.title='Drawing tools';summary.setAttribute('aria-label','Drawing tools');
  const replayToggle=button('Replay controls',()=>{const controls=panel.querySelector('.replay-playback');controls.hidden=!controls.hidden;if(!controls.hidden)$('chart-select-start').click();else if($('replay-play').textContent==='Pause')$('replay-play').click();},'replay');bottom.append(replayToggle);
@@ -21,6 +21,13 @@
  $('replay-chart-stage').append($('workspace-favourites'));
  const info=document.createElement('details');info.className='workspace-info';info.innerHTML='<summary aria-label="Chart information" title="Chart information">ⓘ</summary>';info.append($('replay-caption'),$('replay-bar'),$('replay-markers'));bottom.append(info);
  const donePath=button('Finish path',()=>document.dispatchEvent(new Event('replay-finish-path')));donePath.id='workspace-path-done';donePath.hidden=true;$('replay-chart-stage').append(donePath);
+ const selection=document.createElement('div');selection.id='workspace-selection';selection.hidden=true;selection.setAttribute('role','toolbar');selection.setAttribute('aria-label','Selected drawing');
+ const selectedLabel=document.createElement('span');selection.append(selectedLabel);
+ selection.append(button('Edit',()=>{details.open=true;$('chart-editor').open=true;requestAnimationFrame(()=>$('chart-editor').scrollIntoView({block:'nearest'}));}),button('Delete',()=>{$('drawing-delete').click();}),button('Undo',()=>{$('chart-undo').click();}));$('replay-chart-stage').append(selection);
+ document.addEventListener('replay-drawing-selection',e=>{selection.hidden=!e.detail.selected;selectedLabel.textContent=e.detail.name;});
+ const navigation=document.createElement('div');navigation.id='workspace-chart-navigation';navigation.setAttribute('role','toolbar');navigation.setAttribute('aria-label','Chart zoom');
+ navigation.append(button('−',()=>$('chart-out').click()),button('+',()=>$('chart-in').click()),button('Fit',()=>$('chart-fit').click()),button('Undo',()=>$('chart-undo').click()));
+ navigation.children[0].title='Zoom out horizontally';navigation.children[0].setAttribute('aria-label','Zoom out horizontally');navigation.children[1].title='Zoom in horizontally';navigation.children[1].setAttribute('aria-label','Zoom in horizontally');navigation.children[2].title='Reset time and price scale';$('replay-chart-stage').append(navigation);
  const help=$('chart-help');$('replay-chart-stage').append(help);help.classList.add('workspace-instruction');
  const updateHelp=()=>{help.hidden=$('chart-tool').value==='cursor';sync();};new MutationObserver(updateHelp).observe(help,{childList:true,subtree:true});
  const sheet=details.querySelector('.chart-tool-content');sheet.querySelector('.workspace-tool-heading strong').textContent='Drawings';$('workspace-tools-close').innerHTML=icon('close');

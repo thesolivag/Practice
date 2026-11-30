@@ -81,3 +81,11 @@
 #replay-panel .chart-tool-content:before,#replay-panel .workspace-tool-heading,#replay-panel .workspace-search,#replay-panel .workspace-tool-tabs { flex:0 0 auto; }
 .workspace-sheet-scroll { flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain; }
 #replay-panel .workspace-sheet-footer { position:static;flex:0 0 auto;margin-top:6px;padding:10px 0 max(10px,env(safe-area-inset-bottom)); }
+#workspace-selection { position:absolute;z-index:6;top:48px;left:8px;display:flex;align-items:center;gap:5px;padding:5px;border:1px solid #3c485f;border-radius:8px;background:#151d30f5;max-width:calc(100% - 80px);box-sizing:border-box; }
+#workspace-selection[hidden] { display:none; }
+#workspace-selection span { font-size:11px;max-width:85px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+#replay-panel #workspace-selection button { min-height:36px;padding:5px 8px;background:#242e45;border:0;color:#e0e5ed;font-size:12px; }
+#replay-panel #workspace-selection button:nth-of-type(2) { color:#ff8d90; }
+#workspace-chart-navigation { position:absolute;z-index:5;bottom:32px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:3px;background:#111a2acb;border:1px solid #293248;border-radius:7px; }
+#replay-panel #workspace-chart-navigation button { min-height:32px;min-width:32px;padding:3px 6px;border:0;background:transparent;color:#c5c9d3; }
+#workspace-path-done { bottom:76px; }

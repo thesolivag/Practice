@@ -5,11 +5,32 @@
     constructor(host, overlay, options) {
       this.overlay=overlay; this.options=options; this.bars=[]; this.key=null;
       const css=getComputedStyle(host.closest('#replay-panel')||host), color=k=>css.getPropertyValue(k).trim();
-      this.chart=LightweightCharts.createChart(host,{autoSize:true,layout:{background:{color:color('--bg')||'#fff'},textColor:color('--text')||'#222',attributionLogo:true},grid:{vertLines:{color:'#2a2e3960',style:2},horzLines:{color:'#2a2e3960',style:2}},rightPriceScale:{borderVisible:false,minimumWidth:65},timeScale:{timeVisible:true,secondsVisible:false,lockVisibleTimeRangeOnResize:true,rightOffset:5,borderVisible:false,tickMarkFormatter:(t,type)=>options.tick(t,type)},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{timeFormatter:t=>options.format(t)},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{axisPressedMouseMove:true,mouseWheel:true,pinch:true}});
+      this.chart=LightweightCharts.createChart(host,{autoSize:true,layout:{background:{color:color('--bg')||'#fff'},textColor:color('--text')||'#222',attributionLogo:true},grid:{vertLines:{color:'#2a2e3960',style:2},horzLines:{color:'#2a2e3960',style:2}},rightPriceScale:{borderVisible:false,minimumWidth:65},timeScale:{timeVisible:true,secondsVisible:false,lockVisibleTimeRangeOnResize:true,rightOffset:5,borderVisible:false,tickMarkFormatter:(t,type)=>options.tick(t,type)},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{timeFormatter:t=>options.format(t)},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true},handleScale:{axisPressedMouseMove:{time:true,price:true},mouseWheel:true,pinch:true}});
       this.series=this.chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false,priceFormat:{type:'price',precision:5,minMove:.00001}});
       this.chart.timeScale().subscribeVisibleLogicalRangeChange(range=>{this.schedule();if(range&&range.from<12)options.older?.();});
       this.chart.subscribeCrosshairMove(param=>{const b=param.seriesData.get(this.series); if(b&&param.time)options.inspect({...b,time:param.time});else if(this.bars.length)options.inspect(this.bars[this.bars.length-1]);});
       this.chart.subscribeClick(param=>{if(param.time)options.select?.(Number(param.time));});
+      this.enabled=true;
+      const stage=host.parentElement;
+      let axisDrag=null;
+      stage.addEventListener('pointerdown',event=>{
+        if(!this.enabled||!event.isPrimary||event.button>0||event.target.closest('button,select,input,summary'))return;
+        const b=host.getBoundingClientRect(),y=event.clientY-b.top,x=event.clientX-b.left,scale=this.chart.timeScale();
+        if(y>=b.height-scale.height()&&x<b.width-this.chart.priceScale('right').width()){
+          const range=scale.getVisibleLogicalRange();if(!range)return;
+          axisDrag={id:event.pointerId,x:event.clientX,range};stage.setPointerCapture(event.pointerId);event.preventDefault();event.stopImmediatePropagation();
+        }else if(x<b.width-this.chart.priceScale('right').width()){
+          // Manual canvas movement must be able to move price as well as time.
+          this.series.priceScale().applyOptions({autoScale:false});
+        }
+      },true);
+      stage.addEventListener('pointermove',event=>{
+        if(!axisDrag||axisDrag.id!==event.pointerId)return;
+        event.preventDefault();event.stopImmediatePropagation();
+        const r=axisDrag.range,factor=Math.exp((event.clientX-axisDrag.x)/180),span=Math.max(5,Math.min(10000,(r.to-r.from)*factor));
+        this.chart.timeScale().setVisibleLogicalRange({from:r.to-span,to:r.to});this.schedule();
+      },true);
+      for(const name of ['pointerup','pointercancel'])stage.addEventListener(name,event=>{if(axisDrag&&axisDrag.id===event.pointerId){axisDrag=null;event.preventDefault();event.stopImmediatePropagation();}},true);
       this.resize=new ResizeObserver(()=>this.schedule());this.resize.observe(host);
     }
     schedule(){if(this.frame)return;this.frame=requestAnimationFrame(()=>{this.frame=null;this.options.draw();});}
@@ -32,8 +53,8 @@
     zoom(factor){const s=this.chart.timeScale(),r=s.getVisibleLogicalRange();if(r){const half=(r.to-r.from)*factor/2,m=(r.from+r.to)/2;s.setVisibleLogicalRange({from:m-half,to:m+half});}}
     pan(direction){const s=this.chart.timeScale(),r=s.getVisibleLogicalRange();if(r){const delta=(r.to-r.from)*direction/3;s.setVisibleLogicalRange({from:r.from+delta,to:r.to+delta});}}
     head(){this.chart.timeScale().scrollToRealTime();}
-    fit(){this.chart.timeScale().fitContent();}
-    interactions(enabled){this.chart.applyOptions({handleScroll:enabled?{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false}:false,handleScale:enabled});}
+    fit(){this.series.priceScale().applyOptions({autoScale:true});this.chart.timeScale().fitContent();this.schedule();}
+    interactions(enabled){this.enabled=enabled;this.chart.applyOptions({handleScroll:enabled?{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true}:false,handleScale:enabled});}
     clear(){this.series.setData([]);this.bars=[];this.key=null;this.schedule();}
   }
   window.ReplayViewport=ReplayViewport;

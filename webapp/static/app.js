@@ -912,6 +912,7 @@
   const drawingNames = {path:'Path',ray:'Horizontal ray',vertical:'Vertical line',fib:'Fibonacci / premium–discount',line:'Horizontal line',trend:'Trend line',rectangle:'Rectangle',text:'Text',long:'Long risk/reward',short:'Short risk/reward'};
   function saveDrawingHistory() {chartRedo=[];chartHistory.push(JSON.stringify(chartDrawings));if(chartHistory.length>50)chartHistory.shift();}
   function syncDrawingEditor() {
+    document.dispatchEvent?.(new CustomEvent('replay-drawing-selection',{detail:{selected:chartSelected>=0&&!!chartDrawings[chartSelected],name:drawingNames[chartDrawings[chartSelected]?.kind]||''}}));
     const select=$('#drawing-select');select.replaceChildren(new Option('None',''),...chartDrawings.map((d,i)=>new Option(`${i+1}. ${drawingNames[d.kind]}${d.kind==='text'?' · '+d.text:''}`,String(i))));
     const d=chartDrawings[chartSelected];select.value=d?String(chartSelected):'';
     $('#drawing-edit').hidden=!d||d.kind==='path';$('#drawing-move').disabled=$('#drawing-delete').disabled=!d;
@@ -1036,14 +1037,29 @@
     if(event.target.closest('button,select,input,summary'))return;
     if($('#chart-tool').value==='cursor'&&!chartMoving)return;
     if(!event.isPrimary||event.button>0)return;
-    placementStart={x:event.clientX,y:event.clientY,id:event.pointerId};
+    placementStart={x:event.clientX,y:event.clientY,id:event.pointerId,kind:$('#chart-tool').value,pending:!!chartPending};
     event.preventDefault();event.stopImmediatePropagation();placementStage.setPointerCapture(event.pointerId);
+  },true);
+  placementStage.addEventListener('pointermove',event=>{
+    if(!placementStart||placementStart.id!==event.pointerId||!chartTransform)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const start=placementStart;if(Math.hypot(event.clientX-start.x,event.clientY-start.y)<3)return;
+    paintReplayDrawings();
+    const ctx=$('#replay-canvas').getContext('2d'),a=chartPending?{px:chartTransform.x(chartPending.time),py:chartTransform.y(chartPending.price)}:drawingPoint({clientX:start.x,clientY:start.y}),b=drawingPoint(event),{w,h}=chartTransform;
+    ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();ctx.strokeStyle='#20c69e';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.beginPath();
+    if(start.kind==='rectangle'||start.kind==='fib')ctx.strokeRect(a.px,a.py,b.px-a.px,b.py-a.py);
+    else if(start.kind==='line'||start.kind==='ray'){ctx.moveTo(start.kind==='ray'?b.px:0,b.py);ctx.lineTo(w,b.py);ctx.stroke();}
+    else if(start.kind==='vertical'){ctx.moveTo(b.px,0);ctx.lineTo(b.px,h);ctx.stroke();}
+    else{ctx.moveTo(a.px,a.py);ctx.lineTo(b.px,b.py);ctx.stroke();}
+    ctx.restore();
   },true);
   placementStage.addEventListener('pointerup',event=>{
     if(!placementStart||placementStart.id!==event.pointerId)return;
     const start=placementStart;placementStart=null;event.preventDefault();event.stopImmediatePropagation();
     suppressPlacementClick=true;setTimeout(()=>{suppressPlacementClick=false;},0);
-    if(Math.hypot(event.clientX-start.x,event.clientY-start.y)<15)placeReplayDrawing(event);
+    const moved=Math.hypot(event.clientX-start.x,event.clientY-start.y)>=15;
+    if(moved&&!start.pending&&['trend','rectangle','fib','long','short'].includes(start.kind))placeReplayDrawing({clientX:start.x,clientY:start.y});
+    placeReplayDrawing(event);
   },true);
   placementStage.addEventListener('pointercancel',()=>{placementStart=null;},true);
   placementStage.addEventListener('click',event=>{if(event.target.closest('button,select,input,summary'))return;if(suppressPlacementClick)return;if($('#chart-tool').value==='cursor'&&!chartMoving)placeReplayDrawing(event);});
