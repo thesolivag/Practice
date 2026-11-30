@@ -924,12 +924,18 @@
     try {
       const data = await api("/api/replay/timeframe",{method:"POST",body:JSON.stringify({cursor:previous.cursor,timeframe:$("#replay-timeframe").value})});
       if (generation === replayGeneration) {
-        if(replayProvider&&data.provider&&replayProvider!==data.provider){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus('The broker feed changed. Reopen replay to avoid mixing prices.');return;}
-        if(!data.available){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus(data.message||'This timeframe is unavailable.');return;}
+        if(replayProvider&&data.provider&&replayProvider!==data.provider){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus('The broker feed changed. Reopen replay to avoid mixing prices.');document.dispatchEvent(new Event('replay-timeframe-restored'));return;}
+        if(!data.available){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus(data.message||'This timeframe is unavailable.');document.dispatchEvent(new Event('replay-timeframe-restored'));return;}
+        const nextClock=Number(data.clock??data.anchor),nextDuration=replaySeconds[data.timeframe]||3600;
+        if(!(data.bars||[]).some(b=>Number.isFinite(b.time)&&(b.end||b.time+nextDuration)<=nextClock)){
+          $('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;
+          chartStatus('No complete candles are available for this timeframe at the replay time. Your previous chart is kept; try another timeframe or load more history.');
+          document.dispatchEvent(new Event('replay-timeframe-restored'));return;
+        }
         replayOlder=[];historyBefore=null;historyMore=true;historyUser=false;historyBusy=false;replayProvider=null;
         replaySource = source; renderReplay(data); chartFull(wasFull);chartStatus('');prefetchReplay();
       }
-    } catch (e) { if (generation === replayGeneration){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus(e.message);} }
+    } catch (e) { if (generation === replayGeneration){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus(e.message);document.dispatchEvent(new Event('replay-timeframe-restored'));} }
   });
   $("#replay-form").addEventListener("submit", busyAction(async (event) => {
     event.preventDefault(); try { await openReplay(replayRequest()); } catch (e) { feedback("#replay-feedback",e.message,true); }

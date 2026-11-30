@@ -42,7 +42,7 @@
       const candle=b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close});
       if(samePrefix){for(const b of bars.slice(old.length))this.series.update(candle(b));}
       else this.series.setData(bars.map(candle));
-      if(changed){this.chart.timeScale().setVisibleLogicalRange({from:Math.max(-1,bars.length-(hostWidth(this.overlay)<600?55:100)),to:bars.length+4});}
+      if(changed){this.series.priceScale().applyOptions({autoScale:true});this.chart.timeScale().setVisibleLogicalRange({from:bars.length-Math.max(20,Math.min(bars.length+1,hostWidth(this.overlay)<600?55:100)),to:bars.length+4});}
       else if(range){const shift=oldFirst===undefined?0:Math.max(0,bars.findIndex(b=>b.time===oldFirst));this.chart.timeScale().setVisibleLogicalRange(following&&bars.length>old.length&&shift===0?{from:range.from+bars.length-old.length,to:range.to+bars.length-old.length}:{from:range.from+shift,to:range.to+shift});}
       this.schedule();
     }

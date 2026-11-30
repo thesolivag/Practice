@@ -6,6 +6,6 @@
     "playwright": "1.58.2"
   },
   "scripts": {
-    "test": "node ../replay_buffer.cjs && node workspaces.cjs && node extension.cjs && node bishop.cjs && node review.cjs"
+    "test": "node timeframe_viewport.cjs && node ../replay_buffer.cjs && node workspaces.cjs && node extension.cjs && node bishop.cjs && node review.cjs"
   }
 }

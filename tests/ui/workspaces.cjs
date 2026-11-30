@@ -7,6 +7,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,timezoneId:'UTC'});
  let paired=false,watch=null,journal=[],settings={pairs:'EURUSD,DVR75'},step=0;
  let releaseAlertSchema,alertSchemaRequests=0;const alertSchemaGate=new Promise(resolve=>releaseAlertSchema=resolve);
+ let sparseTimeframes=false,emptyTimeframe=false;
  let unavailableStep=false,holdStep=false,releaseStep,markStepStarted;const heldStep=new Promise(resolve=>releaseStep=resolve),stepStarted=new Promise(resolve=>markStepStarted=resolve);
  const errors=[],watchBodies=[],openBodies=[],timeframeBodies=[],historyBodies=[],cursors=new Map();page.on('pageerror',e=>errors.push(e.message));
  const schemas={groups:['Markets'],settings:[{name:'pairs',type:'pairs',default:'EURUSD',group:'Markets',choices:['EURUSD','DVR75'],labels:{DVR75:'Deriv · Volatility 75 Index (DVR75)'},groups:{EURUSD:'IC Markets · Forex · majors',DVR75:'Deriv · Synthetic indices'},help:'Choose watched markets'}]};
@@ -69,7 +70,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
    return reply(replay({mode:isPrice?'price':'alert',pair:isPrice?body.pair:'EURUSD',anchor:start,clock:start,timeframe:body.timeframe}));
   }
   if(u.pathname==='/api/replay/step'){step++;if(unavailableStep)return reply({available:false,message:'History temporarily busy'});const ctx=cursors.get(body.cursor);assert(ctx);if(holdStep){markStepStarted();await heldStep;}return reply(replay({...ctx,clock:ctx.clock+durations[ctx.timeframe]}));}
-  if(u.pathname==='/api/replay/timeframe'){timeframeBodies.push(body);const ctx=cursors.get(body.cursor);assert(ctx);return reply(replay({...ctx,timeframe:body.timeframe}));}
+  if(u.pathname==='/api/replay/timeframe'){timeframeBodies.push(body);const ctx=cursors.get(body.cursor);assert(ctx);const data=replay({...ctx,timeframe:body.timeframe});if(emptyTimeframe)data.bars=[];else if(sparseTimeframes&&['D','W'].includes(body.timeframe))data.bars=data.bars.filter(b=>b.end<=data.clock).slice(body.timeframe==='W'?-2:-12);return reply(data);}
   if(u.pathname==='/api/replay/history'){
    historyBodies.push(body);const ctx=cursors.get(body.cursor);assert(ctx);
    const bars=barsBefore(ctx,body.before,120);
@@ -164,6 +165,27 @@ const root=path.resolve(__dirname,'../../webapp/static');
  const afterY=await page.evaluate(p=>window.testReplayViewport.series.priceToCoordinate(p),referencePrice);
  assert(Math.abs(afterY-beforeY)>20,'Touch drag must move chart vertically');
  await touchClient.detach();
+ sparseTimeframes=true;
+ const switchClock=(await page.locator('#replay-caption').textContent()).split('Clock ')[1];
+ for(const tf of ['W','D','H4','D']){
+   await page.locator('#workspace-timeframes [data-tf="'+tf+'"]').click();
+   await page.waitForFunction(tf=>document.querySelector('#replay-caption').textContent.includes(' · '+tf+' · '),tf);
+   await page.waitForTimeout(100);
+   const visibility=await page.evaluate(()=>{const v=window.testReplayViewport,b=v.bars.at(-1),t=v.transform();return {count:v.bars.length,y:v.series.priceToCoordinate(b.close),h:t.h,auto:v.series.priceScale().options().autoScale};});
+   assert(visibility.auto,'Switching timeframe must release the old manual price scale');
+   assert(visibility.y>=0&&visibility.y<=visibility.h,'Latest candle must be on screen after switching');
+   assert.equal((await page.locator('#replay-caption').textContent()).split('Clock ')[1],switchClock,'Switch must keep replay clock');
+ }
+ emptyTimeframe=true;
+ const preservedCaption=await page.locator('#replay-caption').textContent(),preservedCount=await page.evaluate(()=>window.testReplayViewport.bars.length);
+ await page.locator('#workspace-timeframes [data-tf=W]').click();
+ await page.getByText('No complete candles are available for this timeframe at the replay time.',{exact:false}).waitFor();
+ assert.equal(await page.locator('#replay-caption').textContent(),preservedCaption);
+ assert.equal(await page.evaluate(()=>window.testReplayViewport.bars.length),preservedCount);
+ assert.equal(await page.locator('#workspace-timeframes [data-tf=D]').getAttribute('aria-pressed'),'true');
+ emptyTimeframe=false;sparseTimeframes=false;
+ for(const tf of ['H1','D']){await page.locator('#workspace-timeframes [data-tf="'+tf+'"]').click();await page.waitForFunction(tf=>document.querySelector('#replay-caption').textContent.includes(' · '+tf+' · '),tf);}
+ await page.waitForTimeout(100);
  await page.evaluate(()=>window.testReplayViewport.series.priceScale().applyOptions({autoScale:true}));
  const beforeShortcut=await visibleRange();await page.getByRole('button',{name:'Zoom in horizontally',exact:true}).click();await page.waitForTimeout(100);const shortcutZoom=await visibleRange();assert(shortcutZoom.to-shortcutZoom.from<beforeShortcut.to-beforeShortcut.from);
  await page.getByRole('button',{name:'Zoom out horizontally',exact:true}).click();

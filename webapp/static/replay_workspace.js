@@ -66,6 +66,7 @@
  const controls=panel.querySelector('.replay-playback');for(const [id,name,glyph] of [['chart-select-start','Choose replay start','reset'],['replay-reset','Restart replay','replay'],['replay-next','Next candle','next']]){const b=$(id);b.innerHTML=icon(glyph);b.title=name;b.setAttribute('aria-label',name);}
  const play=$('replay-play');function playIcon(){const paused=play.textContent==='Pause';play.setAttribute('aria-label',paused?'Pause replay':'Play replay');play.dataset.paused=String(paused);}new MutationObserver(playIcon).observe(play,{childList:true});playIcon();
  const closePlayback=button('Hide replay controls',()=>{if(play.textContent==='Pause')play.click();controls.hidden=true;},'close');controls.append(closePlayback);
+ document.addEventListener('replay-timeframe-restored',sync);
  $('chart-tool').addEventListener('change',updateHelp);new MutationObserver(sync).observe($('replay-caption'),{childList:true,subtree:true});
  panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&details.open){e.preventDefault();e.stopPropagation();$('workspace-tools-close').click();}},true);
  render();updateHelp();
