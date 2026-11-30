@@ -583,7 +583,7 @@
     clearReplay("Loading replay…"); const generation = replayGeneration;
     try {
       const data = await api("/api/replay/open", {method:"POST",body:JSON.stringify(body)});
-      if (generation === replayGeneration) { replaySource = body; renderReplay(data); if(data.available) chartFull(true); }
+      if (generation === replayGeneration) { replaySource = body; renderReplay(data); if(data.available){chartFull(true);prefetchReplay();} }
     } catch (e) { if (generation === replayGeneration) feedback("#replay-feedback", e.message, true); }
   }
   function renderReplay(data) {
@@ -675,12 +675,48 @@
     if(selected){ctx.fillStyle='#ca8400';for(const point of drawingHandles(selected)){ctx.beginPath();ctx.arc(point.x,point.y,5,0,Math.PI*2);ctx.fill();}}
     ctx.restore();
   }
+  let replayBufferState=null, replayBufferRequest=null, replayBufferUnsupported=false;
+  function prefetchReplay() {
+    if(!replayState?.cursor||replayState.finished||replayBufferUnsupported)return null;
+    const generation=replayGeneration;
+    if(!replayBufferState||replayBufferState.generation!==generation||replayBufferState.expected!==replayState.cursor)
+      replayBufferState={generation,expected:replayState.cursor,frames:[]};
+    const buffer=replayBufferState;
+    if(buffer.frames.length>6||buffer.frames.at(-1)?.frame.finished)return null;
+    if(replayBufferRequest?.buffer===buffer)return replayBufferRequest.promise;
+    const cursor=buffer.frames.at(-1)?.frame.cursor||replayState.cursor;
+    const request={buffer,promise:null};replayBufferRequest=request;
+    request.promise=api('/api/replay/buffer',{method:'POST',body:JSON.stringify({cursor,count:24})}).then(data=>{
+      if(generation!==replayGeneration||replayBufferState!==buffer)return;
+      if(data.available&&Array.isArray(data.frames)&&data.pair===replayState.pair&&data.timeframe===replayState.timeframe&&(!replayProvider||data.provider===replayProvider)){
+        let clock=buffer.frames.at(-1)?.frame.clock??replayState.clock;
+        for(const frame of data.frames){if(!Number.isFinite(frame.clock)||frame.clock<=clock||!frame.cursor)continue;buffer.frames.push({frame,data});clock=frame.clock;}
+      }
+    }).catch(e=>{if(/^(404|405):/.test(e.message))replayBufferUnsupported=true;}).finally(()=>{if(replayBufferRequest===request)replayBufferRequest=null;});
+    return request.promise;
+  }
   let replayStepGeneration = null;
   async function stepReplay() {
     if (!replayState?.cursor || replayState.finished || replayStepGeneration === replayGeneration) return;
     const generation = replayGeneration; replayStepGeneration = generation; const previousClock=replayState.clock;
-    chartStatus('Loading next completed candle…');
-    try { const data = await api("/api/replay/step",{method:"POST",body:JSON.stringify({cursor:replayState.cursor,count:1})}); if (generation === replayGeneration) {renderReplay(data); if(data.available&&data.clock>previousClock)chartStatus('');else {stopReplay();chartStatus(data.available?'No later completed candle is available yet. Retry shortly or choose another date.':data.message);}} }
+    try {
+      if(!replayBufferState||replayBufferState.generation!==generation||replayBufferState.expected!==replayState.cursor||!replayBufferState.frames.length){
+        chartStatus('Buffering completed candles…');await prefetchReplay();
+      }
+      if(generation!==replayGeneration)return;
+      const buffered=replayBufferState?.generation===generation&&replayBufferState.expected===replayState.cursor?replayBufferState.frames.shift():null;
+      let data;
+      if(buffered){
+        data={...buffered.data,...buffered.frame};delete data.frames;
+        data.bars=data.bars.filter(b=>b.end<=data.clock);
+        data.gaps=(data.gaps||[]).filter(g=>g[1]+3600<=data.clock);
+        replayBufferState.expected=data.cursor;
+      }else{
+        chartStatus('Loading next completed candle…');
+        data=await api('/api/replay/step',{method:'POST',body:JSON.stringify({cursor:replayState.cursor,count:1})});
+      }
+      if(generation===replayGeneration){renderReplay(data);if(data.available&&data.clock>previousClock){chartStatus('');prefetchReplay();}else{stopReplay();chartStatus(data.available?'No later completed candle is available yet. Retry shortly or choose another date.':data.message);}}
+    }
     catch (e) { if (generation === replayGeneration) { stopReplay(); chartStatus(e.message); } }
     finally { if (replayStepGeneration === generation) replayStepGeneration = null; }
   }
@@ -890,7 +926,7 @@
         if(replayProvider&&data.provider&&replayProvider!==data.provider){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus('The broker feed changed. Reopen replay to avoid mixing prices.');return;}
         if(!data.available){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus(data.message||'This timeframe is unavailable.');return;}
         replayOlder=[];historyBefore=null;historyMore=true;historyUser=false;historyBusy=false;replayProvider=null;
-        replaySource = source; renderReplay(data); chartFull(wasFull);chartStatus('');
+        replaySource = source; renderReplay(data); chartFull(wasFull);chartStatus('');prefetchReplay();
       }
     } catch (e) { if (generation === replayGeneration){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus(e.message);} }
   });

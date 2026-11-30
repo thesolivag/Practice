@@ -386,6 +386,22 @@ def replay_view(db,uid,src,cursor=None,count=0,timeframe=None):
             'message':'Closed H1-derived candles only; incomplete or gapped higher-timeframe bars are omitted. Missing history stays unavailable. Legacy lifecycle records are not immutable decision snapshots.'}
 
 
+def replay_buffer(db, uid, src, cursor, count=24):
+    """One bounded cache/load/aggregation pass for several local playback steps.
+
+    Each frame has its own signed clock. Buffered future bars are transport-only;
+    clients must reveal only bars whose true end is at/before the chosen frame.
+    """
+    view = replay_view(db, uid, src, cursor, count)
+    if not view.get('available'):
+        return {**view, 'frames': []}
+    payload = _read_token(view['cursor'], uid)
+    clocks = sorted({b['end'] for b in view['bars'] if cursor['revealed'] < b['end'] <= view['clock']})[:count]
+    frames = [{'clock': clock, 'cursor': _token({**payload, 'revealed': clock}),
+               'finished': bool(view['finished'] and clock == view['clock'])} for clock in clocks]
+    return {**view, 'frames': frames}
+
+
 def replay_history(db,uid,src,cursor,before=None):
     """Page strictly older completed bars without advancing the signed clock.
 
@@ -499,6 +515,12 @@ def register_routes(app,require_user,db):
         cursor=_read_token(body.get('cursor'),user['id']);count=body.get('count',1)
         if not isinstance(count,int) or isinstance(count,bool) or not 1<=count<=24:raise HTTPException(422,'Replay steps must be 1–24 candles.')
         return replay_view(db,user['id'],_cursor_source(db,user['id'],cursor),cursor,count)
+    @router.post('/api/replay/buffer')
+    def buffer(body:dict=Body(...),user=Depends(require_user)):
+        if set(body)-{'cursor','count'}:raise HTTPException(422,'Replay buffering takes only the signed cursor and count.')
+        cursor=_read_token(body.get('cursor'),user['id']);count=body.get('count',24)
+        if not isinstance(count,int) or isinstance(count,bool) or not 1<=count<=24:raise HTTPException(422,'Replay buffering must be 1–24 candles.')
+        return replay_buffer(db,user['id'],_cursor_source(db,user['id'],cursor),cursor,count)
     @router.post('/api/replay/timeframe')
     def switch_timeframe(body:dict=Body(...),user=Depends(require_user)):
         if set(body)-{'cursor','timeframe'}:raise HTTPException(422,'Timeframe switching takes only the signed cursor and timeframe.')

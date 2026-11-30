@@ -2,6 +2,10 @@
   "name": "slk-workspace-browser-checks",
   "private": true,
   "version": "1.0.0",
-  "devDependencies": {"playwright": "1.58.2"},
-  "scripts": {"test": "node workspaces.cjs && node extension.cjs && node bishop.cjs && node review.cjs"}
+  "devDependencies": {
+    "playwright": "1.58.2"
+  },
+  "scripts": {
+    "test": "node ../replay_buffer.cjs && node workspaces.cjs && node extension.cjs && node bishop.cjs && node review.cjs"
+  }
 }

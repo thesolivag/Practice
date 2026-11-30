@@ -198,3 +198,33 @@ def test_history_route_reauthorizes_cursor_and_source(replay):
     replay.calls.clear()
     c.post('/api/replay/history',json={'cursor':cursor})
     assert any('manual_alert_events' in sql and args==(7,42) for sql,args in replay.calls)
+
+def test_buffer_frames_signed_individually_and_bounded(replay, monkeypatch):
+    c = replay.client
+    opened = c.post('/api/replay/open', json={'mode':'price','pair':'DVR25','start':replay.anchor,'timeframe':'H1'}).json()
+    original = J.replay_view
+    calls = []
+    def tracked(*a, **kw):
+        calls.append(1)
+        return original(*a, **kw)
+    monkeypatch.setattr(J, 'replay_view', tracked)
+    response = c.post('/api/replay/buffer', json={'cursor':opened['cursor'],'count':24})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert len(calls) == 1
+    assert len(data['frames']) == 24
+    clocks = [f['clock'] for f in data['frames']]
+    assert clocks == sorted(set(clocks))
+    for frame in data['frames']:
+        payload = J._read_token(frame['cursor'], 42)
+        assert payload['revealed'] == frame['clock']
+        assert frame['clock'] > opened['clock']
+        assert any(b['end'] == frame['clock'] for b in data['bars'])
+    first = data['frames'][0]
+    switched = c.post('/api/replay/timeframe', json={'cursor':first['cursor'],'timeframe':'H2'}).json()
+    assert switched['clock'] == first['clock']
+    assert all(b['end'] <= first['clock'] for b in switched['bars'])
+    for count in (True, 0, 25):
+        assert c.post('/api/replay/buffer', json={'cursor':opened['cursor'],'count':count}).status_code == 422
+    replay.uid[0] = 43
+    assert c.post('/api/replay/buffer', json={'cursor':first['cursor']}).status_code == 403
