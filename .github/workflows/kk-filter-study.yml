@@ -1,0 +1,126 @@
+name: Kevin matched-entry bias filter study
+on:
+  push:
+    branches: [research/kk-full-20261129]
+    paths: [.github/workflows/kk-filter-study.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: kk-filter-study
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests 'protobuf>=3.20' websocket-client pytest
+      - run: python -m pytest tests/test_kk_full_replay.py tests/test_kk_filter_study.py -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: kk-full-inputs
+          run-id: 46266317214
+          github-token: ${{ github.token }}
+          path: inputs
+      # Gate the full matrix on actual causal entry registration.
+      - name: Audit February GBPUSD and require detected entries before full matrix
+        run: python -u -m slk.kk_filter_study scan --group 0 --month 2026-02 --out preflight
+      - name: Require causally registered entries
+        run: |
+          python - <<'PYCODE'
+          import json
+          from pathlib import Path
+          rows=[r for p in Path("preflight").glob("*.json") for r in json.loads(p.read_text())["signals"]]
+          assert rows, "Preflight registered no entries; full matrix blocked"
+          print("Preflight registered",len(rows),"entries before execution")
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: kk-filter-preflight, path: preflight, if-no-files-found: warn}
+      # Reuse the successful frozen inputs; no broker or settings refresh.
+      - uses: actions/upload-artifact@v4
+        with: {name: kk-full-inputs, path: inputs, if-no-files-found: error, retention-days: 90}
+  discover:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        group: [0,1,2,3,4,5,6,7,8,9]
+        month: ['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests
+      - uses: actions/download-artifact@v4
+        with: {name: kk-full-inputs, path: inputs}
+      - name: Closed-prefix decisions only; no broker credentials
+        run: python -u -m slk.kk_filter_study scan --group ${{ matrix.group }} --month ${{ matrix.month }} --out signals
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kk-filter-signals-${{ matrix.group }}-${{ matrix.month }}
+          path: signals
+          if-no-files-found: error
+          retention-days: 90
+  resolve:
+    needs: discover
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        pair: [EURUSD,GBPUSD,AUDUSD,NZDUSD,USDJPY,USDCAD,USDCHF,EURGBP,EURJPY,EURAUD,EURCAD,EURCHF,EURNZD,GBPJPY,GBPAUD,GBPCAD,GBPCHF,GBPNZD,AUDJPY,AUDCAD,AUDCHF,AUDNZD,NZDJPY,NZDCAD,NZDCHF,CADJPY,CADCHF,CHFJPY,XAUUSD,XAGUSD]
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_ENV: demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests 'protobuf>=3.20' websocket-client
+      - uses: actions/download-artifact@v4
+        with: {name: kk-full-inputs, path: inputs}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'kk-filter-signals-*', path: signals}
+      - name: Resolve execution with bounded cached M1 requests
+        run: python -u -m slk.kk_filter_study resolve --pair ${{ matrix.pair }} --out resolved
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-filter-resolved-${{ matrix.pair }}
+          path: resolved
+          if-no-files-found: error
+          retention-days: 90
+  report:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests
+      - uses: actions/download-artifact@v4
+        with: {name: kk-full-inputs, path: inputs}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'kk-filter-resolved-*', path: resolved}
+      - run: python -u -m slk.kk_filter_study report --source resolved --out report
+      - uses: actions/download-artifact@v4
+        with: {name: kk-filter-preflight, path: report/february-preflight}
+      - uses: actions/upload-artifact@v4
+        with: {name: kk-filter-comparison-report, path: report, if-no-files-found: error, retention-days: 90}

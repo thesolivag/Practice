@@ -365,6 +365,10 @@ def _qmr_candidates(px, tf, story, sell, t_conf, t_end):
     t_tap = _t(story["tap_time"])
     out, why = [], {"wide_stop": 0, "no_room": 0}
     pats = px.pats(ttf, sell)
+    if cfg.get("candidate_active_at") is not None:
+        pats = [p for p in pats if T["end"][p["bo"]] == cfg["candidate_active_at"]]
+        if not pats:
+            return [], why
     c1s = np.array([p["c1"] for p in pats], dtype=int)
     for q in px.qms(tf, sell):
         t_brk = B["end"][min(qm_known(q, cfg["pivot"]), len(B["end"]) - 1)]
@@ -410,7 +414,8 @@ def _qmr_candidates(px, tf, story, sell, t_conf, t_end):
                         "stop_at": pat_at if cfg.get("demo_structural_stop") else ("head" if stop == head_stop else pat_at)})
             if c:
                 out.append(c)
-                break
+                if not cfg.get("enumerate_qm_triggers", False):
+                    break
     return out, why
 
 
