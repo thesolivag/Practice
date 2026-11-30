@@ -89,3 +89,11 @@
 #workspace-chart-navigation { position:absolute;z-index:5;bottom:32px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:3px;background:#111a2acb;border:1px solid #293248;border-radius:7px; }
 #replay-panel #workspace-chart-navigation button { min-height:32px;min-width:32px;padding:3px 6px;border:0;background:transparent;color:#c5c9d3; }
 #workspace-path-done { bottom:76px; }
+
+#workspace-selection { max-width:calc(100% - 16px);overflow-x:auto;touch-action:pan-x; }
+#workspace-selection > * { flex-shrink:0; }
+#workspace-selection > span { display:none; }
+#replay-panel #workspace-selection select { width:auto;min-height:36px;padding:4px;background:#242e45;color:#e0e5ed;border:0; }
+#replay-panel #workspace-selection input[type=color] { width:34px;height:36px;padding:3px;border:0;background:#242e45; }
+#replay-panel #workspace-selection button[aria-label=Delete] { color:#ff8d90; }
+#replay-panel #workspace-selection :disabled { opacity:.4; }

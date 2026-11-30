@@ -23,8 +23,24 @@
  const donePath=button('Finish path',()=>document.dispatchEvent(new Event('replay-finish-path')));donePath.id='workspace-path-done';donePath.hidden=true;$('replay-chart-stage').append(donePath);
  const selection=document.createElement('div');selection.id='workspace-selection';selection.hidden=true;selection.setAttribute('role','toolbar');selection.setAttribute('aria-label','Selected drawing');
  const selectedLabel=document.createElement('span');selection.append(selectedLabel);
- selection.append(button('Edit',()=>{details.open=true;$('chart-editor').open=true;requestAnimationFrame(()=>$('chart-editor').scrollIntoView({block:'nearest'}));}),button('Delete',()=>{$('drawing-delete').click();}),button('Undo',()=>{$('chart-undo').click();}));$('replay-chart-stage').append(selection);
- document.addEventListener('replay-drawing-selection',e=>{selection.hidden=!e.detail.selected;selectedLabel.textContent=e.detail.name;});
+ const style=detail=>document.dispatchEvent(new CustomEvent('replay-drawing-style',{detail}));
+ const colour=document.createElement('input');colour.type='color';colour.setAttribute('aria-label','Drawing colour');colour.title='Drawing colour';colour.onchange=()=>style({color:colour.value});
+ const choice=(label,options,change)=>{const el=document.createElement('select');el.setAttribute('aria-label',label);el.title=label;options.forEach(([v,t])=>el.add(new Option(t,v)));el.onchange=()=>change(el.value);return el;};
+ const width=choice('Line thickness',[1,2,3,4,5,6].map(n=>[n,n+'px']),v=>style({width:Number(v)}));
+ const dash=choice('Line style',[['solid','━'],['dashed','┄'],['dotted','┈']],v=>style({style:v}));
+ const angle=choice('Trendline angle',[['','Angle'],[-45,'−45°'],[0,'0°'],[45,'45°']],v=>{if(v!=='')style({angle:Number(v)});angle.value='';});angle.title='Set trendline angle at the current chart scale';
+ let locked=false;
+ const lock=button('Lock drawing',()=>style({locked:!locked}));
+ const edit=button('Edit',()=>{details.open=true;$('chart-editor').open=true;requestAnimationFrame(()=>$('chart-editor').scrollIntoView({block:'nearest'}));});
+ selection.append(colour,width,dash,angle,lock,edit,button('Delete',()=>{$('drawing-delete').click();}),button('Undo',()=>{$('chart-undo').click();}));$('replay-chart-stage').append(selection);
+ document.addEventListener('replay-drawing-selection',e=>{
+   selection.hidden=!e.detail.selected;selectedLabel.textContent=e.detail.name;
+   const d=e.detail.drawing||{};locked=!!d.locked;colour.value=d.color||'#568ee8';width.value=d.width||1;dash.value=d.style||'solid';
+   lock.textContent=locked?'Unlock':'Lock';lock.setAttribute('aria-label',locked?'Unlock drawing':'Lock drawing');lock.setAttribute('aria-pressed',String(locked));
+   for(const el of [colour,width,dash,angle,edit])el.disabled=locked;
+   angle.hidden=d.kind!=='trend';
+ });
+
  const navigation=document.createElement('div');navigation.id='workspace-chart-navigation';navigation.setAttribute('role','toolbar');navigation.setAttribute('aria-label','Chart zoom');
  navigation.append(button('−',()=>$('chart-out').click()),button('+',()=>$('chart-in').click()),button('Fit',()=>$('chart-fit').click()),button('Undo',()=>$('chart-undo').click()));
  navigation.children[0].title='Zoom out horizontally';navigation.children[0].setAttribute('aria-label','Zoom out horizontally');navigation.children[1].title='Zoom in horizontally';navigation.children[1].setAttribute('aria-label','Zoom in horizontally');navigation.children[2].title='Reset time and price scale';$('replay-chart-stage').append(navigation);

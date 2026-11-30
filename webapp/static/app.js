@@ -649,7 +649,7 @@
     for(const marker of replayState.markers||[]){if(!Number.isFinite(marker.price)||(marker.time&&marker.time>(replayState.clock??replayState.anchor)))continue;ctx.strokeStyle=ctx.fillStyle='#be8b29';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(0,y(marker.price));ctx.lineTo(w,y(marker.price));ctx.stroke();ctx.fillText(`${marker.label} ${marker.price}`,6,y(marker.price)-5);ctx.setLineDash([]);}
     const event=replayState.event;if(event&&event.time<=(replayState.clock??replayState.anchor)){const ex=x(event.time);if(Number.isFinite(ex)){ctx.strokeStyle=ctx.fillStyle='#367bda';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(ex,0);ctx.lineTo(ex,h);ctx.stroke();ctx.fillText('Alert',ex+5,16);ctx.setLineDash([]);}}
     for(const [index,drawing] of chartDrawings.entries()) {
-      ctx.save(); ctx.lineWidth=index===chartSelected?3:1; ctx.strokeStyle=ctx.fillStyle=index===chartSelected?'#ca8400':'#568ee8';
+      ctx.save(); ctx.lineWidth=drawing.width||1; ctx.strokeStyle=ctx.fillStyle=drawing.color||'#568ee8';ctx.setLineDash(drawing.style==='dashed'?[6,4]:drawing.style==='dotted'?[2,4]:[]);
       if(drawing.kind==='path'){ctx.beginPath();drawing.points.forEach((p,i)=>{if(i)ctx.lineTo(x(p.time),y(p.price));else ctx.moveTo(x(p.time),y(p.price));});ctx.stroke();}
       else if(drawing.kind==='ray'){ctx.beginPath();ctx.moveTo(x(drawing.time),y(drawing.price));ctx.lineTo(w,y(drawing.price));ctx.stroke();}
       else if(drawing.kind==='vertical'){ctx.beginPath();ctx.moveTo(x(drawing.time),0);ctx.lineTo(x(drawing.time),h);ctx.stroke();}
@@ -657,14 +657,14 @@
         const left=Math.min(x(drawing.time),x(drawing.time2)),right=Math.max(x(drawing.time),x(drawing.time2)),hi=Math.max(drawing.price,drawing.price2),lo=Math.min(drawing.price,drawing.price2),mid=(hi+lo)/2;
         ctx.fillStyle='#de565620';ctx.fillRect(left,y(hi),right-left,y(mid)-y(hi));ctx.fillStyle='#20a06b20';ctx.fillRect(left,y(mid),right-left,y(lo)-y(mid));
         ctx.fillStyle='#de5656';ctx.fillText('Premium',left+4,y(hi)+14);ctx.fillStyle='#20a06b';ctx.fillText('Discount',left+4,y(lo)-4);
-        for(const level of [0,.236,.382,.5,.618,.705,.786,1]){const price=drawing.price+(drawing.price2-drawing.price)*level;ctx.strokeStyle=ctx.fillStyle=level===.5?'#ca8400':'#568ee8';ctx.beginPath();ctx.moveTo(left,y(price));ctx.lineTo(right,y(price));ctx.stroke();ctx.fillText(`${level===.5?'50% equilibrium':(level*100).toFixed(1)+'%'} · ${price.toFixed(5)}`,left+4,y(price)-4);}
+        for(const level of [0,.236,.382,.5,.618,.705,.786,1]){const price=drawing.price+(drawing.price2-drawing.price)*level;ctx.strokeStyle=ctx.fillStyle=level===.5?'#ca8400':(drawing.color||'#568ee8');ctx.beginPath();ctx.moveTo(left,y(price));ctx.lineTo(right,y(price));ctx.stroke();ctx.fillText(`${level===.5?'50% equilibrium':(level*100).toFixed(1)+'%'} · ${price.toFixed(5)}`,left+4,y(price)-4);}
       }
       else if(drawing.kind==='trend') {ctx.beginPath();ctx.moveTo(x(drawing.time),y(drawing.price));ctx.lineTo(x(drawing.time2),y(drawing.price2));ctx.stroke();}
-      else if(drawing.kind==='rectangle') {const left=Math.min(x(drawing.time),x(drawing.time2)),top=Math.min(y(drawing.price),y(drawing.price2)),width=Math.abs(x(drawing.time2)-x(drawing.time)),height=Math.abs(y(drawing.price2)-y(drawing.price));ctx.strokeRect(left,top,width,height);ctx.fillStyle='#568ee822';ctx.fillRect(left,top,width,height);}
+      else if(drawing.kind==='rectangle') {const left=Math.min(x(drawing.time),x(drawing.time2)),top=Math.min(y(drawing.price),y(drawing.price2)),width=Math.abs(x(drawing.time2)-x(drawing.time)),height=Math.abs(y(drawing.price2)-y(drawing.price));ctx.strokeRect(left,top,width,height);ctx.fillStyle=(drawing.color||'#568ee8')+'22';ctx.fillRect(left,top,width,height);}
       else if(drawing.kind==='text') {ctx.fillText(drawing.text,x(drawing.time),y(drawing.price));if(index===chartSelected)ctx.strokeRect(x(drawing.time)-3,y(drawing.price)-17,ctx.measureText(drawing.text).width+6,22);}
       else {
       const line = (price,color,label) => { ctx.strokeStyle=ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(padding,y(price));ctx.lineTo(w-padding,y(price));ctx.stroke();ctx.fillText(label+' '+price.toFixed(5),padding+8,y(price)-5); };
-      if(drawing.kind==='line') line(drawing.price,'#568ee8','Level');
+      if(drawing.kind==='line') line(drawing.price,drawing.color||'#568ee8','Level');
       else { const left=x(drawing.time),right=x(drawing.time2); ctx.fillStyle='#20a06b33';ctx.fillRect(left,Math.min(y(drawing.entry),y(drawing.target)),right-left,Math.abs(y(drawing.entry)-y(drawing.target)));ctx.fillStyle='#de565633';ctx.fillRect(left,Math.min(y(drawing.entry),y(drawing.stop)),right-left,Math.abs(y(drawing.entry)-y(drawing.stop)));line(drawing.entry,'#568ee8','Entry');line(drawing.stop,'#de5656','Stop');line(drawing.target,'#20a06b',`Target ${drawing.ratio}R`); }
       }
       ctx.restore();
@@ -672,7 +672,7 @@
     if(chartPath.length){ctx.strokeStyle='#16ba94';ctx.beginPath();chartPath.forEach((p,i)=>{if(i)ctx.lineTo(x(p.time),y(p.price));else ctx.moveTo(x(p.time),y(p.price));});ctx.stroke();}
     if(chartPending){ctx.fillStyle='#568ee8';ctx.beginPath();ctx.arc(x(chartPending.time),y(chartPending.price),5,0,Math.PI*2);ctx.fill();}
     const selected=chartDrawings[chartSelected];
-    if(selected){ctx.fillStyle='#ca8400';for(const point of drawingHandles(selected)){ctx.beginPath();ctx.arc(point.x,point.y,5,0,Math.PI*2);ctx.fill();}}
+    if(selected&&!selected.locked){ctx.fillStyle='#ca8400';for(const point of drawingHandles(selected)){ctx.beginPath();ctx.arc(point.x,point.y,5,0,Math.PI*2);ctx.fill();}}
     ctx.restore();
   }
   let replayBufferState=null, replayBufferRequest=null, replayBufferUnsupported=false;
@@ -948,10 +948,10 @@
   const drawingNames = {path:'Path',ray:'Horizontal ray',vertical:'Vertical line',fib:'Fibonacci / premium–discount',line:'Horizontal line',trend:'Trend line',rectangle:'Rectangle',text:'Text',long:'Long risk/reward',short:'Short risk/reward'};
   function saveDrawingHistory() {chartRedo=[];chartHistory.push(JSON.stringify(chartDrawings));if(chartHistory.length>50)chartHistory.shift();}
   function syncDrawingEditor() {
-    document.dispatchEvent?.(new CustomEvent('replay-drawing-selection',{detail:{selected:chartSelected>=0&&!!chartDrawings[chartSelected],name:drawingNames[chartDrawings[chartSelected]?.kind]||''}}));
+    document.dispatchEvent?.(new CustomEvent('replay-drawing-selection',{detail:{selected:chartSelected>=0&&!!chartDrawings[chartSelected],name:drawingNames[chartDrawings[chartSelected]?.kind]||'',drawing:chartDrawings[chartSelected]?{...chartDrawings[chartSelected]}:null}}));
     const select=$('#drawing-select');select.replaceChildren(new Option('None',''),...chartDrawings.map((d,i)=>new Option(`${i+1}. ${drawingNames[d.kind]}${d.kind==='text'?' · '+d.text:''}`,String(i))));
     const d=chartDrawings[chartSelected];select.value=d?String(chartSelected):'';
-    $('#drawing-edit').hidden=!d||d.kind==='path';$('#drawing-move').disabled=$('#drawing-delete').disabled=!d;
+    $('#drawing-edit').hidden=!d||d.kind==='path';$('#drawing-delete').disabled=!d;$('#drawing-move').disabled=!d||!!d.locked;
     if(!d)return;
     const two=['trend','rectangle','fib'].includes(d.kind),risk=['long','short'].includes(d.kind),timed=two||['text','vertical','ray'].includes(d.kind);
     $('#drawing-price').value=d.price??d.entry;$('#drawing-second').value=d.price2??d.stop??'';
@@ -961,6 +961,24 @@
     $('#drawing-ratio-label').hidden=!risk;$('#drawing-ratio').required=risk;$('#drawing-ratio').value=d.ratio??2;
     if(d.kind==='text')$('#drawing-text').value=d.text;
   }
+  document.addEventListener?.('replay-drawing-style',event=>{
+    const old=chartDrawings[chartSelected];if(!old)return;
+    const patch=event.detail||{},d={...old};
+    if(typeof patch.locked==='boolean')d.locked=patch.locked;
+    else {
+      if(old.locked)return;
+      if(/^#[0-9a-f]{6}$/i.test(patch.color||''))d.color=patch.color;
+      if([1,2,3,4,5,6].includes(patch.width))d.width=patch.width;
+      if(['solid','dashed','dotted'].includes(patch.style))d.style=patch.style;
+      if(d.kind==='trend'&&Number.isFinite(patch.angle)&&Math.abs(patch.angle)<=80&&chartTransform){
+        const t=chartTransform,dx=t.x(d.time2)-t.x(d.time);
+        const price=t.price(t.y(d.price)-Math.tan(patch.angle*Math.PI/180)*dx);
+        if(Number.isFinite(price)&&price>0)d.price2=price;
+      }
+    }
+    if(JSON.stringify(old)===JSON.stringify(d))return;
+    saveDrawingHistory();chartDrawings[chartSelected]=d;chartMoving=false;syncDrawingEditor();redrawChart();
+  });
   function addedDrawing(d) {saveDrawingHistory();chartDrawings.push(d);chartSelected=chartDrawings.length-1;chartPending=null;$('#chart-tool').value='cursor';replayViewport?.interactions(true);$('#replay-chart-stage').classList.remove('drawing-active');syncDrawingEditor();redrawChart();$('#chart-help').textContent=drawingNames[d.kind]+' added. Drag its handles to adjust, or open Drawing tools to edit/delete.';}
   function drawingPoint(event) {const c=$('#replay-canvas'),b=c.getBoundingClientRect();return {px:(event.clientX-b.left)*c.width/b.width,py:(event.clientY-b.top)*c.height/b.height};}
   function hitDrawing(px,py) {
@@ -1003,6 +1021,7 @@
   },true);
   $('#replay-chart-stage').addEventListener('pointermove',event=>{
     if(!drawingDrag)return;event.preventDefault();event.stopImmediatePropagation();
+    if(drawingDrag.original.locked){drawingDragged=true;return;}
     const {px,py}=drawingPoint(event),drag=drawingDrag;
     if(Math.hypot(px-drag.startX,py-drag.startY)<3&&!drag.saved)return;
     const price=chartTransform.price(py),time=chartTransform.time(px);if(!Number.isFinite(price)||!Number.isFinite(time))return;
@@ -1025,7 +1044,7 @@
   $('#drawing-move').addEventListener('click',()=>{stopReplay();chartMoving=true;chartPending=null;$('#chart-help').textContent='Tap the new position for the selected drawing’s first point (or entry).';});
   $('#drawing-delete').addEventListener('click',()=>{if(chartSelected<0)return;saveDrawingHistory();chartDrawings.splice(chartSelected,1);chartSelected=-1;chartMoving=false;syncDrawingEditor();redrawChart();});
   $('#drawing-edit').addEventListener('submit',event=>{
-    event.preventDefault();const old=chartDrawings[chartSelected];if(!old)return;
+    event.preventDefault();const old=chartDrawings[chartSelected];if(!old||old.locked)return;
     const d={...old},p=Number($('#drawing-price').value),p2=Number($('#drawing-second').value);
     try {
       if(!Number.isFinite(p)||p<=0)throw Error('Enter a positive price.');
@@ -1045,6 +1064,7 @@
     if(px<chartTransform.padding||px>chartTransform.w-chartTransform.padding||py<chartTransform.padding||py>chartTransform.h-chartTransform.padding)return;
     if(!Number.isFinite(price)||price<=0)return;
     if(chartMoving&&chartDrawings[chartSelected]){
+      if(chartDrawings[chartSelected].locked){chartMoving=false;return;}
       const d={...chartDrawings[chartSelected]},dp=price-(d.price??d.entry??d.points?.[0]?.price),dt=time-(d.time??d.points?.[0]?.time??time);
       if(d.kind==='path')d.points=d.points.map(p=>({price:p.price+dp,time:p.time+dt}));
       for(const k of ['price','price2','entry','stop','target'])if(d[k]!==undefined)d[k]+=dp;
