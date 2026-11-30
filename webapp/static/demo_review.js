@@ -16,11 +16,11 @@ window.DemoReview=(()=>{
   const t=data.trade,d=document.getElementById('demo-trade-detail');if(chart){chart.remove();chart=null;}d.replaceChildren();
   d.append(el('h3',`${t.pair} ${t.side} — ${t.model}`),el('p',`Original entry ${t.entry} · SL ${t.stop} · TP ${t.target}`),el('p',`Model revision: ${t.model_version}. Broker position: ${t.broker_position_id}. Original execution snapshot.`),el('p',`Stop reason: ${t.stop_reason||'Not recorded'}; candle: ${t.stop_candle_time||'Not recorded'}`));
   d.append(el('p',t.latest?`Broker status: ${t.latest.status}; checked ${new Date(t.latest.checked_at*1000).toISOString()}${t.latest.gross_pnl!==undefined?' · Broker gross P&L '+t.latest.gross_pnl:''}`:'Awaiting broker reconciliation'));
-  const tf=el('select');['H1','H2','H4','D'].forEach(x=>tf.add(new Option(x,x)));tf.value=['H1','H2','H4','D'].includes(t.timeframe)?t.timeframe:'H1';d.append(tf);
-  const area=el('div');area.style.height='420px';d.append(area);const note=el('p');d.append(note);
+  const tf=el('select');['H1','H2','H4','D'].forEach(x=>tf.add(new Option(x,x)));tf.value=['H1','H2','H4','D'].includes(t.timeframe)?t.timeframe:'H1';const frame=el('div');d.append(frame);frame.append(tf);
+  const area=el('div');area.style.height='420px';frame.append(area);const note=el('p');frame.append(note);
   function draw(){if(chart)chart.remove();chart=null;const rows=(t.latest?.candles||t.candles)?.[tf.value];if(!Array.isArray(rows)||!rows.length){note.textContent='No captured candles for this timeframe. Original prices remain shown above.';return;}
    note.textContent='Captured chart context. Drag to inspect earlier candles; pinch or scroll to zoom.';
-   chart=LightweightCharts.createChart(area,{height:420,autoSize:true});series=chart.addSeries(LightweightCharts.CandlestickSeries);series.setData(rows);
+   chart=LightweightCharts.createChart(area,{height:420,autoSize:true,...SLKChartTheme.options});series=chart.addSeries(LightweightCharts.CandlestickSeries,SLKChartTheme.candles);SLKChartTheme.mount(frame,area,chart);series.setData(rows);
    for(const [k,title,color] of [['entry','Original entry','#2962ff'],['stop','Original SL','#ef5350'],['target','Original TP','#26a69a']])series.createPriceLine({price:t[k],title,color,lineWidth:2});
    const latest=data.reviews[data.reviews.length-1];if(latest)for(const [k,title] of [['proposed_entry','Suggested entry'],['proposed_stop','Suggested SL'],['proposed_target','Suggested TP']])if(latest[k])series.createPriceLine({price:latest[k],title,color:'#ff9800',lineStyle:2,lineWidth:2});chart.timeScale().fitContent();
   }tf.onchange=draw;draw();

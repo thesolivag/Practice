@@ -523,6 +523,7 @@
   }
   let chartSelected = -1, chartHistory = [], chartRedo = [], chartMoving = false;
   let replayViewport=null, replayOlder=[], historyBusy=false, historyBefore=null, historyMore=true, historyUser=false, selectReplayStart=false, replayProvider=null;
+  let chartPath = [];
   let chartDrawings = [], chartPending = null, chartTransform = null, chartCount = 100, chartOffset = 0;
   const replayZone = () => settings.display_tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
   function localReplayInput(date) {
@@ -559,7 +560,7 @@
     replayTimer = null; $("#replay-play").textContent = "Play";
   }
   function clearReplay(message = "Choose settings and open a replay.") {
-    stopReplay(); chartStatus(''); selectReplayStart=false; drawingDrag=null; drawingDragged=false; $('#chart-tool').value='cursor'; replayViewport?.interactions(true); chartTransform=null; replayViewport?.clear(); replayOlder=[]; replayProvider=null; historyBefore=null; historyMore=true; historyUser=false; historyBusy=false; chartFull(false); replayGeneration++; replayState = null; replaySource = null;
+    stopReplay(); chartPath=[];$('#workspace-path-done').hidden=true; chartStatus(''); selectReplayStart=false; drawingDrag=null; drawingDragged=false; $('#chart-tool').value='cursor'; replayViewport?.interactions(true); chartTransform=null; replayViewport?.clear(); replayOlder=[]; replayProvider=null; historyBefore=null; historyMore=true; historyUser=false; historyBusy=false; chartFull(false); replayGeneration++; replayState = null; replaySource = null;
     $("#replay-panel").hidden = true;
     $("#replay-canvas").getContext("2d").clearRect(0,0,$("#replay-canvas").width,$("#replay-canvas").height);
     $("#replay-caption").textContent = ""; $("#replay-bar").textContent = ""; $("#replay-markers").textContent = "";
@@ -612,6 +613,9 @@
     }
     replayViewport.set(bars,`${data.pair}:${data.timeframe}:${replayGeneration}`);
     if(bars.length)inspectReplayBar(bars[bars.length-1]);else $('#replay-bar').textContent='No completed candles at this clock. Step forward or load earlier history.';
+    const marketName=$('#workspace-market-name'),change=$('#workspace-market-change');
+    if(marketName)marketName.textContent=marketLabel(data.pair);
+    if(change&&bars.length){const bar=bars[bars.length-1],delta=bar.close-bar.open;change.textContent=`${delta>=0?'+':''}${num(delta)} (${(bar.open?100*delta/bar.open:0).toFixed(2)}%)`;change.style.color=delta>=0?'#26a69a':'#ef5350';}
     paintReplayDrawings();
   }
   function inspectReplayBar(bar){$('#replay-bar').textContent=`${replayDate(bar.time)} · ${replayZone()} · O ${num(bar.open)} H ${num(bar.high)} L ${num(bar.low)} C ${num(bar.close)}`;}
@@ -646,7 +650,9 @@
     const event=replayState.event;if(event&&event.time<=(replayState.clock??replayState.anchor)){const ex=x(event.time);if(Number.isFinite(ex)){ctx.strokeStyle=ctx.fillStyle='#367bda';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(ex,0);ctx.lineTo(ex,h);ctx.stroke();ctx.fillText('Alert',ex+5,16);ctx.setLineDash([]);}}
     for(const [index,drawing] of chartDrawings.entries()) {
       ctx.save(); ctx.lineWidth=index===chartSelected?3:1; ctx.strokeStyle=ctx.fillStyle=index===chartSelected?'#ca8400':'#568ee8';
-      if(drawing.kind==='vertical'){ctx.beginPath();ctx.moveTo(x(drawing.time),0);ctx.lineTo(x(drawing.time),h);ctx.stroke();}
+      if(drawing.kind==='path'){ctx.beginPath();drawing.points.forEach((p,i)=>{if(i)ctx.lineTo(x(p.time),y(p.price));else ctx.moveTo(x(p.time),y(p.price));});ctx.stroke();}
+      else if(drawing.kind==='ray'){ctx.beginPath();ctx.moveTo(x(drawing.time),y(drawing.price));ctx.lineTo(w,y(drawing.price));ctx.stroke();}
+      else if(drawing.kind==='vertical'){ctx.beginPath();ctx.moveTo(x(drawing.time),0);ctx.lineTo(x(drawing.time),h);ctx.stroke();}
       else if(drawing.kind==='fib'){
         const left=Math.min(x(drawing.time),x(drawing.time2)),right=Math.max(x(drawing.time),x(drawing.time2)),hi=Math.max(drawing.price,drawing.price2),lo=Math.min(drawing.price,drawing.price2),mid=(hi+lo)/2;
         ctx.fillStyle='#de565620';ctx.fillRect(left,y(hi),right-left,y(mid)-y(hi));ctx.fillStyle='#20a06b20';ctx.fillRect(left,y(mid),right-left,y(lo)-y(mid));
@@ -663,6 +669,7 @@
       }
       ctx.restore();
     }
+    if(chartPath.length){ctx.strokeStyle='#16ba94';ctx.beginPath();chartPath.forEach((p,i)=>{if(i)ctx.lineTo(x(p.time),y(p.price));else ctx.moveTo(x(p.time),y(p.price));});ctx.stroke();}
     if(chartPending){ctx.fillStyle='#568ee8';ctx.beginPath();ctx.arc(x(chartPending.time),y(chartPending.price),5,0,Math.PI*2);ctx.fill();}
     const selected=chartDrawings[chartSelected];
     if(selected){ctx.fillStyle='#ca8400';for(const point of drawingHandles(selected)){ctx.beginPath();ctx.arc(point.x,point.y,5,0,Math.PI*2);ctx.fill();}}
@@ -902,14 +909,14 @@
   $('#replay-expand').addEventListener('click',()=>chartFull(true));
   $('#chart-timeframe').addEventListener('change',()=>{ $('#replay-timeframe').value=$('#chart-timeframe').value; $('#replay-timeframe').dispatchEvent(new Event('change')); });
   $('#replay-speed').addEventListener('change',()=>{if(replayTimer){stopReplay();$('#replay-play').click();}});
-  const drawingNames = {vertical:'Vertical line',fib:'Fibonacci / premium–discount',line:'Horizontal line',trend:'Trend line',rectangle:'Rectangle',text:'Text',long:'Long risk/reward',short:'Short risk/reward'};
+  const drawingNames = {path:'Path',ray:'Horizontal ray',vertical:'Vertical line',fib:'Fibonacci / premium–discount',line:'Horizontal line',trend:'Trend line',rectangle:'Rectangle',text:'Text',long:'Long risk/reward',short:'Short risk/reward'};
   function saveDrawingHistory() {chartRedo=[];chartHistory.push(JSON.stringify(chartDrawings));if(chartHistory.length>50)chartHistory.shift();}
   function syncDrawingEditor() {
     const select=$('#drawing-select');select.replaceChildren(new Option('None',''),...chartDrawings.map((d,i)=>new Option(`${i+1}. ${drawingNames[d.kind]}${d.kind==='text'?' · '+d.text:''}`,String(i))));
     const d=chartDrawings[chartSelected];select.value=d?String(chartSelected):'';
-    $('#drawing-edit').hidden=!d;$('#drawing-move').disabled=$('#drawing-delete').disabled=!d;
+    $('#drawing-edit').hidden=!d||d.kind==='path';$('#drawing-move').disabled=$('#drawing-delete').disabled=!d;
     if(!d)return;
-    const two=['trend','rectangle','fib'].includes(d.kind),risk=['long','short'].includes(d.kind),timed=two||d.kind==='text'||d.kind==='vertical';
+    const two=['trend','rectangle','fib'].includes(d.kind),risk=['long','short'].includes(d.kind),timed=two||['text','vertical','ray'].includes(d.kind);
     $('#drawing-price').value=d.price??d.entry;$('#drawing-second').value=d.price2??d.stop??'';
     $('#drawing-second-label').hidden=!(two||risk);$('#drawing-second').required=two||risk;
     $('#drawing-time-label').hidden=!timed;$('#drawing-time').required=timed;$('#drawing-time').value=timed?localReplayInput(new Date(d.time*1000)):'';
@@ -922,6 +929,8 @@
   function hitDrawing(px,py) {
     const {x,y,w,padding}=chartTransform;
     for(let i=chartDrawings.length-1;i>=0;i--){const d=chartDrawings[i];
+      if(d.kind==='path'){for(let j=1;j<d.points.length;j++){const a=d.points[j-1],b=d.points[j],ax=x(a.time),ay=y(a.price),dx=x(b.time)-ax,dy=y(b.price)-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(px-ax-t*dx,py-ay-t*dy)<14)return i;}}
+      if(d.kind==='ray'&&px>=x(d.time)-10&&Math.abs(py-y(d.price))<14)return i;
       if(d.kind==='vertical'&&Math.abs(px-x(d.time))<14)return i;
       if(d.kind==='line'&&Math.abs(py-y(d.price))<14)return i;
       if(['long','short'].includes(d.kind)&&[d.entry,d.stop,d.target].some(p=>Math.abs(py-y(p))<14))return i;
@@ -936,6 +945,7 @@
   function drawingHandles(d){
     if(!chartTransform)return [];const {x,y,w}=chartTransform;
     if(['long','short'].includes(d.kind))return ['entry','stop','target'].map(field=>({x:x(d.time),y:y(d[field]),field}));
+    if(d.kind==='path')return d.points.map((p,point)=>({x:x(p.time),y:y(p.price),point}));
     if(d.kind==='vertical')return [{x:x(d.time),y:chartTransform.h/2,field:'price',time:'time'}];
     if(d.kind==='line')return [{x:w/2,y:y(d.price),field:'price'}];
     const handles=[{x:x(d.time),y:y(d.price),field:'price',time:'time'}];
@@ -945,6 +955,7 @@
   }
   let drawingDrag=null,drawingDragged=false;
   $('#replay-chart-stage').addEventListener('pointerdown',event=>{
+    if(event.target.closest('button,select,input,summary'))return;
     drawingDragged=false;if(!chartTransform||$('#chart-tool').value!=='cursor'||selectReplayStart||chartMoving)return;
     const {px,py}=drawingPoint(event);if(px<0||py<0||px>chartTransform.w||py>chartTransform.h)return;
     const selected=chartDrawings[chartSelected];const handle=selected&&drawingHandles(selected).find(h=>Math.hypot(h.x-px,h.y-py)<15);
@@ -959,7 +970,8 @@
     if(Math.hypot(px-drag.startX,py-drag.startY)<3&&!drag.saved)return;
     const price=chartTransform.price(py),time=chartTransform.time(px);if(!Number.isFinite(price)||!Number.isFinite(time))return;
     const d={...drag.original};
-    if(drag.handle){d[drag.handle.field]=price;if(drag.handle.time)d[drag.handle.time]=time;}
+    if(d.kind==='path'){d.points=d.points.map((p,i)=>drag.handle?i===drag.handle.point?{price,time}:p:{price:p.price+price-drag.price,time:p.time+time-drag.time});}
+    else if(drag.handle){d[drag.handle.field]=price;if(drag.handle.time)d[drag.handle.time]=time;}
     else{const dp=price-drag.price,delta=time-drag.time;for(const k of ['price','price2','entry','stop','target'])if(d[k]!==undefined)d[k]+=dp;for(const k of ['time','time2'])if(d[k]!==undefined)d[k]+=delta;}
     if(['price','price2','entry','stop','target'].some(k=>d[k]!==undefined&&(!Number.isFinite(d[k])||d[k]<=0)))return;
     if(['long','short'].includes(d.kind)){
@@ -988,7 +1000,7 @@
       saveDrawingHistory();chartDrawings[chartSelected]=d;chartMoving=false;chartPending=null;syncDrawingEditor();redrawChart();$('#chart-help').textContent='Drawing updated.';
     }catch(e){$('#chart-help').textContent=e.message;}
   });
-  $('#chart-tool').addEventListener('change',()=>{stopReplay();replayViewport?.interactions($('#chart-tool').value==='cursor');chartPending=null;chartMoving=false;const kind=$('#chart-tool').value;$('#replay-chart-stage').classList.toggle('drawing-active',kind!=='cursor');if(kind==='text')$('#chart-editor').open=true;else if(kind!=='cursor')$('#chart-tools-panel').open=false;$('#chart-help').textContent={vertical:'Tap the candle/time for the vertical line.',fib:'Tap the swing start, then its end. Upper half is premium; lower half is discount.',line:'Tap the chart at the desired price.',cursor:'Tap a drawing to select it, or use the drawings list.',trend:'Tap the first point, then the second point.',rectangle:'Tap one corner, then the opposite corner.',text:'Enter note text in Drawings and editing, then tap the chart.'}[kind]||'Tap entry, then stop. Target uses your reward/risk ratio.';});
+  $('#chart-tool').addEventListener('change',()=>{stopReplay();replayViewport?.interactions($('#chart-tool').value==='cursor');chartPending=null;chartMoving=false;chartPath=[];$('#workspace-path-done').hidden=true;const kind=$('#chart-tool').value;$('#replay-chart-stage').classList.toggle('drawing-active',kind!=='cursor');if(kind==='text')$('#chart-editor').open=true;else if(kind!=='cursor')$('#chart-tools-panel').open=false;$('#chart-help').textContent={path:'Tap each point, then Finish path. Select and drag points to adjust.',ray:'Tap the start of the horizontal ray.',vertical:'Tap the candle/time for the vertical line.',fib:'Tap the swing start, then its end. Upper half is premium; lower half is discount.',line:'Tap the chart at the desired price.',cursor:'Tap a drawing to select it, or use the drawings list.',trend:'Tap the first point, then the second point.',rectangle:'Tap one corner, then the opposite corner.',text:'Enter note text in Drawings and editing, then tap the chart.'}[kind]||'Tap entry, then stop. Target uses your reward/risk ratio.';});
   function placeReplayDrawing(event){
     if(drawingDragged){drawingDragged=false;return;}if(selectReplayStart)return;
     if(!chartTransform||!replayState)return;
@@ -996,7 +1008,8 @@
     if(px<chartTransform.padding||px>chartTransform.w-chartTransform.padding||py<chartTransform.padding||py>chartTransform.h-chartTransform.padding)return;
     if(!Number.isFinite(price)||price<=0)return;
     if(chartMoving&&chartDrawings[chartSelected]){
-      const d={...chartDrawings[chartSelected]},dp=price-(d.price??d.entry),dt=time-(d.time??time);
+      const d={...chartDrawings[chartSelected]},dp=price-(d.price??d.entry??d.points?.[0]?.price),dt=time-(d.time??d.points?.[0]?.time??time);
+      if(d.kind==='path')d.points=d.points.map(p=>({price:p.price+dp,time:p.time+dt}));
       for(const k of ['price','price2','entry','stop','target'])if(d[k]!==undefined)d[k]+=dp;
       for(const k of ['time','time2'])if(d[k]!==undefined)d[k]+=dt;
       if(['price','price2','entry','stop','target'].some(k=>d[k]!==undefined&&d[k]<=0)){$('#chart-help').textContent='Move would put a price below zero. Choose another position.';return;}
@@ -1004,7 +1017,9 @@
     }
     if(kind==='cursor'){chartSelected=hitDrawing(px,py);syncDrawingEditor();redrawChart();$('#chart-help').textContent=chartSelected>=0?'Drawing selected. Use Drawings and editing to move, edit or delete it.':'No drawing selected.';return;}
     if(chartDrawings.length>=50){$('#chart-help').textContent='Drawing limit reached. Undo or clear a drawing.';return;}
+    if(kind==='path'){chartPath.push({price,time});$('#workspace-path-done').hidden=chartPath.length<2;paintReplayDrawings();return;}
     if(kind==='line'){addedDrawing({kind,price});return;}
+    if(kind==='ray'){addedDrawing({kind,price,time});return;}
     if(kind==='vertical'){addedDrawing({kind,price,time});return;}
     if(kind==='text'){const text=$('#drawing-text').value.trim().slice(0,200);if(!text){$('#chart-help').textContent='Enter note text first.';return;}addedDrawing({kind,price,time,text});return;}
     if(chartPending===null){chartPending={price,time};paintReplayDrawings();$('#chart-help').textContent=['trend','rectangle','fib'].includes(kind)?'Now tap the second point.':'Now tap the stop price.';return;}
@@ -1018,6 +1033,7 @@
   let placementStart=null,suppressPlacementClick=false;
   const placementStage=$('#replay-chart-stage');
   placementStage.addEventListener('pointerdown',event=>{
+    if(event.target.closest('button,select,input,summary'))return;
     if($('#chart-tool').value==='cursor'&&!chartMoving)return;
     if(!event.isPrimary||event.button>0)return;
     placementStart={x:event.clientX,y:event.clientY,id:event.pointerId};
@@ -1030,9 +1046,10 @@
     if(Math.hypot(event.clientX-start.x,event.clientY-start.y)<15)placeReplayDrawing(event);
   },true);
   placementStage.addEventListener('pointercancel',()=>{placementStart=null;},true);
-  placementStage.addEventListener('click',event=>{if(suppressPlacementClick)return;if($('#chart-tool').value==='cursor'&&!chartMoving)placeReplayDrawing(event);});
-  $('#chart-undo').addEventListener('click',()=>{chartPending=null;chartMoving=false;if(chartHistory.length){chartRedo.push(JSON.stringify(chartDrawings));chartDrawings=JSON.parse(chartHistory.pop());}chartSelected=-1;syncDrawingEditor();redrawChart();});
-  $('#chart-clear').addEventListener('click',()=>{if(chartDrawings.length)saveDrawingHistory();chartPending=null;chartMoving=false;chartDrawings=[];chartSelected=-1;syncDrawingEditor();redrawChart();});
+  placementStage.addEventListener('click',event=>{if(event.target.closest('button,select,input,summary'))return;if(suppressPlacementClick)return;if($('#chart-tool').value==='cursor'&&!chartMoving)placeReplayDrawing(event);});
+  document.addEventListener('replay-finish-path',()=>{if(chartPath.length>=2){addedDrawing({kind:'path',points:chartPath.map(p=>({...p}))});chartPath=[];$('#workspace-path-done').hidden=true;}});
+  $('#chart-undo').addEventListener('click',()=>{if(chartPath.length){chartPath.pop();$('#workspace-path-done').hidden=chartPath.length<2;paintReplayDrawings();return;}chartPending=null;chartMoving=false;if(chartHistory.length){chartRedo.push(JSON.stringify(chartDrawings));chartDrawings=JSON.parse(chartHistory.pop());}chartSelected=-1;syncDrawingEditor();redrawChart();});
+  $('#chart-clear').addEventListener('click',()=>{chartPath=[];$('#workspace-path-done').hidden=true;if(chartDrawings.length)saveDrawingHistory();chartPending=null;chartMoving=false;chartDrawings=[];chartSelected=-1;syncDrawingEditor();redrawChart();});
   $('#chart-in').addEventListener('click',()=>replayViewport?.zoom(1/1.5));
   $('#chart-out').addEventListener('click',()=>replayViewport?.zoom(1.5));
   $('#chart-left').addEventListener('click',()=>{historyUser=true;if(!replayViewport?.bars.length)loadOlderReplay();else replayViewport.pan(-1);});

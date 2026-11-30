@@ -1,11 +1,12 @@
 /* SLK replay viewport. Lightweight Charts 5.0.8; see vendor LICENSE and NOTICE. */
 (() => {
+  const hostWidth=el=>el.clientWidth;
   class ReplayViewport {
     constructor(host, overlay, options) {
       this.overlay=overlay; this.options=options; this.bars=[]; this.key=null;
-      const css=getComputedStyle(document.documentElement), color=k=>css.getPropertyValue(k).trim();
-      this.chart=LightweightCharts.createChart(host,{autoSize:true,layout:{background:{color:color('--bg')||'#fff'},textColor:color('--text')||'#222',attributionLogo:true},grid:{vertLines:{color:'#8293a718'},horzLines:{color:'#8293a718'}},rightPriceScale:{borderVisible:false,minimumWidth:65},timeScale:{timeVisible:true,secondsVisible:false,lockVisibleTimeRangeOnResize:true,rightOffset:5,borderVisible:false,tickMarkFormatter:(t,type)=>options.tick(t,type)},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{timeFormatter:t=>options.format(t)},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{axisPressedMouseMove:true,mouseWheel:true,pinch:true}});
-      this.series=this.chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#20a06b',downColor:'#de5656',wickUpColor:'#20a06b',wickDownColor:'#de5656',borderVisible:false,priceFormat:{type:'price',precision:5,minMove:.00001}});
+      const css=getComputedStyle(host.closest('#replay-panel')||host), color=k=>css.getPropertyValue(k).trim();
+      this.chart=LightweightCharts.createChart(host,{autoSize:true,layout:{background:{color:color('--bg')||'#fff'},textColor:color('--text')||'#222',attributionLogo:true},grid:{vertLines:{color:'#2a2e3960',style:2},horzLines:{color:'#2a2e3960',style:2}},rightPriceScale:{borderVisible:false,minimumWidth:65},timeScale:{timeVisible:true,secondsVisible:false,lockVisibleTimeRangeOnResize:true,rightOffset:5,borderVisible:false,tickMarkFormatter:(t,type)=>options.tick(t,type)},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{timeFormatter:t=>options.format(t)},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{axisPressedMouseMove:true,mouseWheel:true,pinch:true}});
+      this.series=this.chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false,priceFormat:{type:'price',precision:5,minMove:.00001}});
       this.chart.timeScale().subscribeVisibleLogicalRangeChange(range=>{this.schedule();if(range&&range.from<12)options.older?.();});
       this.chart.subscribeCrosshairMove(param=>{const b=param.seriesData.get(this.series); if(b&&param.time)options.inspect({...b,time:param.time});else if(this.bars.length)options.inspect(this.bars[this.bars.length-1]);});
       this.chart.subscribeClick(param=>{if(param.time)options.select?.(Number(param.time));});
@@ -17,7 +18,7 @@
       const following=!range||range.to>=old.length-2, oldFirst=old[0]?.time;
       this.bars=bars;this.key=key;
       this.series.setData(bars.map(b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close})));
-      if(changed){this.chart.timeScale().setVisibleLogicalRange({from:Math.max(-1,bars.length-100),to:bars.length+4});}
+      if(changed){this.chart.timeScale().setVisibleLogicalRange({from:Math.max(-1,bars.length-(hostWidth(this.overlay)<600?55:100)),to:bars.length+4});}
       else if(range){const shift=oldFirst===undefined?0:Math.max(0,bars.findIndex(b=>b.time===oldFirst));this.chart.timeScale().setVisibleLogicalRange(following&&bars.length>old.length&&shift===0?{from:range.from+bars.length-old.length,to:range.to+bars.length-old.length}:{from:range.from+shift,to:range.to+shift});}
       this.schedule();
     }

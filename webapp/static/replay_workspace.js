@@ -1,37 +1,49 @@
-/* Replay workspace controls. Drawing/replay behaviour stays in app.js. */
+/* Full-screen chart shell; existing replay and drawing engine owns trading state. */
 (() => {
-  const $=id=>document.getElementById(id), panel=$('replay-panel');
-  if(!panel)return;
-  const tools=[['cursor','Select / move','Navigation'],['line','Horizontal line','Lines'],['vertical','Vertical line','Lines'],['trend','Trend line','Lines'],['rectangle','Rectangle / zone','Shapes'],['fib','Fibonacci · premium / discount','Fibonacci'],['long','Long position · risk / reward','Positions'],['short','Short position · risk / reward','Positions'],['text','Text note','Notes']];
-  const key='slk.replay.favourites.v1';let favourites=['line','trend','long','fib'];
-  try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))favourites=[...new Set(saved.filter(x=>tools.some(t=>t[0]===x)))];}catch{}
-  const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;return b;};
-  function pick(kind){$('chart-tool').value=kind;$('chart-tool').dispatchEvent(new Event('change',{bubbles:true}));if(kind!=='text')$('chart-tools-panel').open=false;sync();}
-  function sync(){panel.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===$('chart-tool').value)));panel.querySelectorAll('[data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===$('chart-timeframe').value)));}
-  function render(){
-    const list=$('workspace-tool-list'),bar=$('workspace-favourites');list.replaceChildren();bar.replaceChildren();
-    for(const group of [...new Set(tools.map(t=>t[2]))]){
-      const heading=document.createElement('h3');heading.textContent=group;list.append(heading);
-      for(const [id,name,g] of tools.filter(t=>t[2]===group)){
-        const row=document.createElement('div');row.className='workspace-tool-row';
-        const choose=button(name,()=>pick(id));choose.dataset.tool=id;
-        const star=button(favourites.includes(id)?'★':'☆',()=>{favourites=favourites.includes(id)?favourites.filter(x=>x!==id):[...favourites,id];try{localStorage.setItem(key,JSON.stringify(favourites));}catch{}render();});
-        star.setAttribute('aria-label',`${favourites.includes(id)?'Remove':'Add'} ${name} ${favourites.includes(id)?'from':'to'} favourites`);star.setAttribute('aria-pressed',String(favourites.includes(id)));row.append(choose,star);list.append(row);
-      }
-    }
-    for(const id of favourites){const name=tools.find(t=>t[0]===id)[1],b=button(name.split(' · ')[0],()=>pick(id));b.dataset.tool=id;b.title=name;bar.append(b);}
-    if(!favourites.length){const tip=document.createElement('span');tip.textContent='Star tools in Drawing tools to pin them here.';bar.append(tip);}
-    sync();
-    $('workspace-tool-search').dispatchEvent(new Event('input'));
+ const $=id=>document.getElementById(id),panel=$('replay-panel');if(!panel)return;
+ const paths={path:'M3 18l6-8 5 4 7-10',cursor:'M5 3l14 9-7 2-3 7z',trend:'M5 19L19 5 M3 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M17 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0',line:'M3 12h18',ray:'M6 12h15 M2 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0',vertical:'M12 2v20 M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0',rectangle:'M4 5h16v14H4z',fib:'M4 4h16M4 9h11M4 14h16M4 20h11',long:'M5 4h14v16H5z M6 13h12 M12 11V5m-3 3 3-3 3 3',short:'M5 4h14v16H5z M6 11h12 M12 13v6m-3-3 3 3 3-3',text:'M4 4h16v10H4z M12 14v7m-3 0h6',tools:'M4 20l3-7L17 3l4 4L11 17z M7 13l4 4',play:'M8 4l12 8-12 8z',next:'M5 5l11 7-11 7z M19 4v16',reset:'M4 4v16M19 5L7 12l12 7z',replay:'M4 9a8 8 0 1 1 0 7 M4 3v6h6 M10 8l6 4-6 4z',menu:'M4 6h16M4 12h16M4 18h16',chart:'M3 17l5-6 5 3 8-10',journal:'M6 3h12v18H6z M9 8h6m-6 4h6m-6 4h4',settings:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6',alerts:'M5 16h14l-2-3V9a5 5 0 0 0-10 0v4z M10 20h4',close:'M6 6l12 12M6 18L18 6',list:'M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1'};
+ const icon=id=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]||paths.menu}"/></svg>`;
+ const button=(label,fn,id)=>{const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;if(id)b.innerHTML=icon(id);else b.textContent=label;return b;};
+ const tools=[['cursor','Select / move','Tools'],['trend','Trendline','Lines'],['line','Horizontal line','Lines'],['ray','Horizontal ray','Lines'],['vertical','Vertical line','Lines'],['fib','Fibonacci','Gann & Fib'],['long','Long position','Positions'],['short','Short position','Positions'],['rectangle','Rectangle','Shapes'],['path','Path','Shapes'],['text','Text','Text']];
+ const key='slk.replay.favourites.v1';let favourites=['trend','ray','long','short','rectangle','path','vertical','text'],tab='Favourites',showFav=true,vertical=false;
+ try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a))favourites=[...new Set(a.filter(x=>tools.some(t=>t[0]===x)))];showFav=localStorage.getItem(key+'.show')!=='false';vertical=localStorage.getItem(key+'.vertical')==='true';}catch{}
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify(favourites));localStorage.setItem(key+'.show',String(showFav));localStorage.setItem(key+'.vertical',String(vertical));}catch{}};
+ function sync(){panel.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===$('chart-tool').value)));panel.querySelectorAll('[data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===$('chart-timeframe').value)));}
+ function pick(kind){$('chart-tool').value=kind;$('chart-tool').dispatchEvent(new Event('change',{bubbles:true}));if(kind!=='text')$('chart-tools-panel').open=false;sync();}
+ const bottom=document.createElement('div');bottom.className='workspace-bottom';panel.append(bottom);bottom.append($('workspace-symbol'),$('chart-timeframe'));
+ const details=$('chart-tools-panel');bottom.append(details);const summary=details.querySelector('summary');summary.innerHTML=icon('tools');summary.title='Drawing tools';summary.setAttribute('aria-label','Drawing tools');
+ const replayToggle=button('Replay controls',()=>{const controls=panel.querySelector('.replay-playback');controls.hidden=!controls.hidden;if(!controls.hidden)$('chart-select-start').click();else if($('replay-play').textContent==='Pause')$('replay-play').click();},'replay');bottom.append(replayToggle);
+ const manage=button('Drawings and chart settings',()=>{details.open=true;tab='Tools';render();$('chart-editor').open=true;$('chart-editor').scrollIntoView({block:'nearest'});},'settings');bottom.append(manage);
+ const back=button('Replay setup',()=>$('replay-close').click(),'menu');bottom.append(back);
+ const mainNav=document.createElement('nav');mainNav.className='workspace-app-nav';mainNav.setAttribute('aria-label','Chart navigation');
+ for(const [name,target,glyph] of [['Watchlist','bias','list'],['Chart','replay','chart'],['Alerts','alerts','alerts'],['Journal','journal','journal'],['Settings','settings','settings']]){const b=button(name,()=>{if(target==='replay')return;$('replay-close').click();document.querySelector(`#tabs [data-tab="${target}"]`)?.click();},glyph);const label=document.createElement('span');label.textContent=name;b.append(label);if(target==='replay')b.setAttribute('aria-current','page');mainNav.append(b);}panel.append(mainNav);
+ const overlay=document.createElement('div');overlay.className='workspace-market-overlay';overlay.innerHTML='<div id="workspace-market-name"></div><div id="workspace-market-change"></div>'; $('replay-chart-stage').append(overlay);
+ $('replay-chart-stage').append($('workspace-favourites'));
+ const info=document.createElement('details');info.className='workspace-info';info.innerHTML='<summary aria-label="Chart information" title="Chart information">ⓘ</summary>';info.append($('replay-caption'),$('replay-bar'),$('replay-markers'));bottom.append(info);
+ const donePath=button('Finish path',()=>document.dispatchEvent(new Event('replay-finish-path')));donePath.id='workspace-path-done';donePath.hidden=true;$('replay-chart-stage').append(donePath);
+ const help=$('chart-help');$('replay-chart-stage').append(help);help.classList.add('workspace-instruction');
+ const updateHelp=()=>{help.hidden=$('chart-tool').value==='cursor';sync();};new MutationObserver(updateHelp).observe(help,{childList:true,subtree:true});
+ const sheet=details.querySelector('.chart-tool-content');sheet.querySelector('.workspace-tool-heading strong').textContent='Drawings';$('workspace-tools-close').innerHTML=icon('close');
+ const tabs=document.createElement('nav');tabs.className='workspace-tool-tabs';tabs.setAttribute('aria-label','Drawing categories');$('workspace-tool-list').before(tabs);
+ const scroll=document.createElement('div');scroll.className='workspace-sheet-scroll';sheet.append(scroll);scroll.append($('workspace-tool-list'),sheet.querySelector('.chart-tools'),$('chart-editor'));
+ const footer=document.createElement('div');footer.className='workspace-sheet-footer';const show=button('Show favourites on chart',()=>{showFav=!showFav;save();render();});const direction=button('Horizontal',()=>{vertical=!vertical;save();render();});footer.append(show,direction);sheet.append(footer);
+ function render(){
+  tabs.replaceChildren();for(const name of ['Favourites','Tools','Lines','Gann & Fib','Positions','Shapes','Text']){const b=button(name,()=>{tab=name;render();});b.setAttribute('aria-pressed',String(tab===name));tabs.append(b);}
+  const list=$('workspace-tool-list'),bar=$('workspace-favourites'),query=$('workspace-tool-search').value.toLowerCase().trim();list.replaceChildren();bar.replaceChildren();
+  const selected=tools.filter(t=>(query||tab==='Tools'||tab===t[2]||tab==='Favourites'&&favourites.includes(t[0]))&&(!query||t[1].toLowerCase().includes(query)));
+  for(const group of [...new Set(selected.map(t=>t[2]))]){const h=document.createElement('h3');h.textContent={Lines:'Trend line tools',Positions:'Forecasting and measurement tools',Shapes:'Geometric shapes',Text:'Text and notes'}[group]||group;list.append(h);const grid=document.createElement('div');grid.className='workspace-tool-grid';list.append(grid);
+   for(const [id,name] of selected.filter(t=>t[2]===group)){const tile=document.createElement('div');tile.className='workspace-tool-tile';const choose=button(name,()=>pick(id),id);choose.dataset.tool=id;const label=document.createElement('span');label.textContent=name;choose.append(label);const star=button(`${favourites.includes(id)?'Remove':'Add'} ${name} ${favourites.includes(id)?'from':'to'} favourites`,()=>{favourites=favourites.includes(id)?favourites.filter(x=>x!==id):[...favourites,id];save();render();});star.className='workspace-star';star.textContent=favourites.includes(id)?'★':'☆';star.setAttribute('aria-pressed',String(favourites.includes(id)));tile.append(choose,star);grid.append(tile);}
   }
-  $('workspace-tools-close').onclick=()=>{$('chart-tools-panel').open=false;$('chart-tools-panel').querySelector('summary').focus();};
-  const times=$('workspace-timeframes');
-  for(const opt of $('chart-timeframe').options){const b=button(opt.text,()=>{$('chart-timeframe').value=opt.value;$('chart-timeframe').dispatchEvent(new Event('change',{bubbles:true}));sync();});b.dataset.tf=opt.value;times.append(b);}
-  $('chart-tool').addEventListener('change',sync);
-  new MutationObserver(sync).observe($('chart-help'),{childList:true,subtree:true});
-  new MutationObserver(sync).observe($('replay-caption'),{childList:true,subtree:true});
-  $('chart-tools-panel').addEventListener('toggle',()=>{if($('chart-tools-panel').open)$('workspace-tools-close').focus({preventScroll:true});});
-  $('workspace-tool-search').oninput=e=>{const query=e.target.value.trim().toLowerCase();$('workspace-tool-list').querySelectorAll('.workspace-tool-row').forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(query));};
-  panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('chart-tools-panel').open){e.preventDefault();e.stopPropagation();$('workspace-tools-close').click();}},true);
-  render();
+  if(!selected.length){const p=document.createElement('p');p.className='workspace-empty';p.textContent=query?'No matching drawing tools.':'Star tools in the Tools tab to pin them here.';list.append(p);}
+  for(const id of favourites){const name=tools.find(t=>t[0]===id)[1],b=button(name,()=>pick(id),id);b.dataset.tool=id;bar.append(b);}bar.hidden=!showFav||!favourites.length;bar.classList.toggle('vertical',vertical);show.setAttribute('aria-pressed',String(showFav));direction.textContent=vertical?'Vertical ›':'Horizontal ›';sync();
+ }
+ $('workspace-tools-close').onclick=()=>{details.open=false;summary.focus();};$('workspace-tool-search').oninput=render;
+ details.addEventListener('toggle',()=>{panel.classList.toggle('workspace-sheet-open',details.open);if(details.open){render();$('workspace-tools-close').focus({preventScroll:true});}});
+ const times=$('workspace-timeframes');times.replaceChildren();for(const opt of $('chart-timeframe').options){const name={H1:'1h',H2:'2h',H3:'3h',H4:'4h',D:'1D',W:'1W'}[opt.value]||opt.text;opt.value=opt.value;opt.text=name;const b=button(name,()=>{$('chart-timeframe').value=opt.value;$('chart-timeframe').dispatchEvent(new Event('change',{bubbles:true}));sync();});b.dataset.tf=opt.value;times.append(b);}
+ const controls=panel.querySelector('.replay-playback');for(const [id,name,glyph] of [['chart-select-start','Choose replay start','reset'],['replay-reset','Restart replay','replay'],['replay-next','Next candle','next']]){const b=$(id);b.innerHTML=icon(glyph);b.title=name;b.setAttribute('aria-label',name);}
+ const play=$('replay-play');function playIcon(){const paused=play.textContent==='Pause';play.setAttribute('aria-label',paused?'Pause replay':'Play replay');play.dataset.paused=String(paused);}new MutationObserver(playIcon).observe(play,{childList:true});playIcon();
+ const closePlayback=button('Hide replay controls',()=>{if(play.textContent==='Pause')play.click();controls.hidden=true;},'close');controls.append(closePlayback);
+ $('chart-tool').addEventListener('change',updateHelp);new MutationObserver(sync).observe($('replay-caption'),{childList:true,subtree:true});
+ panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&details.open){e.preventDefault();e.stopPropagation();$('workspace-tools-close').click();}},true);
+ render();updateHelp();
 })();
