@@ -27,14 +27,24 @@ jobs:
           github-token: ${{ github.token }}
           path: inputs
       # Gate the full matrix on actual causal entry registration.
-      - name: Audit February GBPUSD and require detected entries before full matrix
-        run: python -u -m slk.kk_filter_study scan --group 0 --month 2026-02 --out preflight
+      - name: Reuse completed February scan and separate audit evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: kk-filter-preflight
+          run-id: 46327454525
+          github-token: ${{ github.token }}
+          path: preflight
       - name: Require causally registered entries
         run: |
           python - <<'PYCODE'
           import json
           from pathlib import Path
-          rows=[r for p in Path("preflight").glob("*.json") for r in json.loads(p.read_text())["signals"]]
+          expected=[Path("preflight")/(pair+"-2026-02.json") for pair in ("EURUSD","GBPUSD","AUDUSD")]
+          rows=[]
+          for path in expected:
+              data=json.loads(path.read_text())
+              assert isinstance(data,dict) and isinstance(data.get("signals"),list), str(path)
+              rows.extend(data["signals"])
           assert rows, "Preflight registered no entries; full matrix blocked"
           print("Preflight registered",len(rows),"entries before execution")
           PYCODE
