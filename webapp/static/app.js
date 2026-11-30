@@ -595,6 +595,7 @@
     replayProvider=data.provider||replayProvider;
     replayState = data; $("#replay-panel").hidden = false;
     feedback("#replay-feedback", `${data.message || "Historical replay. Only revealed, completed candles are shown."}${data.gaps?.length ? ` ${data.gaps.length} data gap(s) remain visible.` : ""}${data.refresh_pending ? " Additional candles are queued for refresh." : ""}`);
+    $("#workspace-symbol").textContent = marketLabel(data.pair);
     $("#replay-caption").textContent = `${data.mode === "price" ? "Price replay" : "Alert replay"} · ${marketLabel(data.pair)} · ${data.timeframe || "H1"} · Clock ${replayDate(data.clock ?? data.anchor)} (${replayZone()}) · ${data.feed || "closed broker candles"}`;
     const markers = Array.isArray(data.markers) ? data.markers : [];
     $("#replay-markers").textContent = markers.map((m) => `${m.label}: ${m.price}`).join(" · ");
@@ -613,7 +614,7 @@
     if(bars.length)inspectReplayBar(bars[bars.length-1]);else $('#replay-bar').textContent='No completed candles at this clock. Step forward or load earlier history.';
     paintReplayDrawings();
   }
-  function inspectReplayBar(bar){$('#replay-bar').textContent=`${replayDate(bar.time)} · ${replayZone()} · O ${bar.open} H ${bar.high} L ${bar.low} C ${bar.close}`;}
+  function inspectReplayBar(bar){$('#replay-bar').textContent=`${replayDate(bar.time)} · ${replayZone()} · O ${num(bar.open)} H ${num(bar.high)} L ${num(bar.low)} C ${num(bar.close)}`;}
   function chartStatus(message){const el=$('#replay-chart-status');if(el){el.textContent=message;el.hidden=!message;}}
   async function loadOlderReplay(){
     if(!historyUser||historyBusy||!historyMore||!replayState?.cursor)return;
