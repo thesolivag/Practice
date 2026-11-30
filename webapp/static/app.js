@@ -674,6 +674,7 @@
     const selected=chartDrawings[chartSelected];
     if(selected&&!selected.locked){ctx.fillStyle='#ca8400';for(const point of drawingHandles(selected)){ctx.beginPath();ctx.arc(point.x,point.y,5,0,Math.PI*2);ctx.fill();}}
     ctx.restore();
+    paintPlacementPreview();
   }
   let replayBufferState=null, replayBufferRequest=null, replayBufferUnsupported=false;
   function prefetchReplay() {
@@ -1087,28 +1088,59 @@
     addedDrawing({kind,entry,stop:price,target,ratio,time:chartPending.time,time2:chartTransform.time(Math.min(chartTransform.w,chartTransform.x(chartPending.time)+120))});$('#chart-help').textContent='Risk/reward added. Drag entry, stop or target handles to adjust.';
   }
   // Capture drawing taps before the chart library consumes touch/click events.
-  let placementStart=null,suppressPlacementClick=false;
+  let placementStart=null,suppressPlacementClick=false,placementAim=null;
   const placementStage=$('#replay-chart-stage');
   placementStage.addEventListener('pointerdown',event=>{
     if(event.target.closest('button,select,input,summary'))return;
     if($('#chart-tool').value==='cursor'&&!chartMoving)return;
     if(!event.isPrimary||event.button>0)return;
+    placementAim=drawingPoint(event);
     placementStart={x:event.clientX,y:event.clientY,id:event.pointerId,kind:$('#chart-tool').value,pending:!!chartPending};
-    event.preventDefault();event.stopImmediatePropagation();placementStage.setPointerCapture(event.pointerId);
+    event.preventDefault();event.stopImmediatePropagation();placementStage.setPointerCapture(event.pointerId);redrawChart();
   },true);
-  placementStage.addEventListener('pointermove',event=>{
-    if(!placementStart||placementStart.id!==event.pointerId||!chartTransform)return;
-    event.preventDefault();event.stopImmediatePropagation();
-    const start=placementStart;if(Math.hypot(event.clientX-start.x,event.clientY-start.y)<3)return;
-    paintReplayDrawings();
-    const ctx=$('#replay-canvas').getContext('2d'),a=chartPending?{px:chartTransform.x(chartPending.time),py:chartTransform.y(chartPending.price)}:drawingPoint({clientX:start.x,clientY:start.y}),b=drawingPoint(event),{w,h}=chartTransform;
-    ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();ctx.strokeStyle='#20c69e';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.beginPath();
-    if(start.kind==='rectangle'||start.kind==='fib')ctx.strokeRect(a.px,a.py,b.px-a.px,b.py-a.py);
-    else if(start.kind==='line'||start.kind==='ray'){ctx.moveTo(start.kind==='ray'?b.px:0,b.py);ctx.lineTo(w,b.py);ctx.stroke();}
-    else if(start.kind==='vertical'){ctx.moveTo(b.px,0);ctx.lineTo(b.px,h);ctx.stroke();}
-    else{ctx.moveTo(a.px,a.py);ctx.lineTo(b.px,b.py);ctx.stroke();}
+  function paintPlacementPreview(){
+    const kind=$('#chart-tool').value;if(!placementAim||!chartTransform||kind==='cursor')return;
+    const {w,h}=chartTransform,b=placementAim;
+    if(b.px<0||b.py<0||b.px>w||b.py>h)return;
+    const ctx=$('#replay-canvas').getContext('2d');
+    const start=placementStart;
+    const a=chartPending?{px:chartTransform.x(chartPending.time),py:chartTransform.y(chartPending.price)}:
+      start?drawingPoint({clientX:start.x,clientY:start.y}):null;
+    ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+    ctx.strokeStyle='#91a2b8';ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();
+    ctx.moveTo(b.px,0);ctx.lineTo(b.px,h);ctx.moveTo(0,b.py);ctx.lineTo(w,b.py);ctx.stroke();
+    ctx.strokeStyle='#20c69e';ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.beginPath();
+    if(a&&(kind==='rectangle'||kind==='fib'))ctx.strokeRect(a.px,a.py,b.px-a.px,b.py-a.py);
+    else if(kind==='line'||kind==='ray'){ctx.moveTo(kind==='ray'?b.px:0,b.py);ctx.lineTo(w,b.py);ctx.stroke();}
+    else if(kind==='vertical'){ctx.moveTo(b.px,0);ctx.lineTo(b.px,h);ctx.stroke();}
+    else if(a){ctx.moveTo(a.px,a.py);ctx.lineTo(b.px,b.py);ctx.stroke();}
+    ctx.setLineDash([]);ctx.beginPath();ctx.arc(b.px,b.py,7,0,Math.PI*2);ctx.stroke();
+    const label=chartTransform.price(b.py).toFixed(5)+' · '+replayDate(chartTransform.time(b.px));
+    ctx.font='11px sans-serif';const tw=ctx.measureText(label).width+12,tx=Math.max(0,Math.min(w-tw,b.px+12)),ty=Math.max(18,b.py-18);
+    ctx.fillStyle='#151d30';ctx.fillRect(tx,ty-14,tw,20);ctx.fillStyle='#e0e5ed';ctx.fillText(label,tx+6,ty);
     ctx.restore();
+  }
+  $('#chart-tool').addEventListener('change',()=>{
+    placementStart=null;const kind=$('#chart-tool').value;
+    placementAim=kind!=='cursor'&&chartTransform?{px:chartTransform.w/2,py:chartTransform.h/2}:null;
+    if(kind!=='cursor')$('#chart-help').textContent=(['line','ray','vertical','text'].includes(kind)?'Aim, then tap to place.':'Aim and tap the first point, then the second point.')+' You can also press, drag to aim, and release. Esc cancels.';
+    redrawChart();
+  });
+  placementStage.addEventListener('pointermove',event=>{
+    if(event.target.closest('button,select,input,summary'))return;
+    if(!chartTransform||$('#chart-tool').value==='cursor')return;
+    if(placementStart&&placementStart.id!==event.pointerId)return;
+    placementAim=drawingPoint(event);
+    if(placementStart){event.preventDefault();event.stopImmediatePropagation();}
+    redrawChart();
   },true);
+  placementStage.addEventListener('pointerleave',()=>{if(!placementStart){placementAim=null;redrawChart();}});
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&$('#chart-tool').value!=='cursor'){
+      event.preventDefault();placementStart=null;placementAim=null;chartPending=null;
+      $('#chart-tool').value='cursor';$('#chart-tool').dispatchEvent(new Event('change',{bubbles:true}));redrawChart();
+    }
+  });
   placementStage.addEventListener('pointerup',event=>{
     if(!placementStart||placementStart.id!==event.pointerId)return;
     const start=placementStart;placementStart=null;event.preventDefault();event.stopImmediatePropagation();
@@ -1117,7 +1149,7 @@
     if(moved&&!start.pending&&['trend','rectangle','fib','long','short'].includes(start.kind))placeReplayDrawing({clientX:start.x,clientY:start.y});
     placeReplayDrawing(event);
   },true);
-  placementStage.addEventListener('pointercancel',()=>{placementStart=null;},true);
+  placementStage.addEventListener('pointercancel',()=>{placementStart=null;placementAim=null;redrawChart();},true);
   placementStage.addEventListener('click',event=>{if(event.target.closest('button,select,input,summary'))return;if(suppressPlacementClick)return;if($('#chart-tool').value==='cursor'&&!chartMoving)placeReplayDrawing(event);});
   document.addEventListener('replay-finish-path',()=>{if(chartPath.length>=2){addedDrawing({kind:'path',points:chartPath.map(p=>({...p}))});chartPath=[];$('#workspace-path-done').hidden=true;}});
   $('#chart-undo').addEventListener('click',()=>{if(chartPath.length){chartPath.pop();$('#workspace-path-done').hidden=chartPath.length<2;paintReplayDrawings();return;}chartPending=null;chartMoving=false;if(chartHistory.length){chartRedo.push(JSON.stringify(chartDrawings));chartDrawings=JSON.parse(chartHistory.pop());}chartSelected=-1;syncDrawingEditor();redrawChart();});
