@@ -33,7 +33,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
  await page.getByRole('button',{name:'+1 hour',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.review-clock').textContent.includes('11:00'));
  await page.getByRole('button',{name:'Reveal corrected outcomes'}).click();await page.waitForFunction(()=>document.querySelector('.review-outcomes').textContent.includes('WIN'));
  await page.getByRole('button',{name:'Reset to decision'}).click();assert((await page.locator('.review-outcomes').textContent()).includes('hidden'));
- await page.locator('.review-panel').first().getByRole('button',{name:'Expand chart'}).click();assert.equal(await page.locator('.review-expanded').count(),1);await page.getByRole('button',{name:'Close expanded view'}).click();
+ await page.locator('.review-panel').first().getByRole('button',{name:'Full screen',exact:true}).click();assert.equal(await page.locator('.shared-chart-full').count(),1);await page.getByRole('button',{name:'Exit full screen',exact:true}).click();
  await page.locator('.review-report summary').click();
  await page.locator('[name=bias]').selectOption('wrong');await page.locator('[name=entry]').selectOption('correct');
  await page.locator('[name=report_notes]').fill('Bias was not confirmed <script>test</script>');await page.locator('[name=report_expected]').fill('Wait for the daily close');

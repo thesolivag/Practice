@@ -13,9 +13,9 @@ const root=path.resolve(__dirname,'../../webapp/static');
  const prices=[{value:'close_above',label:'Close above',description:'Completed candle closes above your level.'},{value:'crossing',label:'Sampled crossing',description:'Sampled quote crossing.'}];
  const models=[{value:'breakout',label:'Breakout'},{value:'engulfing',label:'Engulfing'},{value:'fourth_man',label:'4th man'}];
  const conditions={timeframes:['H1','H2','H4'],price_conditions:prices,confirmation_models:models,confirmation_timeframes:['M5','M15','M30','H1','H2','H3','H4'],conditions:[...prices,...models],lower_timeframes:{H2:'H1',H4:'H2'},max_confirmation_timeframes:6};
- async function exitChart(){if(await page.locator('#replay-panel.chart-full').count())await page.locator('#replay-close').click();}
- async function showTools(){await page.locator('#chart-tools-panel').evaluate(el=>el.open=true);}
- async function tool(kind){await showTools();await page.locator('#chart-tool').selectOption(kind);}
+ async function exitChart(){if(await page.locator('#replay-panel.chart-full').count())await page.getByRole('button',{name:'Replay setup',exact:true}).click();}
+ async function showTools(){if(!await page.locator('#chart-tools-panel').evaluate(el=>el.open))await page.locator('#chart-tools-panel > summary').click();await page.locator('.workspace-tool-tabs').getByRole('button',{name:'Tools',exact:true}).click();}
+ async function tool(kind){await showTools();await page.locator('#workspace-tool-list [data-tool="'+kind+'"]').click();}
  async function chartClick(position){await page.locator('#chart-tools-panel').evaluate(el=>el.open=false);await page.locator('#replay-chart-stage').click({position});}
  async function toolButton(id){await showTools();await page.locator(id).click();}
  const anchor=Date.parse('2026-10-20T08:00:00Z')/1000,durations={H1:3600,H2:7200,H3:10800,H4:14400,D:86400,W:604800};
@@ -158,7 +158,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.waitForTimeout(150);const zoomedRange=await visibleRange();assert(zoomedRange.to-zoomedRange.from<pannedRange.to-pannedRange.from,'Wheel must zoom candles');
  const inspect=await page.evaluate(()=>{const v=window.testReplayViewport,r=v.chart.timeScale().getVisibleLogicalRange(),b=v.bars[Math.floor((r.from+r.to)/2)];return {x:v.chart.timeScale().timeToCoordinate(b.time),y:v.series.priceToCoordinate(b.close),bar:b};});
  await page.mouse.move(stage.x+inspect.x,stage.y+inspect.y);await page.waitForTimeout(50);
- assert((await page.locator('#replay-bar').textContent()).includes(`C ${inspect.bar.close}`),'Crosshair must inspect hovered OHLC');
+ assert((await page.locator('#replay-bar').textContent()).includes(`C ${inspect.bar.close.toFixed(inspect.bar.close>500?2:inspect.bar.close>20?3:5)}`),'Crosshair must inspect hovered OHLC');
  await page.screenshot({path:'/tmp/replay-viewport-mobile.png'});
  const beforeHistory=await page.evaluate(()=>window.testReplayViewport.bars[0].time),historyClock=await page.locator('#replay-caption').textContent();
  for(let i=0;i<7&&!historyBodies.length;i++){
