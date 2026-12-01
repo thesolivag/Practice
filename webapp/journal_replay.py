@@ -430,14 +430,16 @@ def replay_buffer(db, uid, src, cursor, count=24):
 def replay_history(db,uid,src,cursor,before=None):
     """Page strictly older completed bars without advancing the signed clock.
 
-    Each request is bounded to 21 calendar days of genuine H1 history. Higher
-    intervals can be paged repeatedly; this does not manufacture native D/W or
-    promise multi-year coverage that the provider has not returned.
+    Intraday pages use bounded H1 windows. Daily/weekly history uses larger
+    native broker pages; the developing candle still comes from as-of H1 data.
     """
     now=int(time.time());clock=cursor['revealed'];tf=cursor['timeframe'];pair=src['pair']
     if before is None:before=clock
     if not isinstance(before,int) or isinstance(before,bool) or not REPLAY_MIN_START<=before<=clock:
         raise HTTPException(422,'History boundary must be an epoch timestamp no later than the replay clock.')
+    if tf in ('D','W'):
+        from webapp import replay_native
+        return {'clock':clock,'timeframe':tf,'pair':pair,**replay_native.history(db,pair,tf,before,clock,now)}
     hi=before//3600*3600
     # Aim for about 200 bars in intraday intervals, while preserving the same
     # hard source/request ceiling for sparse higher-timeframe history.

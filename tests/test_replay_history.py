@@ -92,6 +92,20 @@ def test_forex_weekend_page_requires_last_trading_close(monkeypatch):
         checks.append(kw['required_until'])
         return {'rows':[], 'provider':'ctrader'}
     monkeypatch.setattr(R,'available',cache)
-    result=J.replay_history(None,42,{'pair':'EURUSD'}, {'revealed':clock,'timeframe':'W'},clock)
+    result=J.replay_history(None,42,{'pair':'EURUSD'}, {'revealed':clock,'timeframe':'H4'},clock)
     assert result['available']
     assert checks==[epoch('2026-10-23T21:00:00Z')]
+
+@pytest.mark.parametrize('tf',['D','W'])
+def test_higher_history_uses_native_page_without_hourly_loading(monkeypatch, tf):
+    from webapp import replay_native
+    clock=epoch('2026-10-27T12:00:00Z');before=clock-21*86400
+    calls=[]
+    def native(db,pair,timeframe,boundary,revealed,now):
+        calls.append((pair,timeframe,boundary,revealed))
+        return {'available':True,'bars':[{'time':before-86400,'end':before,'open':1,'high':2,'low':.5,'close':1.5}],'before':before-86400,'provider':'ctrader','has_more':True}
+    monkeypatch.setattr(replay_native,'history',native)
+    monkeypatch.setattr(R,'available',lambda *a,**kw:pytest.fail('Higher history must not rebuild an hourly page'))
+    page=J.replay_history(None,42,{'pair':'EURUSD'},{'revealed':clock,'timeframe':tf},before)
+    assert page['clock']==clock and page['timeframe']==tf
+    assert calls==[('EURUSD',tf,before,clock)]

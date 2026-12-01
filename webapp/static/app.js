@@ -636,8 +636,11 @@
   }
   function warmOlderReplay(){
     const generation=replayGeneration;
-    // One earlier page only, after the playback prefetch, to avoid competing broker fills.
-    Promise.resolve(prefetchReplay()).then(()=>{if(generation===replayGeneration)prefetchOlderReplay();});
+    // Higher-timeframe browsing needs the large native history page first.
+    if(['D','W'].includes(replayState?.timeframe)){
+      const request=prefetchOlderReplay();
+      Promise.resolve(request?.promise).then(()=>{if(generation===replayGeneration)prefetchReplay();});
+    }else Promise.resolve(prefetchReplay()).then(()=>{if(generation===replayGeneration)prefetchOlderReplay();});
   }
   async function loadOlderReplay(){
     if(!historyUser||historyBusy||!historyMore||!replayState?.cursor)return;
