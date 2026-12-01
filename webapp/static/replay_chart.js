@@ -38,9 +38,9 @@
       const changed=key!==this.key, old=this.bars, range=this.chart.timeScale().getVisibleLogicalRange();
       const following=!range||range.to>=old.length-2, oldFirst=old[0]?.time;
       this.bars=bars;this.key=key;
-      const samePrefix=!changed&&old.length<=bars.length&&old.every((b,i)=>['time','open','high','low','close'].every(k=>b[k]===bars[i][k]));
+      const samePrefix=!changed&&old.length<=bars.length&&old.every((b,i)=>i===old.length-1?b.time===bars[i].time:['time','open','high','low','close'].every(k=>b[k]===bars[i][k]));
       const candle=b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close});
-      if(samePrefix){for(const b of bars.slice(old.length))this.series.update(candle(b));}
+      if(samePrefix){for(const b of bars.slice(Math.max(0,old.length-1)))this.series.update(candle(b));}
       else this.series.setData(bars.map(candle));
       if(changed){this.series.priceScale().applyOptions({autoScale:true});this.chart.timeScale().setVisibleLogicalRange({from:bars.length-Math.max(20,Math.min(bars.length+1,hostWidth(this.overlay)<600?55:100)),to:bars.length+4});}
       else if(range){const shift=oldFirst===undefined?0:Math.max(0,bars.findIndex(b=>b.time===oldFirst));this.chart.timeScale().setVisibleLogicalRange(following&&bars.length>old.length&&shift===0?{from:range.from+bars.length-old.length,to:range.to+bars.length-old.length}:{from:range.from+shift,to:range.to+shift});}

@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,timezoneId:'UTC'});
  let paired=false,watch=null,journal=[],settings={pairs:'EURUSD,DVR75'},step=0;
  let releaseAlertSchema,alertSchemaRequests=0;const alertSchemaGate=new Promise(resolve=>releaseAlertSchema=resolve);
- let sparseTimeframes=false,emptyTimeframe=false;
+ let sparseTimeframes=false,emptyTimeframe=false,formingFixture=false;
  let unavailableStep=false,holdStep=false,releaseStep,markStepStarted;const heldStep=new Promise(resolve=>releaseStep=resolve),stepStarted=new Promise(resolve=>markStepStarted=resolve);
  const errors=[],watchBodies=[],openBodies=[],timeframeBodies=[],historyBodies=[],cursors=new Map();page.on('pageerror',e=>errors.push(e.message));
  const schemas={groups:['Markets'],settings:[{name:'pairs',type:'pairs',default:'EURUSD',group:'Markets',choices:['EURUSD','DVR75'],labels:{DVR75:'Deriv · Volatility 75 Index (DVR75)'},groups:{EURUSD:'IC Markets · Forex · majors',DVR75:'Deriv · Synthetic indices'},help:'Choose watched markets'}]};
@@ -70,7 +70,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
    return reply(replay({mode:isPrice?'price':'alert',pair:isPrice?body.pair:'EURUSD',anchor:start,clock:start,timeframe:body.timeframe}));
   }
   if(u.pathname==='/api/replay/step'){step++;if(unavailableStep)return reply({available:false,message:'History temporarily busy'});const ctx=cursors.get(body.cursor);assert(ctx);if(holdStep){markStepStarted();await heldStep;}return reply(replay({...ctx,clock:ctx.clock+durations[ctx.timeframe]}));}
-  if(u.pathname==='/api/replay/timeframe'){timeframeBodies.push(body);const ctx=cursors.get(body.cursor);assert(ctx);const data=replay({...ctx,timeframe:body.timeframe});if(emptyTimeframe)data.bars=[];else if(sparseTimeframes&&['D','W'].includes(body.timeframe))data.bars=data.bars.filter(b=>b.end<=data.clock).slice(body.timeframe==='W'?-2:-12);return reply(data);}
+  if(u.pathname==='/api/replay/timeframe'){timeframeBodies.push(body);const ctx=cursors.get(body.cursor);assert(ctx);const data=replay({...ctx,timeframe:body.timeframe});if(formingFixture){const duration=durations[body.timeframe],time=Math.floor(ctx.clock/duration)*duration;data.forming_bar={time,end:time+duration,as_of:ctx.clock,open:1.1,high:1.105,low:1.095,close:1.102};}if(emptyTimeframe)data.bars=[];else if(sparseTimeframes&&['D','W'].includes(body.timeframe))data.bars=data.bars.filter(b=>b.end<=data.clock).slice(body.timeframe==='W'?-2:-12);return reply(data);}
   if(u.pathname==='/api/replay/history'){
    historyBodies.push(body);const ctx=cursors.get(body.cursor);assert(ctx);
    const bars=barsBefore(ctx,body.before,120);
@@ -165,6 +165,17 @@ const root=path.resolve(__dirname,'../../webapp/static');
  const afterY=await page.evaluate(p=>window.testReplayViewport.series.priceToCoordinate(p),referencePrice);
  assert(Math.abs(afterY-beforeY)>20,'Touch drag must move chart vertically');
  await touchClient.detach();
+ formingFixture=true;
+ const asOfClock=(await page.locator('#replay-caption').textContent()).split('Clock ')[1];
+ for(const tf of ['H3','D','W']){
+   await page.locator('#workspace-timeframes [data-tf="'+tf+'"]').click();
+   await page.waitForFunction(tf=>document.querySelector('#replay-caption').textContent.includes(' · '+tf+' · '),tf);
+   const last=await page.evaluate(()=>window.testReplayViewport.bars.at(-1));
+   assert.equal(last.close,1.102,'Developing candle must use as-of OHLC');
+   assert(last.end>last.as_of,'Unfinished candle remains labelled as forming');
+   assert.equal((await page.locator('#replay-caption').textContent()).split('Clock ')[1],asOfClock);
+ }
+ formingFixture=false;
  sparseTimeframes=true;
  const switchClock=(await page.locator('#replay-caption').textContent()).split('Clock ')[1];
  for(const tf of ['W','D','H4','D']){
@@ -199,10 +210,10 @@ const root=path.resolve(__dirname,'../../webapp/static');
  assert((await page.locator('#replay-bar').textContent()).includes(`C ${inspect.bar.close.toFixed(inspect.bar.close>500?2:inspect.bar.close>20?3:5)}`),'Crosshair must inspect hovered OHLC');
  await page.screenshot({path:'/tmp/replay-viewport-mobile.png'});
  const beforeHistory=await page.evaluate(()=>window.testReplayViewport.bars[0].time),historyClock=await page.locator('#replay-caption').textContent();
- for(let i=0;i<7&&!historyBodies.length;i++){
+ for(let i=0;i<7&&await page.evaluate(()=>window.testReplayViewport.bars[0].time)>=beforeHistory;i++){
   await page.mouse.move(stage.x+40,stage.y+stage.height*.4);await page.mouse.down();await page.mouse.move(stage.x+stage.width-90,stage.y+stage.height*.4,{steps:10});await page.mouse.up();await page.waitForTimeout(60);
  }
- assert.equal(historyBodies.length,1,'Panning left must request one bounded history page');
+ assert(historyBodies.some(b=>b.before===beforeHistory),'Earlier page must have been requested or prefetched');
  await page.waitForFunction(before=>window.testReplayViewport.bars[0].time<before,beforeHistory);
  assert.equal(await page.locator('#replay-caption').textContent(),historyClock,'History loading must preserve replay clock');
  assert(await page.locator('#replay-chart-status').isVisible());

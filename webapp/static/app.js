@@ -583,7 +583,7 @@
     clearReplay("Loading replay…"); const generation = replayGeneration;
     try {
       const data = await api("/api/replay/open", {method:"POST",body:JSON.stringify(body)});
-      if (generation === replayGeneration) { replaySource = body; renderReplay(data); if(data.available){chartFull(true);prefetchReplay();} }
+      if (generation === replayGeneration) { replaySource = body; renderReplay(data); if(data.available){chartFull(true);warmOlderReplay();} }
     } catch (e) { if (generation === replayGeneration) feedback("#replay-feedback", e.message, true); }
   }
   function renderReplay(data) {
@@ -595,14 +595,18 @@
     if(replayProvider&&data.provider&&replayProvider!==data.provider){stopReplay();chartStatus('The broker feed changed. Reopen replay to avoid mixing prices.');return;}
     replayProvider=data.provider||replayProvider;
     replayState = data; $("#replay-panel").hidden = false;
-    feedback("#replay-feedback", `${data.message || "Historical replay. Only revealed, completed candles are shown."}${data.gaps?.length ? ` ${data.gaps.length} data gap(s) remain visible.` : ""}${data.refresh_pending ? " Additional candles are queued for refresh." : ""}`);
+    feedback("#replay-feedback", `${data.message || "Historical replay. Developing candles use only prices revealed at the replay clock."}${data.gaps?.length ? ` ${data.gaps.length} data gap(s) remain visible.` : ""}${data.refresh_pending ? " Additional candles are queued for refresh." : ""}`);
     $("#workspace-symbol").textContent = marketLabel(data.pair);
     $("#replay-caption").textContent = `${data.mode === "price" ? "Price replay" : "Alert replay"} · ${marketLabel(data.pair)} · ${data.timeframe || "H1"} · Clock ${replayDate(data.clock ?? data.anchor)} (${replayZone()}) · ${data.feed || "closed broker candles"}`;
     const markers = Array.isArray(data.markers) ? data.markers : [];
     $("#replay-markers").textContent = markers.map((m) => `${m.label}: ${m.price}`).join(" · ");
     const clock=Number(data.clock??data.anchor),nominal=replaySeconds[data.timeframe]||3600;
     const merged=new Map([...replayOlder,...(data.bars||[])].filter(b=>Number.isFinite(b.time)&&(b.end||b.time+nominal)<=clock).map(b=>[b.time,b]));
-    const bars=[...merged.values()].sort((a,b)=>a.time-b.time);replayOlder=bars;
+    const completed=[...merged.values()].sort((a,b)=>a.time-b.time);replayOlder=completed;
+    const forming=data.forming_bar;
+    if(forming&&Number.isFinite(forming.time)&&Number.isFinite(forming.as_of)&&forming.as_of<=clock&&forming.time<clock&&forming.end>clock&&['open','high','low','close'].every(k=>Number.isFinite(forming[k])))
+      merged.set(forming.time,forming);
+    const bars=[...merged.values()].sort((a,b)=>a.time-b.time);
     $('#chart-timeframe').value=data.timeframe||'H1';
     $('#replay-next').disabled=!!data.finished;$('#replay-play').disabled=!!data.finished;if(data.finished)stopReplay();
     if(!replayViewport){
@@ -618,19 +622,36 @@
     if(change&&bars.length){const bar=bars[bars.length-1],delta=bar.close-bar.open;change.textContent=`${delta>=0?'+':''}${num(delta)} (${(bar.open?100*delta/bar.open:0).toFixed(2)}%)`;change.style.color=delta>=0?'#26a69a':'#ef5350';}
     paintReplayDrawings();
   }
-  function inspectReplayBar(bar){$('#replay-bar').textContent=`${replayDate(bar.time)} · ${replayZone()} · O ${num(bar.open)} H ${num(bar.high)} L ${num(bar.low)} C ${num(bar.close)}`;}
+  function inspectReplayBar(bar){$('#replay-bar').textContent=`${replayDate(bar.time)} · ${replayZone()} · O ${num(bar.open)} H ${num(bar.high)} L ${num(bar.low)} C ${num(bar.close)}${bar.as_of?' · Forming as of '+replayDate(bar.as_of):''}`;}
   function chartStatus(message){const el=$('#replay-chart-status');if(el){el.textContent=message;el.hidden=!message;}}
+  let olderPrefetch=null;
+  function prefetchOlderReplay(){
+    if(!historyMore||!replayState?.cursor||!replayViewport?.bars.length)return null;
+    const before=historyBefore??replayViewport.bars[0].time,generation=replayGeneration;
+    if(olderPrefetch?.generation===generation&&olderPrefetch.before===before)return olderPrefetch;
+    const request={generation,before,promise:null};olderPrefetch=request;
+    request.promise=api('/api/replay/history',{method:'POST',body:JSON.stringify({cursor:replayState.cursor,before})})
+      .catch(e=>({available:false,message:e.message}));
+    return request;
+  }
+  function warmOlderReplay(){
+    const generation=replayGeneration;
+    // One earlier page only, after the playback prefetch, to avoid competing broker fills.
+    Promise.resolve(prefetchReplay()).then(()=>{if(generation===replayGeneration)prefetchOlderReplay();});
+  }
   async function loadOlderReplay(){
     if(!historyUser||historyBusy||!historyMore||!replayState?.cursor)return;
     historyUser=false;historyBusy=true;const generation=replayGeneration;
-    const before=historyBefore??replayViewport?.bars[0]?.time;
     chartStatus('Loading earlier candles…');
     try{
-      const result=await api('/api/replay/history',{method:'POST',body:JSON.stringify({cursor:replayState.cursor,before})});
+      const request=prefetchOlderReplay();if(!request)return;
+      const result=await request.promise;
       if(generation!==replayGeneration)return;
+      if(olderPrefetch===request)olderPrefetch=null;
       if(result.available&&replayProvider&&result.provider&&replayProvider!==result.provider){chartStatus('Earlier candles use a different broker feed and were not merged.');return;}
       if(result.available){replayOlder.push(...(result.bars||[]));historyBefore=result.before;historyMore=result.has_more!==false;renderReplay(replayState);}
-      chartStatus(result.message||(!historyMore?'Oldest available history reached.':''));
+      chartStatus(result.available?(historyMore?'':'Oldest available history reached.'):(result.message||'Earlier history is unavailable. Try again.'));
+      if(result.available&&historyMore)prefetchOlderReplay();
     }catch(e){if(generation===replayGeneration)chartStatus(e.message);}
     finally{if(generation===replayGeneration)historyBusy=false;}
   }
@@ -708,7 +729,7 @@
       const buffered=replayBufferState?.generation===generation&&replayBufferState.expected===replayState.cursor?replayBufferState.frames.shift():null;
       let data;
       if(buffered){
-        data={...buffered.data,...buffered.frame};delete data.frames;
+        data={...buffered.data,...buffered.frame,forming_bar:buffered.frame.forming_bar||null};delete data.frames;
         data.bars=data.bars.filter(b=>b.end<=data.clock);
         data.gaps=(data.gaps||[]).filter(g=>g[1]+3600<=data.clock);
         replayBufferState.expected=data.cursor;
@@ -927,13 +948,13 @@
         if(replayProvider&&data.provider&&replayProvider!==data.provider){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus('The broker feed changed. Reopen replay to avoid mixing prices.');document.dispatchEvent(new Event('replay-timeframe-restored'));return;}
         if(!data.available){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus(data.message||'This timeframe is unavailable.');document.dispatchEvent(new Event('replay-timeframe-restored'));return;}
         const nextClock=Number(data.clock??data.anchor),nextDuration=replaySeconds[data.timeframe]||3600;
-        if(!(data.bars||[]).some(b=>Number.isFinite(b.time)&&(b.end||b.time+nextDuration)<=nextClock)){
+        if(!(data.bars||[]).some(b=>Number.isFinite(b.time)&&(b.end||b.time+nextDuration)<=nextClock)&&!(data.forming_bar&&data.forming_bar.as_of<=nextClock&&data.forming_bar.time<nextClock&&data.forming_bar.end>nextClock)){
           $('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;
           chartStatus('No complete candles are available for this timeframe at the replay time. Your previous chart is kept; try another timeframe or load more history.');
           document.dispatchEvent(new Event('replay-timeframe-restored'));return;
         }
         replayOlder=[];historyBefore=null;historyMore=true;historyUser=false;historyBusy=false;replayProvider=null;
-        replaySource = source; renderReplay(data); chartFull(wasFull);chartStatus('');prefetchReplay();
+        replaySource = source; renderReplay(data); chartFull(wasFull);chartStatus('');warmOlderReplay();
       }
     } catch (e) { if (generation === replayGeneration){$('#chart-timeframe').value=previous.timeframe;$('#replay-timeframe').value=previous.timeframe;chartStatus(e.message);document.dispatchEvent(new Event('replay-timeframe-restored'));} }
   });

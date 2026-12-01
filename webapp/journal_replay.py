@@ -294,6 +294,27 @@ def aggregate_replay(rows,tf,pair,clock):
     return out
 
 
+def forming_replay_bar(rows,tf,pair,clock):
+    """Developing bucket from completed H1 evidence only, never final OHLC.
+
+    Missing prefix hours make the forming candle unavailable. Intrahour replay
+    clocks expose only the last completed source hour, identified by as_of.
+    """
+    tf=replay_timeframe(tf)
+    if tf=='H1':return None  # no sub-hour source to reconstruct a forming H1
+    try:a,b=_bucket(int(clock),tf,pair)
+    except ValueError:return None
+    if not a<clock<b:return None
+    continuous=instruments.deriv_continuous(pair) if instruments.is_deriv(pair) else instruments.market_category(pair)=='Cryptocurrencies'
+    expected={t for t in range(a,int(clock)//3600*3600,3600) if _expected_hour(t,pair,continuous)}
+    visible={int(r[0]):r for r in rows if a<=int(r[0]) and int(r[0])+3600<=clock and int(r[0])<b}
+    if not expected or set(visible)!=expected:return None
+    group=[visible[t] for t in sorted(expected)]
+    return {'time':a,'end':b,'as_of':int(group[-1][0])+3600,'forming':True,
+            'open':group[0][1],'high':max(r[2] for r in group),
+            'low':min(r[3] for r in group),'close':group[-1][4]}
+
+
 def _bars(rows):
     return [dict(zip(('time','open','high','low','close'),row)) for row in rows]
 
@@ -378,12 +399,13 @@ def replay_view(db,uid,src,cursor=None,count=0,timeframe=None):
     if mode=='alert':payload.update(kind=src['kind'],id=src['id'])
     return {**envelope,'available':True,'clock':clock,'cursor':_token(payload),
             'bars':aggregate_replay(rows,tf,src['pair'],clock),
+            'forming_bar':forming_replay_bar(rows,tf,src['pair'],clock),
             'finished':clock>=_latest_possible_close(tf,src['pair'],now),
             'provider':cached['provider'],
             'available_until':rows[-1][0]+3600 if rows else None,'refresh_pending':refresh_pending,
             'gaps':[[a[0]+3600,b[0]] for a,b in zip(rows,rows[1:]) if b[0]-a[0]>3600 and b[0]+3600<=clock],
             'feed':{'deriv':'Deriv UTC','ctrader':'IC Markets cTrader','dukascopy':'Dukascopy'}.get(cached['provider'],'Unknown cached feed')+' · true H1 source',
-            'message':'Closed H1-derived candles only; incomplete or gapped higher-timeframe bars are omitted. Missing history stays unavailable. Legacy lifecycle records are not immutable decision snapshots.'}
+            'message':'Replay uses only H1 prices known at the replay clock. A forming higher-timeframe candle is shown separately through its as-of time; later prices remain hidden. Gapped candles are omitted. Legacy lifecycle records are not immutable decision snapshots.'}
 
 
 def replay_buffer(db, uid, src, cursor, count=24):
@@ -398,7 +420,10 @@ def replay_buffer(db, uid, src, cursor, count=24):
     payload = _read_token(view['cursor'], uid)
     clocks = sorted({b['end'] for b in view['bars'] if cursor['revealed'] < b['end'] <= view['clock']})[:count]
     frames = [{'clock': clock, 'cursor': _token({**payload, 'revealed': clock}),
-               'finished': bool(view['finished'] and clock == view['clock'])} for clock in clocks]
+               'finished': bool(view['finished'] and clock == view['clock']),
+               # Every buffered step lands on this timeframe's completion
+               # boundary: the following bucket has no revealed source hour.
+               'forming_bar': None} for clock in clocks]
     return {**view, 'frames': frames}
 
 

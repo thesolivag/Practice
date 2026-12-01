@@ -228,3 +228,68 @@ def test_buffer_frames_signed_individually_and_bounded(replay, monkeypatch):
         assert c.post('/api/replay/buffer', json={'cursor':opened['cursor'],'count':count}).status_code == 422
     replay.uid[0] = 43
     assert c.post('/api/replay/buffer', json={'cursor':first['cursor']}).status_code == 403
+
+
+def test_daily_and_four_hour_forming_bars_use_only_revealed_hours(replay):
+    c=replay.client
+    # A clock at 10:30 has only source hours through 10:00. Poison the ongoing
+    # source hour and all later prices to prove the final daily OHLC cannot leak.
+    for row in replay.rows:
+        if row[0]+3600>replay.anchor:row[2]=1e8;row[3]=-1e8;row[4]=1e8
+    data=c.post('/api/replay/open',json={'mode':'price','pair':'DVR25','start':replay.anchor,'timeframe':'H1'}).json()
+    assert data['forming_bar'] is None
+    for tf in ('H4','D','W'):
+        data=c.post('/api/replay/timeframe',json={'cursor':data['cursor'],'timeframe':tf}).json()
+        partial=data['forming_bar']
+        assert data['clock']==replay.anchor
+        assert partial['time']<partial['as_of']<=replay.anchor<partial['end']
+        assert partial['as_of']==replay.anchor//3600*3600
+        known=[r for r in replay.rows if partial['time']<=r[0] and r[0]+3600<=replay.anchor]
+        assert partial['open']==known[0][1]
+        assert partial['high']==max(r[2] for r in known)<1e8
+        assert partial['low']==min(r[3] for r in known)>-1e8
+        assert partial['close']==known[-1][4]<1e8
+        assert partial['forming'] is True
+        assert all(b['end']<=replay.anchor for b in data['bars'])
+
+
+def test_forming_bar_requires_complete_prefix_and_stops_at_boundary():
+    start=J.epoch('2026-10-20T00:00:00Z');rows=hourly(start,24)
+    clock=start+14*3600
+    partial=J.forming_replay_bar(rows,'D','DVR25',clock)
+    assert partial['time']==start and partial['as_of']==clock
+    assert partial['close']==rows[13][4]
+    assert J.forming_replay_bar(rows[1:],'D','DVR25',clock) is None
+    assert J.forming_replay_bar(rows[:4]+rows[5:],'D','DVR25',clock) is None
+    assert J.forming_replay_bar(rows,'D','DVR25',start+24*3600) is None
+    assert J.forming_replay_bar(rows,'H4','DVR25',start+12*3600) is None
+
+
+@pytest.mark.parametrize('day',['2026-10-20T14:00:00Z','2026-11-03T14:00:00Z'])
+def test_forming_forex_bucket_follows_broker_dst_and_weekend(day):
+    clock=J.epoch(day)
+    for tf in ('H4','D','W'):
+        a,b=J._bucket(clock,tf,'EURUSD')
+        rows=[r for r in hourly(a,(b-a)//3600) if J._expected_hour(r[0],'EURUSD')]
+        partial=J.forming_replay_bar(rows,tf,'EURUSD',clock)
+        if clock>a:
+            assert partial['time']==a and partial['end']==b
+            assert partial['as_of']==clock
+    weekend=J.epoch('2026-10-24T14:00:00Z')
+    assert J.forming_replay_bar([], 'W', 'EURUSD',weekend) is None
+
+
+def test_buffer_clears_forming_snapshot_and_reads_source_once(replay,monkeypatch):
+    c=replay.client
+    opened=c.post('/api/replay/open',json={'mode':'price','pair':'DVR25','start':replay.anchor,'timeframe':'H4'}).json()
+    assert opened['forming_bar'] is not None
+    reads=[]
+    def available(*a,**kw):
+        reads.append(1)
+        return {'rows':replay.rows,'provider':'deriv'}
+    monkeypatch.setattr(replay_cache,'available',available)
+    data=c.post('/api/replay/buffer',json={'cursor':opened['cursor'],'count':24}).json()
+    assert len(reads)==1
+    assert data['frames']
+    assert all(frame['forming_bar'] is None for frame in data['frames'])
+    assert data['forming_bar'] is None
