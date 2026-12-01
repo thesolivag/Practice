@@ -298,6 +298,17 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.screenshot({path:'/tmp/replay-drawings-mobile.png'});
  await page.locator('#workspace-selection').getByRole('button',{name:'Delete',exact:true}).click();assert.equal(await page.locator('#drawing-select option').count(),beforeDragDraw);
 
+ const chartType=page.getByLabel('Chart type',{exact:true});
+ const typeClock=await page.locator('#replay-caption').textContent(),typeDrawings=await page.locator('#drawing-select option').count(),typeRange=await visibleRange();
+ await chartType.selectOption('line');
+ const lineState=await page.evaluate(()=>{const v=window.testReplayViewport;return {style:v.style,line:v.line.options().visible,candles:v.candles.options().visible,last:v.line.data().at(-1),close:v.bars.at(-1).close};});
+ await page.evaluate(()=>{const v=window.testReplayViewport;v.set(v.bars,v.key);});
+ assert.equal(lineState.style,'line');assert(lineState.line&&!lineState.candles);assert.equal(lineState.last.value,lineState.close);
+ assert.equal(await page.locator('#replay-caption').textContent(),typeClock);assert.equal(await page.locator('#drawing-select option').count(),typeDrawings);
+ const lineRange=await visibleRange();assert(Math.abs(lineRange.from-typeRange.from)<.01&&Math.abs(lineRange.to-typeRange.to)<.01);
+ await page.screenshot({path:'/tmp/replay-line-mobile.png'});
+ await chartType.selectOption('candles');
+ assert(await page.evaluate(()=>window.testReplayViewport.candles.options().visible&&!window.testReplayViewport.line.options().visible));
  unavailableStep=true;const unchanged=await page.locator('#replay-caption').textContent();await page.locator('#replay-next').click();
  await page.getByText('History temporarily busy',{exact:true}).waitFor();assert(await page.locator('#replay-panel').isVisible());assert.equal(await page.locator('#replay-caption').textContent(),unchanged);unavailableStep=false;
 
@@ -322,6 +333,6 @@ const root=path.resolve(__dirname,'../../webapp/static');
  const afterResize=await visibleRange();assert(Math.abs((afterResize.to-afterResize.from)-(beforeResize.to-beforeResize.from))<2,'Resize must preserve visible candle range');
  assert((await page.evaluate(()=>window.testReplayViewport.options.tick(Date.parse('2026-10-19T08:00:00Z')/1000))).includes('09:00'));
  await page.screenshot({path:'/tmp/replay-viewport-desktop.png'});
- assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length),0);await browser.close();
+ assert.deepEqual(errors,[]);assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage)),['slk.replay.chartStyle']);assert.equal(await chartType.inputValue(),'candles');await browser.close();
  console.log('Separate price/confirmation payloads, Any models, scope, recurring watches, journals and both replay modes/timeframes/reset passed');
 })().catch(e=>{console.error(e);process.exit(1)});

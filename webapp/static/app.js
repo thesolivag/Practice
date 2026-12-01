@@ -540,6 +540,7 @@
   }
   function chartFull(on) { $('#replay-panel').classList.toggle('chart-full',on); document.body.classList.toggle('chart-open',on); if(on) requestAnimationFrame(redrawChart); }
   const redrawChart = () => { if(replayState) paintReplayDrawings(); };
+  document.addEventListener('replay-chart-style',event=>{replayViewport?.setStyle(event.detail);});
   const replaySeconds = {H1:3600,H2:7200,H3:10800,H4:14400,D:86400,W:604800};
   const replayDate = (value) => dt(typeof value === "number" ? new Date(value * 1000).toISOString() : value);
   function replayMode() {

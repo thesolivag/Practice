@@ -7,8 +7,11 @@
       const css=getComputedStyle(host.closest('#replay-panel')||host), color=k=>css.getPropertyValue(k).trim();
       this.chart=LightweightCharts.createChart(host,{autoSize:true,layout:{background:{color:color('--bg')||'#fff'},textColor:color('--text')||'#222',attributionLogo:true},grid:{vertLines:{color:'#2a2e3960',style:2},horzLines:{color:'#2a2e3960',style:2}},rightPriceScale:{borderVisible:false,minimumWidth:65},timeScale:{timeVisible:true,secondsVisible:false,lockVisibleTimeRangeOnResize:true,rightOffset:5,borderVisible:false,tickMarkFormatter:(t,type)=>options.tick(t,type)},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{timeFormatter:t=>options.format(t)},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true},handleScale:{axisPressedMouseMove:{time:true,price:true},mouseWheel:true,pinch:true}});
       this.series=this.chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false,priceFormat:{type:'price',precision:5,minMove:.00001}});
+      this.candles=this.series;
+      this.line=this.chart.addSeries(LightweightCharts.LineSeries,{color:'#568ee8',lineWidth:2,visible:false,priceFormat:{type:'price',precision:5,minMove:.00001}});
+      this.style='candles';try{this.setStyle(localStorage.getItem('slk.replay.chartStyle'));}catch{}
       this.chart.timeScale().subscribeVisibleLogicalRangeChange(range=>{this.schedule();if(range&&range.from<12)options.older?.();});
-      this.chart.subscribeCrosshairMove(param=>{const b=param.seriesData.get(this.series); if(b&&param.time)options.inspect({...b,time:param.time});else if(this.bars.length)options.inspect(this.bars[this.bars.length-1]);});
+      this.chart.subscribeCrosshairMove(param=>{const b=param.seriesData.get(this.series); if(b&&param.time)options.inspect(this.bars.find(bar=>bar.time===Number(param.time))||{...b,time:param.time});else if(this.bars.length)options.inspect(this.bars[this.bars.length-1]);});
       this.chart.subscribeClick(param=>{if(param.time)options.select?.(Number(param.time));});
       this.enabled=true;
       const stage=host.parentElement;
@@ -40,10 +43,18 @@
       this.bars=bars;this.key=key;
       const samePrefix=!changed&&old.length<=bars.length&&old.every((b,i)=>i===old.length-1?b.time===bars[i].time:['time','open','high','low','close'].every(k=>b[k]===bars[i][k]));
       const candle=b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close});
-      if(samePrefix){for(const b of bars.slice(Math.max(0,old.length-1)))this.series.update(candle(b));}
-      else this.series.setData(bars.map(candle));
+      if(samePrefix){for(const b of bars.slice(Math.max(0,old.length-1))){this.candles.update(candle(b));this.line.update({time:b.time,value:b.close});}}
+      else {this.candles.setData(bars.map(candle));this.line.setData(bars.map(b=>({time:b.time,value:b.close})));}
       if(changed){this.series.priceScale().applyOptions({autoScale:true});this.chart.timeScale().setVisibleLogicalRange({from:bars.length-Math.max(20,Math.min(bars.length+1,hostWidth(this.overlay)<600?55:100)),to:bars.length+4});}
       else if(range){const shift=oldFirst===undefined?0:Math.max(0,bars.findIndex(b=>b.time===oldFirst));this.chart.timeScale().setVisibleLogicalRange(following&&bars.length>old.length&&shift===0?{from:range.from+bars.length-old.length,to:range.to+bars.length-old.length}:{from:range.from+shift,to:range.to+shift});}
+      this.schedule();
+    }
+    setStyle(style){
+      style=style==='line'?'line':'candles';
+      const range=this.chart.timeScale().getVisibleLogicalRange();
+      this.style=style;this.series=style==='line'?this.line:this.candles;
+      this.candles.applyOptions({visible:style==='candles'});this.line.applyOptions({visible:style==='line'});
+      if(range)this.chart.timeScale().setVisibleLogicalRange(range);
       this.schedule();
     }
     transform(){
@@ -58,7 +69,7 @@
     head(){this.chart.timeScale().scrollToRealTime();}
     fit(){this.series.priceScale().applyOptions({autoScale:true});this.chart.timeScale().fitContent();this.schedule();}
     interactions(enabled){this.enabled=enabled;this.chart.applyOptions({handleScroll:enabled?{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true}:false,handleScale:enabled});}
-    clear(){this.series.setData([]);this.bars=[];this.key=null;this.schedule();}
+    clear(){this.candles.setData([]);this.line.setData([]);this.bars=[];this.key=null;this.schedule();}
   }
   window.ReplayViewport=ReplayViewport;
 })();

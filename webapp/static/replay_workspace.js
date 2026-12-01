@@ -63,6 +63,10 @@
  $('workspace-tools-close').onclick=()=>{details.open=false;summary.focus();};$('workspace-tool-search').oninput=render;
  details.addEventListener('toggle',()=>{panel.classList.toggle('workspace-sheet-open',details.open);if(details.open){render();$('workspace-tools-close').focus({preventScroll:true});}});
  const times=$('workspace-timeframes');times.replaceChildren();for(const opt of $('chart-timeframe').options){const name={H1:'1h',H2:'2h',H3:'3h',H4:'4h',D:'1D',W:'1W'}[opt.value]||opt.text;opt.value=opt.value;opt.text=name;const b=button(name,()=>{$('chart-timeframe').value=opt.value;$('chart-timeframe').dispatchEvent(new Event('change',{bubbles:true}));sync();});b.dataset.tf=opt.value;times.append(b);}
+ const chartStyle=document.createElement('select');chartStyle.id='workspace-chart-style';chartStyle.setAttribute('aria-label','Chart type');chartStyle.title='Chart type';
+ chartStyle.add(new Option('Candles','candles'));chartStyle.add(new Option('Line','line'));
+ try{chartStyle.value=localStorage.getItem('slk.replay.chartStyle')==='line'?'line':'candles';}catch{}
+ chartStyle.onchange=()=>{try{localStorage.setItem('slk.replay.chartStyle',chartStyle.value);}catch{}document.dispatchEvent(new CustomEvent('replay-chart-style',{detail:chartStyle.value}));};times.append(chartStyle);
  const controls=panel.querySelector('.replay-playback');for(const [id,name,glyph] of [['chart-select-start','Choose replay start','reset'],['replay-reset','Restart replay','replay'],['replay-next','Next candle','next']]){const b=$(id);b.innerHTML=icon(glyph);b.title=name;b.setAttribute('aria-label',name);}
  const play=$('replay-play');function playIcon(){const paused=play.textContent==='Pause';play.setAttribute('aria-label',paused?'Pause replay':'Play replay');play.dataset.paused=String(paused);}new MutationObserver(playIcon).observe(play,{childList:true});playIcon();
  const closePlayback=button('Hide replay controls',()=>{if(play.textContent==='Pause')play.click();controls.hidden=true;},'close');controls.append(closePlayback);
