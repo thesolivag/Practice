@@ -123,7 +123,7 @@ def _save(path, rows, now):
     os.replace(tmp,path);os.utime(path,(now,now))
 
 
-def load(db, pair, lo, hi, now=None):
+def load(db, pair, lo, hi, now=None, refresh=False):
     """Completed M1 rows in a bounded window, or None when unavailable/busy.
 
     Historical future relative to the replay clock may be transported to the
@@ -139,7 +139,7 @@ def load(db, pair, lo, hi, now=None):
     provider = 'deriv' if instruments.is_deriv(pair) else 'ctrader'
     key = hashlib.sha256(f'v1:{pair}:{provider}:{lo}:{hi}'.encode()).hexdigest()
     path = CACHE_DIR/(key+'.z')
-    cached = _read(path,now)
+    cached = None if refresh else _read(path,now)
     if cached is not None:
         try:
             rows = _validate(cached,lo,hi)
@@ -148,7 +148,7 @@ def load(db, pair, lo, hi, now=None):
     if not _LOCK.acquire(blocking=False):return None
     try:
         # Recheck after acquiring the publication lock.
-        cached = _read(path,now)
+        cached = None if refresh else _read(path,now)
         if cached is not None:
             try:
                 rows = _validate(cached,lo,hi)

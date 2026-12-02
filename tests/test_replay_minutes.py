@@ -109,3 +109,14 @@ def test_failed_cache_write_keeps_valid_data(source,monkeypatch):
     def fail(*args):raise OSError('No disk')
     monkeypatch.setattr(M,'_save',fail)
     assert M.load(None,'EURUSD',source-60,source,source)['rows']==rows(source-60,1)
+
+def test_refresh_replaces_truncated_cached_window(source,monkeypatch):
+    lo=source-600;calls=[]
+    def fetch(*args):
+        calls.append(1)
+        return rows(lo,5 if len(calls)==1 else 10)
+    monkeypatch.setattr(M,'_fetch',fetch)
+    assert len(M.load(None,'EURJPY',lo,source,source)['rows'])==5
+    assert len(M.load(None,'EURJPY',lo,source,source)['rows'])==5
+    assert len(M.load(None,'EURJPY',lo,source,source,refresh=True)['rows'])==10
+    assert len(calls)==2

@@ -420,6 +420,22 @@ def replay_view(db,uid,src,cursor=None,count=0,timeframe=None):
             'message':'Replay uses only H1 prices known at the replay clock. A forming higher-timeframe candle is shown separately through its as-of time; later prices remain hidden. Gapped candles are omitted. Legacy lifecycle records are not immutable decision snapshots.'}
 
 
+def _minute_next_known_hour(db,pair,clock,now):
+    # Use actual broker hourly timestamps to locate the next session across a
+    # holiday. These prices never enter the minute chart.
+    lo=(clock+3599)//3600*3600;hi=min(lo+9*86400,now//3600*3600)
+    if hi<=lo:return None
+    try:
+        cached=replay_cache.available(db,pair,lo,hi,now,metadata=True)
+        if cached is None:
+            from webapp.replay_loader import fill
+            fill(db,pair,lo,hi,now)
+            cached=replay_cache.available(db,pair,lo,hi,now,metadata=True)
+        stamps=[int(r[0]) for r in (cached or {}).get('rows',[]) if lo<=int(r[0]) and int(r[0])+3600<=hi]
+        return min(stamps) if stamps else None
+    except Exception:return None
+
+
 def replay_minute_view(db,uid,src,cursor,count,tf):
     from webapp import replay_minutes
     now=int(time.time());clock=src['anchor'] if cursor is None else int(cursor['revealed'])
@@ -430,6 +446,31 @@ def replay_minute_view(db,uid,src,cursor,count,tf):
     if not cached:return {**base,'available':False,'message':'Minute history is unavailable or the broker is busy. Retry or choose another date.'}
     rows=[r for r in cached['rows'] if lo<=int(r[0]) and int(r[0])+60<=min(hi,now)]
     future=[end for _,end in completed_closes(rows,tf,src['pair'],min(hi,now)) if end>clock]
+    if count and not future and clock<_latest_possible_close(tf,src['pair'],now):
+        # Search the next trading session without changing the signed clock.
+        # A Friday page cannot contain Monday candles, however often it is retried.
+        next_open=clock//60*60
+        for _ in range(24*9):
+            if _expected_hour(next_open,src['pair']):break
+            next_open=next_open//3600*3600+3600
+        next_center=next_open//21600*21600
+        next_lo=max(REPLAY_MIN_START,next_center-21600);next_hi=next_center+21600
+        newer=replay_minutes.load(db,src['pair'],next_lo,next_hi,now,refresh=next_lo==lo and next_hi==hi)
+        if newer and newer['provider']==cached['provider']:
+            rows=sorted({int(r[0]):r for r in rows+newer['rows'] if int(r[0])+60<=min(next_hi,now)}.values(),key=lambda r:r[0])
+            hi=next_hi
+            future=[end for _,end in completed_closes(rows,tf,src['pair'],min(hi,now)) if end>clock]
+        if not future:
+            known=_minute_next_known_hour(db,src['pair'],clock,now)
+            if known is not None:
+                center=known//21600*21600
+                page=replay_minutes.load(db,src['pair'],max(REPLAY_MIN_START,center-21600),center+21600,now,refresh=True)
+                if page and page['provider']==cached['provider']:
+                    hi=center+21600
+                    rows=sorted({int(r[0]):r for r in rows+page['rows'] if int(r[0])+60<=min(hi,now)}.values(),key=lambda r:r[0])
+                    future=[end for _,end in completed_closes(rows,tf,src['pair'],min(hi,now)) if end>clock]
+        if not future:
+            return {**base,'available':False,'message':'The next minute-candle batch is missing or the broker is busy. Your replay position is kept; retry to reload it.'}
     if count and future:clock=future[min(count,len(future))-1]
     payload=dict(version=2,user=uid,mode=base['mode'],pair=src['pair'],anchor=src['anchor'],revealed=clock,timeframe=tf,expires=now+3600)
     if base['mode']=='alert':payload.update(kind=src['kind'],id=src['id'])
