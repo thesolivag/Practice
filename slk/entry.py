@@ -358,18 +358,73 @@ def _candidates(px, tf, story, sell, t_bo, t_conf, t_end):
     return out, why
 
 
+def _qmr_shoulder_candidates(px, story, sell, t_conf, t_end):
+    """Carry a qualifying H4 rejection forward to its own QM neckline break."""
+    B, cfg, pip_size = px.bars("H4"), px.cfg, px.P
+    rejection_starts = set(_third_candle_rejections(B, sell, cfg["tap_tol_pips"] * pip_size))
+    t_tap = _t(story["tap_time"])
+    at = cfg.get("candidate_active_at")
+    out, why, preferred = [], {"wide_stop": 0, "no_room": 0}, set()
+    for qm in px.qms("H4", sell):
+        shoulder = qm["shoulder_i"]
+        if shoulder not in rejection_starts or shoulder + 2 >= qm["brk"]:
+            continue
+        known = qm_known(qm, cfg["pivot"])
+        if known >= len(B["end"]):
+            continue
+        t_break = B["end"][known]
+        active = max(t_break, t_conf)
+        if t_break <= t_tap or active >= t_end:
+            continue
+
+        # Preserve H4 priority even when its order fails the risk or target checks.
+        key = (qm["shoulder_i"], qm["brk"])
+        preferred.add(key)
+        if at is not None and active != at:
+            continue
+        closes = B["close"][known + 1:np.searchsorted(B["end"], active, "right")]
+        if np.any(closes > qm["head"] if sell else closes < qm["head"]):
+            continue
+        edge = B["high" if sell else "low"][qm["brk"]]
+        buffer = cfg["stop_buffer_pips"] * pip_size
+        stop = edge + buffer if sell else edge - buffer
+        candidate = _setup(
+            px, "H4", story, sell, qm["shoulder"], stop, known, t_conf, why,
+            {"model": "qmr", "c1_time": _s(B["start"][shoulder]),
+             "bo_candle": qm["brk"] - shoulder + 1, "qm_tf": "H4",
+             "qm_shoulder": qm["shoulder"], "qm_neck": qm["neck"], "qm_head": qm["head"],
+             "rejection_closed_at": _s(B["end"][shoulder + 2]),
+             "neckline_known_at": _s(t_break), "stop_at": "qmr_breakout_wick"},
+        )
+        if candidate and candidate["active"] < candidate["expires"]:
+            out.append(candidate)
+    return out, why, preferred
+
+
 def _qmr_candidates(px, tf, story, sell, t_conf, t_end):
     ladder = px.cfg.get("qmr_rejection_ladder", False) and story["story"] == "D"
     if not ladder or px.cfg.get("qmr_entry", "trigger") != "trigger":
         return _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end)
     if tf != "H4":
         return [], {"wide_stop": 0, "no_room": 0}
-    preferred, why = _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf="H4")
-    fallback, fallback_why = _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf="H2")
+    excluded_qms = ()
+    if px.cfg.get("qmr_shoulder_entry", False):
+        preferred, why, excluded_qms = _qmr_shoulder_candidates(px, story, sell, t_conf, t_end)
+        # Other QMs still use the existing H4 then H2 rejection search.
+        h4, h4_why = _qmr_on_trigger_tf(
+            px, tf, story, sell, t_conf, t_end, trigger_tf="H4", excluded_qms=excluded_qms,
+        )
+        preferred.extend(h4)
+        why = {key: value + h4_why[key] for key, value in why.items()}
+    else:
+        preferred, why = _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf="H4")
+    fallback, fallback_why = _qmr_on_trigger_tf(
+        px, tf, story, sell, t_conf, t_end, trigger_tf="H2", excluded_qms=excluded_qms,
+    )
     return preferred + fallback, {key: value + fallback_why[key] for key, value in why.items()}
 
 
-def _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf=None):
+def _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf=None, excluded_qms=()):
     """QMR setups: QM on tf (neck broken after the tap), price back in the shoulder/neck zone with a
     trigger-TF continuation pattern whose rejection reached the zone; the first one per QM. The trigger TF
     is never below the story's lowest entry TF (W story: QM on H4 triggers on H4)."""
@@ -391,6 +446,8 @@ def _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf=None):
             return [], why
     h4_rejections = _third_candle_rejections(B, sell, tol) if trigger_tf == "H2" else ()
     for q in px.qms(tf, sell):
+        if (q["shoulder_i"], q["brk"]) in excluded_qms:
+            continue
         t_brk = B["end"][min(qm_known(q, cfg["pivot"]), len(B["end"]) - 1)]
         if t_brk <= t_tap or t_brk >= t_end:
             continue
@@ -633,5 +690,6 @@ def find_entries(pair, h1, stories, cfg=None, story_cfg=None, sim=True):
         r.pop("_fill", None)
         out.append(r)
     return out
+
 
 

@@ -13,6 +13,8 @@ PAIR = "CHFJPY"
 START = pd.Timestamp("2026-11-24", tz="UTC")
 END = pd.Timestamp("2026-12-02 09:00", tz="UTC")
 FILL = pd.Timestamp("2026-12-02 05:00", tz="UTC")
+CHART_ENTRY = 190.586
+CHART_STOP = 190.818
 
 
 def inspect_h4(px, start, now):
@@ -40,6 +42,36 @@ def inspect_h4(px, start, now):
     return {"as_of": now, "tolerance": tolerance,
             "candles": [candle(i) for i in np.flatnonzero(bars["end"] >= floor)],
             "rejections": rejections, "continuation_breaks": patterns, "confirmed_qms": qms}
+
+
+def chart_entry_audit(history, evidence):
+    """Show when the chart entry was first eligible and what the following H1 bars prove."""
+    plans = {}
+    variants = {"carry_h4_shoulder", "carry_h4_shoulder_h1_enabled"}
+    for clock in evidence:
+        for name, scan in clock["comparison"].items():
+            if name not in variants:
+                continue
+            for plan in scan["approved_scanner_rows"]:
+                if abs(plan.get("entry", 0) - CHART_ENTRY) > 1e-6:
+                    continue
+                key = (name, plan["story"], plan["tap_time"], plan["created_time"])
+                state = plans.setdefault(key, {"first_observed_utc": clock["at"], "plan": plan,
+                                              "last_scanner_status": plan["status"]})
+                state["last_scanner_status"] = plan["status"]
+                if plan["status"] == "TRIGGERED":
+                    state["scanner_fill_candle_utc"] = plan["fill_time"]
+    for state in plans.values():
+        decision = pd.Timestamp(state["plan"]["created_time"], tz="UTC")
+        enrolled = max(decision, state["first_observed_utc"])
+        retest = history[history.index >= enrolled]
+        reached = retest[retest.high >= CHART_ENTRY]
+        state["first_subsequent_h1_touch"] = ({"open_utc": reached.index[0], **reached.iloc[0].to_dict()}
+                                              if not reached.empty else None)
+        state["touched_within_two_hour_expiry"] = bool(
+            not reached.empty and reached.index[0] < enrolled + pd.Timedelta(hours=2))
+        state["chart_stop_difference_pips"] = round((state["plan"]["stop"] - CHART_STOP) / .01, 2)
+    return [{"variant": key[0], **state} for key, state in plans.items()]
 
 
 def main():
@@ -72,6 +104,10 @@ def main():
                     ("baseline_h1_enabled", {"entry_tfs": {**ecfg["entry_tfs"], "D": ("H4", "H2", "H1")}}),
                     ("h4_then_h2", {"entry_tfs": {**ecfg["entry_tfs"], "D": ("H4", "H2")},
                                      "qmr_rejection_ladder": True}),
+                    ("carry_h4_shoulder", {"entry_tfs": {**ecfg["entry_tfs"], "D": ("H4", "H2")},
+                                           "qmr_rejection_ladder": True, "qmr_shoulder_entry": True}),
+                    ("carry_h4_shoulder_h1_enabled", {"entry_tfs": {**ecfg["entry_tfs"], "D": ("H4", "H2", "H1")},
+                                                      "qmr_rejection_ladder": True, "qmr_shoulder_entry": True}),
                 ):
                     params = {**ecfg, **options, "entry_models": ("qmr",)}
                     plans = entry.find_entries(PAIR, prefix, eligible, params, cfg, sim=False)
@@ -101,7 +137,8 @@ def main():
                              "confirmed_sell_bias": [b for b in bias_evidence
                                                      if b["side"] == "SELL" and b["status"] == "CONFIRMED"],
                              "comparison": traces})
-    dump(Path("qmr-replay/CHFJPY.json"), {"data_source": "cTrader demo H1 bid", "settings": "code defaults with demo structural stop; H1-enabled diagnostic is hypothetical", "chart_entry": 190.586,
+    dump(Path("qmr-replay/CHFJPY.json"), {"data_source": "cTrader demo H1 bid", "settings": "code defaults with demo structural stop; H1-enabled diagnostic is hypothetical", "chart_entry": CHART_ENTRY, "chart_stop": CHART_STOP,
+                                         "chart_entry_audit": chart_entry_audit(history, evidence),
                                          "alert_entry": 189.785, "alert_fill_candle_utc": FILL,
                                          "evidence": evidence})
 
