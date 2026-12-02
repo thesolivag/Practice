@@ -15,6 +15,33 @@ END = pd.Timestamp("2026-12-02 09:00", tz="UTC")
 FILL = pd.Timestamp("2026-12-02 05:00", tz="UTC")
 
 
+def inspect_h4(px, start, now):
+    bars = px.bars("H4")
+    floor = start.tz_convert(None).to_datetime64()
+
+    def stamp(value):
+        return str(pd.Timestamp(value))
+
+    def candle(index):
+        return {"start": stamp(bars["start"][index]), "end": stamp(bars["end"][index]),
+                **{key: float(bars[key][index]) for key in ("open", "high", "low", "close")}}
+
+    tolerance = px.cfg["tap_tol_pips"] * px.P
+    rejections = [{"first": candle(i), "second": candle(i + 1), "third": candle(i + 2)}
+                  for i in entry._third_candle_rejections(bars, True, tolerance)
+                  if bars["end"][i + 2] >= floor]
+    patterns = [{"first": candle(p["c1"]), "break": candle(p["bo"]), "entry": p["line"]}
+                for p in px.pats("H4", True) if bars["end"][p["bo"]] >= floor]
+    qms = [{"shoulder": candle(q["shoulder_i"]), "neck": candle(q["neck_i"]),
+            "head": candle(q["head_i"]), "break": candle(q["brk"]),
+            "known": stamp(bars["end"][known])}
+           for q in px.qms("H4", True)
+           if (known := entry.qm_known(q, px.cfg["pivot"])) < len(bars["end"]) and bars["end"][known] >= floor]
+    return {"as_of": now, "tolerance": tolerance,
+            "candles": [candle(i) for i in np.flatnonzero(bars["end"] >= floor)],
+            "rejections": rejections, "continuation_breaks": patterns, "confirmed_qms": qms}
+
+
 def main():
     warmup = START - pd.Timedelta(days=live.HISTORY_DAYS + 4)
     with CTraderClient(env="demo") as client:
@@ -63,6 +90,9 @@ def main():
                     traces[label] = {"fresh_patterns": detections, "approved_scanner_rows": plans}
             finally:
                 entry.resample = resample
+            if now.hour in (2, 6, 10, 14, 18, 22):
+                h4_trace = inspect_h4(px, START, now)
+                traces["H4_diagnostic"] = h4_trace
             bias_evidence = [{k: b.get(k) for k in ("story", "status", "side", "tap_time", "confirm_time",
                                                    "no_trade", "no_trade_reason", "target")}
                              for b in biases if b["story"] in ("D", "W")]
