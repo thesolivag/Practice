@@ -62,7 +62,39 @@
  }
  $('workspace-tools-close').onclick=()=>{details.open=false;summary.focus();};$('workspace-tool-search').oninput=render;
  details.addEventListener('toggle',()=>{panel.classList.toggle('workspace-sheet-open',details.open);if(details.open){render();$('workspace-tools-close').focus({preventScroll:true});}});
- const times=$('workspace-timeframes');times.replaceChildren();for(const opt of $('chart-timeframe').options){const name={H1:'1h',H2:'2h',H3:'3h',H4:'4h',D:'1D',W:'1W'}[opt.value]||opt.text;opt.value=opt.value;opt.text=name;const b=button(name,()=>{$('chart-timeframe').value=opt.value;$('chart-timeframe').dispatchEvent(new Event('change',{bubbles:true}));sync();});b.dataset.tf=opt.value;times.append(b);}
+ const times=$('workspace-timeframes'),tfOptions=[...$('chart-timeframe').options].map(opt=>{const label={H1:'1h',H2:'2h',H3:'3h',H4:'4h',D:'1D',W:'1W'}[opt.value]||opt.text;const value=opt.value;opt.value=value;opt.text=label;return {value,label};});
+ let tfUser=null,tfFavourites=tfOptions.map(o=>o.value);
+ const tfKey=()=>tfUser===null?null:'slk.replay.timeframes.v1.'+tfUser;
+ const tfSheet=document.createElement('dialog');tfSheet.id='workspace-tf-sheet';tfSheet.setAttribute('aria-label','Timeframes');
+ const tfHeading=document.createElement('h3');tfHeading.textContent='Timeframes';
+ const tfHelp=document.createElement('p');tfHelp.textContent='Star your favourites to show them in the top row.';
+ const tfList=document.createElement('div');tfList.className='workspace-tf-list';
+ tfSheet.append(tfHeading,button('Close timeframes',()=>tfSheet.close(),'close'),tfHelp,tfList);panel.append(tfSheet);
+ tfSheet.addEventListener('click',e=>{if(e.target===tfSheet){const r=tfSheet.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)tfSheet.close();}});
+ const chooseTf=value=>{$('chart-timeframe').value=value;$('chart-timeframe').dispatchEvent(new Event('change',{bubbles:true}));tfSheet.close();sync();};
+ function renderTfList(){
+   tfList.replaceChildren();
+   for(const opt of tfOptions){
+     const row=document.createElement('div');row.className='workspace-tf-row';
+     const choose=button(opt.label,()=>chooseTf(opt.value));choose.setAttribute('aria-pressed',String($('chart-timeframe').value===opt.value));
+     const star=button('Favourite '+opt.label,()=>{tfFavourites=tfFavourites.includes(opt.value)?tfFavourites.filter(v=>v!==opt.value):[...tfFavourites,opt.value];try{if(tfKey())localStorage.setItem(tfKey(),JSON.stringify(tfFavourites));}catch{}renderTimeframes();renderTfList();});
+     star.textContent=tfFavourites.includes(opt.value)?'★':'☆';star.setAttribute('aria-pressed',String(tfFavourites.includes(opt.value)));star.disabled=tfUser===null;
+     row.append(choose,star);tfList.append(row);
+   }
+ }
+ const openTf=()=>{renderTfList();tfSheet.showModal();};
+ const tfBottom=button('Timeframes',openTf);tfBottom.id='workspace-tf-open';$('chart-timeframe').hidden=true;$('chart-timeframe').after(tfBottom);
+ function renderTimeframes(){
+   times.querySelectorAll('[data-tf],.workspace-all-tf').forEach(el=>el.remove());
+   const fragment=document.createDocumentFragment();
+   for(const opt of tfOptions.filter(o=>tfFavourites.includes(o.value))){const b=button(opt.label,()=>chooseTf(opt.value));b.dataset.tf=opt.value;fragment.append(b);}
+   const more=button('All timeframes',openTf);more.textContent='＋';more.className='workspace-all-tf';fragment.append(more);
+   times.prepend(fragment);sync();
+ }
+ document.addEventListener('replay-user',e=>{tfUser=e.detail??null;tfFavourites=tfOptions.map(o=>o.value);try{const saved=JSON.parse(localStorage.getItem(tfKey()));if(Array.isArray(saved))tfFavourites=[...new Set(saved.filter(v=>tfOptions.some(o=>o.value===v)))];}catch{}renderTimeframes();});
+ const syncTfLabel=()=>{tfBottom.textContent=(tfOptions.find(o=>o.value===$('chart-timeframe').value)?.label||'TF')+' ▾';};
+ $('chart-timeframe').addEventListener('change',syncTfLabel);new MutationObserver(syncTfLabel).observe($('replay-caption'),{childList:true,subtree:true});document.addEventListener('replay-timeframe-restored',syncTfLabel);
+ renderTimeframes();syncTfLabel();
  const chartStyle=document.createElement('select');chartStyle.id='workspace-chart-style';chartStyle.setAttribute('aria-label','Chart type');chartStyle.title='Chart type';
  chartStyle.add(new Option('Candles','candles'));chartStyle.add(new Option('Line','line'));
  try{chartStyle.value=localStorage.getItem('slk.replay.chartStyle')==='line'?'line':'candles';}catch{}

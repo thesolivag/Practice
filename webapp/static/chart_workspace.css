@@ -100,3 +100,18 @@
 
 #replay-panel #workspace-chart-style { margin-left:auto;width:80px;min-width:70px;flex-shrink:0;min-height:32px;padding:3px;background:#1c253b;color:#c5c9d3;border:0;border-radius:8px;font-size:12px; }
 @media(max-width:440px) { #replay-panel #workspace-timeframes { gap:1px;padding:3px 4px; } #replay-panel #workspace-timeframes button { min-width:0;flex:1;padding:4px 5px; } }
+
+#workspace-tf-sheet { position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,560px);max-height:70dvh;box-sizing:border-box;overflow-y:auto;background:#10182a;color:#e0e5ed;border:1px solid #303a50;border-radius:18px 18px 0 0;padding:18px; }
+#workspace-tf-sheet::backdrop { background:#0008; }
+#workspace-tf-sheet h3 { margin:0 0 10px; }
+#workspace-tf-sheet > button { position:absolute;right:14px;top:10px; }
+#workspace-tf-sheet p { font-size:13px;color:#9ca8bc; }
+.workspace-tf-row { display:flex;border-bottom:1px solid #242e40;gap:12px; }
+.workspace-tf-row button { min-height:46px;border:0;background:transparent;color:#cbd3df; }
+.workspace-tf-row button:first-child { flex:1;text-align:left; }
+.workspace-tf-row button[aria-pressed=true] { color:#16ba94; }
+.workspace-tf-row button:last-child { width:48px;font-size:24px; }
+#replay-panel #chart-timeframe[hidden] { display:none; }
+#replay-panel #workspace-tf-open { background:transparent;border:0;color:#c5c9d3;min-height:36px;padding:4px; }
+#replay-panel #workspace-timeframes { overflow-x:auto; }
+#replay-panel #workspace-timeframes .workspace-all-tf { flex:0 0 28px;min-width:28px;padding:3px; }

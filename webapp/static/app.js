@@ -754,6 +754,7 @@
   async function bootstrap() {
     try {
       const session = await api("/api/auth/session");
+      document.dispatchEvent(new CustomEvent('replay-user',{detail:session.user?.id}));
       csrfToken = session.csrf || ""; authMethod = initData ? "telegram" : session.auth_method;
       $("#login-panel").hidden = true;
       await loadSettings();
