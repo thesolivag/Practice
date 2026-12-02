@@ -92,7 +92,7 @@ def test_signed_cursors_are_user_mode_pair_timeframe_and_clock_bound(replay):
     {'mode':'price','pair':'DVR25','start':'2026-10-20T10:00:00'},
     {'mode':'price','pair':'DVR25','start':True},
     {'mode':'price','pair':'DVR25','start':float('inf')},
-    {'mode':'price','pair':'DVR25','start':'2026-10-20T10:00:00Z','timeframe':'M5'},
+    {'mode':'price','pair':'DVR25','start':'2026-10-20T10:00:00Z','timeframe':'S7'},
     {'mode':'price','pair':'DVR25','start':'2026-10-20T10:00:00Z','kind':'bias','id':1},
     {'kind':'bias','id':1,'start':'2026-10-20T10:00:00Z'},
 ])

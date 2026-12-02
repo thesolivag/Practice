@@ -19,7 +19,7 @@ MAX_JOURNAL=200
 MAX_JOURNAL_BYTES=8*1024*1024
 MAX_NOTES=2000
 KINDS={'bias','entry','watch','watch_event','event','manual'}
-REPLAY_TIMEFRAMES=('H1','H2','H3','H4','D','W')
+REPLAY_TIMEFRAMES=('M1','M2','M3','M5','M10','M15','M30','M45','H1','H2','H3','H4','H6','H8','H12','D','W','MN')
 REPLAY_MIN_START=1515974400  # 2018-01-15 UTC; leaves fourteen days of context
 CONTEXT_DAYS=14
 FORWARD_DAYS=7
@@ -95,7 +95,7 @@ def known_pairs():
 
 def replay_timeframe(value):
     if not isinstance(value,str) or value not in REPLAY_TIMEFRAMES:
-        raise HTTPException(422,'Replay timeframes are H1, H2, H3, H4, D and W. Minute bars cannot be reconstructed from H1 history.')
+        raise HTTPException(422,'Choose a supported replay timeframe from the interval picker.')
     return value
 
 
@@ -234,7 +234,9 @@ def _bucket(t,tf,pair):
     continuous_crypto=not utc_market and instruments.market_category(pair)=='Cryptocurrencies'
     wall=datetime.fromtimestamp(t,timezone.utc)
     wall=wall.replace(tzinfo=None) if utc_market else wall.astimezone(NY).replace(tzinfo=None)+timedelta(hours=7)
-    if tf.startswith('H'):
+    if tf.startswith('M') and tf!='MN':
+        minutes=int(tf[1:]);start=wall.replace(hour=0,minute=0,second=0,microsecond=0)+timedelta(minutes=((wall.hour*60+wall.minute)//minutes)*minutes);end=start+timedelta(minutes=minutes)
+    elif tf.startswith('H'):
         hours=int(tf[1:]);start=wall.replace(hour=wall.hour//hours*hours,minute=0,second=0,microsecond=0);end=start+timedelta(hours=hours)
     else:
         start=wall.replace(hour=0,minute=0,second=0,microsecond=0)
@@ -261,17 +263,18 @@ def _expected_hour(t,pair,continuous=None):
 def completed_closes(rows,tf,pair,limit):
     """Determine calendar completion times from timestamps, never future OHLC."""
     groups={}
+    step=60 if tf.startswith('M') and tf!='MN' else 3600
     continuous=instruments.deriv_continuous(pair) if instruments.is_deriv(pair) else instruments.market_category(pair)=='Cryptocurrencies'
     for row in rows:
         t=int(row[0])
-        if t+3600>limit:continue
+        if t+step>limit:continue
         try:a,b=_bucket(t,tf,pair)
         except ValueError:continue
         if a<=t<b and b<=limit:groups.setdefault((a,b),set()).add(t)
     out=[]
     for (a,b),have in sorted(groups.items()):
-        if tf!='H1':
-            expected={t for t in range(a,b,3600) if _expected_hour(t,pair,continuous)}
+        if tf not in ('H1','M1'):
+            expected={t for t in range(a,b,step) if _expected_hour(t,pair,continuous)}
             if not expected or expected!=have:continue
         out.append((a,b))
     return out
@@ -280,7 +283,8 @@ def completed_closes(rows,tf,pair,limit):
 def aggregate_replay(rows,tf,pair,clock):
     """Filter at the replay clock before aggregation; omit partial/gapped bins."""
     tf=replay_timeframe(tf)
-    visible=[r for r in rows if int(r[0])+3600<=clock]
+    step=60 if tf.startswith('M') and tf!='MN' else 3600
+    visible=[r for r in rows if int(r[0])+step<=clock]
     complete=set(completed_closes(visible,tf,pair,clock));groups={}
     for row in visible:
         try:key=_bucket(int(row[0]),tf,pair)
@@ -301,16 +305,17 @@ def forming_replay_bar(rows,tf,pair,clock):
     clocks expose only the last completed source hour, identified by as_of.
     """
     tf=replay_timeframe(tf)
-    if tf=='H1':return None  # no sub-hour source to reconstruct a forming H1
+    step=60 if tf.startswith('M') and tf!='MN' else 3600
+    if tf in ('H1','M1'):return None  # no sub-hour source to reconstruct a forming H1
     try:a,b=_bucket(int(clock),tf,pair)
     except ValueError:return None
     if not a<clock<b:return None
     continuous=instruments.deriv_continuous(pair) if instruments.is_deriv(pair) else instruments.market_category(pair)=='Cryptocurrencies'
-    expected={t for t in range(a,int(clock)//3600*3600,3600) if _expected_hour(t,pair,continuous)}
-    visible={int(r[0]):r for r in rows if a<=int(r[0]) and int(r[0])+3600<=clock and int(r[0])<b}
+    expected={t for t in range(a,int(clock)//step*step,step) if _expected_hour(t,pair,continuous)}
+    visible={int(r[0]):r for r in rows if a<=int(r[0]) and int(r[0])+step<=clock and int(r[0])<b}
     if not expected or set(visible)!=expected:return None
     group=[visible[t] for t in sorted(expected)]
-    return {'time':a,'end':b,'as_of':int(group[-1][0])+3600,'forming':True,
+    return {'time':a,'end':b,'as_of':int(group[-1][0])+step,'forming':True,
             'open':group[0][1],'high':max(r[2] for r in group),
             'low':min(r[3] for r in group),'close':group[-1][4]}
 
@@ -342,21 +347,28 @@ def queue_replay(db,uid,pair,lo,hi,now):
 
 def _latest_possible_close(tf,pair,now):
     """Latest scheduled completed bucket (missing history is retryable, not EOF)."""
-    t=now//3600*3600-3600
-    for _ in range(24*9):
+    step=60 if tf.startswith('M') and tf!='MN' else 3600
+    t=now//step*step-step
+    for _ in range(24*9*(60 if step==60 else 1)):
         if _expected_hour(t,pair):
             try:
                 _,end=_bucket(t,tf,pair)
                 if end<=now:return end
             except ValueError:pass
-        t-=3600
-    return now//3600*3600
+        t-=step
+    return now//step*step
 
 
 def replay_view(db,uid,src,cursor=None,count=0,timeframe=None):
     now=int(time.time());anchor=src['anchor']
     mode=src.get('mode','alert');tf=replay_timeframe(timeframe or (cursor['timeframe'] if cursor else 'H1'))
     clock=anchor if cursor is None else int(cursor['revealed'])
+    if tf=='MN':
+        from webapp import replay_monthly
+        return replay_monthly.view(db,uid,src,cursor,count)
+    if tf.startswith('M'):
+        return replay_minute_view(db,uid,src,cursor,count,tf)
+
     context_days=21 if tf in ('D','W') and not count else CONTEXT_DAYS
     lo=max(0,(clock//3600-context_days*24)*3600)
     # Initial D/W requests spend the bounded budget on visible context. Steps
@@ -408,6 +420,26 @@ def replay_view(db,uid,src,cursor=None,count=0,timeframe=None):
             'message':'Replay uses only H1 prices known at the replay clock. A forming higher-timeframe candle is shown separately through its as-of time; later prices remain hidden. Gapped candles are omitted. Legacy lifecycle records are not immutable decision snapshots.'}
 
 
+def replay_minute_view(db,uid,src,cursor,count,tf):
+    from webapp import replay_minutes
+    now=int(time.time());clock=src['anchor'] if cursor is None else int(cursor['revealed'])
+    # Align cache windows to six-hour boundaries so local steps reuse a page.
+    center=clock//21600*21600;lo=max(REPLAY_MIN_START,center-21600);hi=center+21600
+    cached=replay_minutes.load(db,src['pair'],lo,hi,now)
+    base=dict(mode=src.get('mode','alert'),pair=src['pair'],anchor=src['anchor'],clock=clock,timeframe=tf,timeframes=list(REPLAY_TIMEFRAMES),event=src.get('event'),markers=src.get('markers',[]))
+    if not cached:return {**base,'available':False,'message':'Minute history is unavailable or the broker is busy. Retry or choose another date.'}
+    rows=[r for r in cached['rows'] if lo<=int(r[0]) and int(r[0])+60<=min(hi,now)]
+    future=[end for _,end in completed_closes(rows,tf,src['pair'],min(hi,now)) if end>clock]
+    if count and future:clock=future[min(count,len(future))-1]
+    payload=dict(version=2,user=uid,mode=base['mode'],pair=src['pair'],anchor=src['anchor'],revealed=clock,timeframe=tf,expires=now+3600)
+    if base['mode']=='alert':payload.update(kind=src['kind'],id=src['id'])
+    return {**base,'available':True,'clock':clock,'cursor':_token(payload),'bars':aggregate_replay(rows,tf,src['pair'],clock),'forming_bar':forming_replay_bar(rows,tf,src['pair'],clock),
+            'finished':clock>=_latest_possible_close(tf,src['pair'],now),'provider':cached['provider'],'available_until':rows[-1][0]+60 if rows else None,
+            'feed':('Deriv' if cached['provider']=='deriv' else 'IC Markets cTrader')+' · true M1 source',
+            'message':'Minute replay uses genuine broker M1 candles. Only prices available at the replay clock are shown.',
+            'gaps':[[a[0]+60,b[0]] for a,b in zip(rows,rows[1:]) if b[0]-a[0]>60 and b[0]+60<=clock]}
+
+
 def replay_buffer(db, uid, src, cursor, count=24):
     """One bounded cache/load/aggregation pass for several local playback steps.
 
@@ -437,6 +469,17 @@ def replay_history(db,uid,src,cursor,before=None):
     if before is None:before=clock
     if not isinstance(before,int) or isinstance(before,bool) or not REPLAY_MIN_START<=before<=clock:
         raise HTTPException(422,'History boundary must be an epoch timestamp no later than the replay clock.')
+    if tf=='MN':
+        from webapp import replay_monthly
+        return {'clock':clock,'timeframe':tf,'pair':pair,**replay_monthly.history(db,pair,before,clock,now)}
+    if tf.startswith('M'):
+        from webapp import replay_minutes
+        hi=before//60*60;lo=max(REPLAY_MIN_START,hi-12*3600)
+        cached=replay_minutes.load(db,pair,lo,hi,now)
+        if not cached:return {'clock':clock,'timeframe':tf,'pair':pair,'available':False,'before':before,'bars':[],'message':'Earlier minute history is unavailable or busy. Retry shortly.'}
+        bars=aggregate_replay([r for r in cached['rows'] if lo<=r[0] and r[0]+60<=hi],tf,pair,hi)
+        boundary=bars[0]['time'] if bars else lo
+        return {'clock':clock,'timeframe':tf,'pair':pair,'available':True,'before':boundary,'bars':bars,'provider':cached['provider'],'has_more':boundary>REPLAY_MIN_START}
     if tf in ('D','W'):
         from webapp import replay_native
         return {'clock':clock,'timeframe':tf,'pair':pair,**replay_native.history(db,pair,tf,before,clock,now)}

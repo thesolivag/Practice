@@ -541,7 +541,7 @@
   function chartFull(on) { $('#replay-panel').classList.toggle('chart-full',on); document.body.classList.toggle('chart-open',on); if(on) requestAnimationFrame(redrawChart); }
   const redrawChart = () => { if(replayState) paintReplayDrawings(); };
   document.addEventListener('replay-chart-style',event=>{replayViewport?.setStyle(event.detail);});
-  const replaySeconds = {H1:3600,H2:7200,H3:10800,H4:14400,D:86400,W:604800};
+  const replaySeconds = {M1:60,M2:120,M3:180,M5:300,M10:600,M15:900,M30:1800,M45:2700,H1:3600,H2:7200,H3:10800,H4:14400,H6:21600,H8:28800,H12:43200,D:86400,W:604800,MN:2678400};
   const replayDate = (value) => dt(typeof value === "number" ? new Date(value * 1000).toISOString() : value);
   function replayMode() {
     const price = $("#replay-mode").value === "price";
@@ -638,7 +638,7 @@
   function warmOlderReplay(){
     const generation=replayGeneration;
     // Higher-timeframe browsing needs the large native history page first.
-    if(['D','W'].includes(replayState?.timeframe)){
+    if(['D','W','MN'].includes(replayState?.timeframe)){
       const request=prefetchOlderReplay();
       Promise.resolve(request?.promise).then(()=>{if(generation===replayGeneration)prefetchReplay();});
     }else Promise.resolve(prefetchReplay()).then(()=>{if(generation===replayGeneration)prefetchOlderReplay();});
@@ -663,8 +663,8 @@
     if(!selectReplayStart||!replayState)return;
     const bar=replayViewport.bars.find(b=>b.time===time);if(!bar)return;
     selectReplayStart=false;const pair=replayState.pair,timeframe=replayState.timeframe;
-    $('#replay-mode').value='price';$('#replay-pair').value=pair;$('#replay-start').value=localReplayInput(new Date((bar.end||time+(replaySeconds[timeframe]||3600))*1000));replayMode();
-    openReplay({mode:'price',pair,timeframe,start:new Date((bar.end||time+(replaySeconds[timeframe]||3600))*1000).toISOString()});
+    $('#replay-mode').value='price';$('#replay-pair').value=pair;$('#replay-start').value=localReplayInput(new Date((bar.as_of||bar.end||time+(replaySeconds[timeframe]||3600))*1000));replayMode();
+    openReplay({mode:'price',pair,timeframe,start:new Date((bar.as_of||bar.end||time+(replaySeconds[timeframe]||3600))*1000).toISOString()});
   }
   function paintReplayDrawings(){
     if(!replayViewport||!replayState)return;
@@ -735,7 +735,7 @@
       if(buffered){
         data={...buffered.data,...buffered.frame,forming_bar:buffered.frame.forming_bar||null};delete data.frames;
         data.bars=data.bars.filter(b=>b.end<=data.clock);
-        data.gaps=(data.gaps||[]).filter(g=>g[1]+3600<=data.clock);
+        data.gaps=(data.gaps||[]).filter(g=>g[1]+(data.timeframe?.startsWith('M')&&data.timeframe!=='MN'?60:3600)<=data.clock);
         replayBufferState.expected=data.cursor;
       }else{
         chartStatus('Loading next completed candle…');

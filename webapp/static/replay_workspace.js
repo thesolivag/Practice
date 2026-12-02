@@ -63,7 +63,8 @@
  $('workspace-tools-close').onclick=()=>{details.open=false;summary.focus();};$('workspace-tool-search').oninput=render;
  details.addEventListener('toggle',()=>{panel.classList.toggle('workspace-sheet-open',details.open);if(details.open){render();$('workspace-tools-close').focus({preventScroll:true});}});
  const times=$('workspace-timeframes'),tfOptions=[...$('chart-timeframe').options].map(opt=>{const label={H1:'1h',H2:'2h',H3:'3h',H4:'4h',D:'1D',W:'1W'}[opt.value]||opt.text;const value=opt.value;opt.value=value;opt.text=label;return {value,label};});
- let tfUser=null,tfFavourites=tfOptions.map(o=>o.value);
+ const defaultTfs=['H1','H2','H3','H4','D','W'];
+ let tfUser=null,tfFavourites=[...defaultTfs];
  const tfKey=()=>tfUser===null?null:'slk.replay.timeframes.v1.'+tfUser;
  const tfSheet=document.createElement('dialog');tfSheet.id='workspace-tf-sheet';tfSheet.setAttribute('aria-label','Timeframes');
  const tfHeading=document.createElement('h3');tfHeading.textContent='Timeframes';
@@ -74,7 +75,10 @@
  const chooseTf=value=>{$('chart-timeframe').value=value;$('chart-timeframe').dispatchEvent(new Event('change',{bubbles:true}));tfSheet.close();sync();};
  function renderTfList(){
    tfList.replaceChildren();
+   let previousGroup='';
    for(const opt of tfOptions){
+     const group=opt.value==='MN'?'Months':opt.value.startsWith('M')?'Minutes':opt.value.startsWith('H')?'Hours':opt.value==='D'?'Days':'Weeks';
+     if(group!==previousGroup){const heading=document.createElement('h4');heading.textContent=group;tfList.append(heading);previousGroup=group;}
      const row=document.createElement('div');row.className='workspace-tf-row';
      const choose=button(opt.label,()=>chooseTf(opt.value));choose.setAttribute('aria-pressed',String($('chart-timeframe').value===opt.value));
      const star=button('Favourite '+opt.label,()=>{tfFavourites=tfFavourites.includes(opt.value)?tfFavourites.filter(v=>v!==opt.value):[...tfFavourites,opt.value];try{if(tfKey())localStorage.setItem(tfKey(),JSON.stringify(tfFavourites));}catch{}renderTimeframes();renderTfList();});
@@ -91,7 +95,7 @@
    const more=button('All timeframes',openTf);more.textContent='＋';more.className='workspace-all-tf';fragment.append(more);
    times.prepend(fragment);sync();
  }
- document.addEventListener('replay-user',e=>{tfUser=e.detail??null;tfFavourites=tfOptions.map(o=>o.value);try{const saved=JSON.parse(localStorage.getItem(tfKey()));if(Array.isArray(saved))tfFavourites=[...new Set(saved.filter(v=>tfOptions.some(o=>o.value===v)))];}catch{}renderTimeframes();});
+ document.addEventListener('replay-user',e=>{tfUser=e.detail??null;tfFavourites=[...defaultTfs];try{const saved=JSON.parse(localStorage.getItem(tfKey()));if(Array.isArray(saved))tfFavourites=[...new Set(saved.filter(v=>tfOptions.some(o=>o.value===v)))];}catch{}renderTimeframes();});
  const syncTfLabel=()=>{tfBottom.textContent=(tfOptions.find(o=>o.value===$('chart-timeframe').value)?.label||'TF')+' ▾';};
  $('chart-timeframe').addEventListener('change',syncTfLabel);new MutationObserver(syncTfLabel).observe($('replay-caption'),{childList:true,subtree:true});document.addEventListener('replay-timeframe-restored',syncTfLabel);
  renderTimeframes();syncTfLabel();

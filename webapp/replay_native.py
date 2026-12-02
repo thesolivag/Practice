@@ -35,7 +35,10 @@ def _validate(rows, tf, pair, lo, hi):
         t = int(row[0])
         if not lo <= t < hi:
             continue
-        a, b = bucket(t, tf, pair)
+        if tf=='MN':
+            from webapp.replay_monthly import bounds
+            a,b=bounds(t,pair)
+        else:a,b=bucket(t,tf,pair)
         if a != t:
             raise ValueError('Native broker candle calendar differs from replay calendar')
         o, h, l, c = map(float, row[1:5])
@@ -100,7 +103,7 @@ def _fetch(db, pair, tf, lo, hi, provider):
                     raise TimeoutError('Native history budget elapsed')
                 return original(message)
             client._hist_request = bounded
-        return _validate(client.trendbar_rows(pair, 'D1' if tf == 'D' else 'W1', lo, hi), tf, pair, lo, hi)
+        return _validate(client.trendbar_rows(pair, {'D':'D1','W':'W1','MN':'MN1'}[tf], lo, hi), tf, pair, lo, hi)
 
 
 def _read(path, now):
@@ -154,7 +157,7 @@ def history(db, pair, tf, before, clock, now=None, minimum=1515974400):
     merge an unverified native calendar into the replay.
     """
     now = int(time.time() if now is None else now)
-    if tf not in ('D', 'W') or not isinstance(before, int) or isinstance(before, bool) or before > clock or before < minimum:
+    if tf not in ('D', 'W', 'MN') or not isinstance(before, int) or isinstance(before, bool) or before > clock or before < minimum:
         raise ValueError('Invalid native history boundary')
     provider = 'deriv' if instruments.is_deriv(pair) else 'ctrader'
     hi = min(before, int(clock), now)

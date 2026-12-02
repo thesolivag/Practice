@@ -159,12 +159,12 @@
           <label class="col">Market<select id="replay-pair"></select></label>
           <label class="col"><span id="replay-zone-label">Start date and time</span><input id="replay-start" type="datetime-local" min="2018-01-15T00:00"></label>
         </div>
-        <label class="col">Chart timeframe<select id="replay-timeframe"><option>H1</option><option>H2</option><option>H3</option><option>H4</option><option value="D">Daily</option><option value="W">Weekly</option></select></label>
+        <label class="col">Chart timeframe<select id="replay-timeframe"><option value="M1">1m</option><option value="M2">2m</option><option value="M3">3m</option><option value="M5">5m</option><option value="M10">10m</option><option value="M15">15m</option><option value="M30">30m</option><option value="M45">45m</option><option value="H1" selected>1h</option><option value="H2">2h</option><option value="H3">3h</option><option value="H4">4h</option><option value="H6">6h</option><option value="H8">8h</option><option value="H12">12h</option><option value="D">1D</option><option value="W">1W</option><option value="MN">1M</option></select></label>
         <button class="primary" type="submit">Open replay</button>
         <p id="replay-feedback" role="status" aria-live="polite"></p>
       </form>
       <div id="replay-panel" class="card" hidden>
-        <div class="action-row replay-topbar"><strong id="workspace-symbol">Replay</strong><button id="replay-close" type="button" title="Replay settings">← Settings</button><button id="replay-expand" type="button">Full screen</button><label><span class="sr-only">Timeframe</span><select id="chart-timeframe"><option>H1</option><option>H2</option><option>H3</option><option>H4</option><option value="D">Daily</option><option value="W">Weekly</option></select></label></div>
+        <div class="action-row replay-topbar"><strong id="workspace-symbol">Replay</strong><button id="replay-close" type="button" title="Replay settings">← Settings</button><button id="replay-expand" type="button">Full screen</button><label><span class="sr-only">Timeframe</span><select id="chart-timeframe"><option value="M1">1m</option><option value="M2">2m</option><option value="M3">3m</option><option value="M5">5m</option><option value="M10">10m</option><option value="M15">15m</option><option value="M30">30m</option><option value="M45">45m</option><option value="H1" selected>1h</option><option value="H2">2h</option><option value="H3">3h</option><option value="H4">4h</option><option value="H6">6h</option><option value="H8">8h</option><option value="H12">12h</option><option value="D">1D</option><option value="W">1W</option><option value="MN">1M</option></select></label></div>
         <nav id="workspace-timeframes" aria-label="Chart timeframe shortcuts"></nav><p id="replay-caption"></p>
         <div class="workspace-dock"><details id="chart-tools-panel"><summary>Drawing tools</summary><div class="chart-tool-content"><div class="workspace-tool-heading"><strong>Drawing tools</strong><button type="button" id="workspace-tools-close" aria-label="Close drawing tools">Close</button></div><label class="workspace-search">Find a tool<input id="workspace-tool-search" type="search" placeholder="Line, Fibonacci, position…"></label><div id="workspace-tool-list"></div><div class="action-row chart-tools"><label class="workspace-legacy-select">Draw<select id="chart-tool"><option value="cursor">Select / cursor</option><option value="line">Horizontal line</option><option value="ray">Horizontal ray</option><option value="vertical">Vertical line</option><option value="fib">Fibonacci / premium–discount</option><option value="trend">Trend line</option><option value="path">Path</option><option value="rectangle">Rectangle / box</option><option value="text">Text note</option><option value="long">Long risk/reward</option><option value="short">Short risk/reward</option></select></label><label>Reward / risk<input id="chart-ratio" type="number" min="0.1" max="100" step="0.1" value="2"></label><button id="chart-undo" type="button">Undo</button><button id="chart-redo" type="button">Redo</button><button id="chart-clear" type="button">Clear</button><button id="chart-in" type="button">Zoom +</button><button id="chart-out" type="button">Zoom −</button><button id="chart-left" type="button">← Earlier</button><button id="chart-right" type="button">Later →</button><button id="chart-fit" type="button">Fit chart</button><button id="chart-head" type="button">Replay head</button></div>
         <details id="chart-editor"><summary>Drawings and editing</summary>
@@ -191,8 +191,8 @@
   <script src="/static/replay_chart.js?v=chart-type1"></script>
   <script src="/static/bishop_review.js?v=5"></script>
   <script src="/static/demo_review.js?v=2"></script>
-  <script src="/static/app.js?v=tf-favourites1"></script>
-  <script src="/static/replay_workspace.js?v=tf-favourites1"></script>
+  <script src="/static/app.js?v=extended-timeframes1"></script>
+  <script src="/static/replay_workspace.js?v=extended-timeframes1"></script>
 </body>
 </html>
 

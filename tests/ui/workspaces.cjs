@@ -19,7 +19,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
  async function tool(kind){await showTools();await page.locator('#workspace-tool-list [data-tool="'+kind+'"]').click();}
  async function chartClick(position){await page.locator('#chart-tools-panel').evaluate(el=>el.open=false);await page.locator('#replay-chart-stage').click({position});}
  async function toolButton(id){await showTools();await page.locator(id).click();}
- const anchor=Date.parse('2026-10-20T08:00:00Z')/1000,durations={H1:3600,H2:7200,H3:10800,H4:14400,D:86400,W:604800};
+ const anchor=Date.parse('2026-10-20T08:00:00Z')/1000,durations={M1:60,M2:120,M3:180,M5:300,M10:600,M15:900,M30:1800,M45:2700,H6:21600,H8:28800,H12:43200,MN:2678400,H1:3600,H2:7200,H3:10800,H4:14400,D:86400,W:604800};
  // Deterministic synthetic broker-like fixtures, not downloaded/live market evidence.
  // Forex has weekend gaps; Deriv remains continuous. Every bar has a true close boundary.
  function barsBefore(ctx, before=ctx.clock, count=160){
@@ -335,7 +335,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.screenshot({path:'/tmp/replay-viewport-desktop.png'});
  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'All timeframes',exact:true}).click();
  const tfDialog=page.getByRole('dialog',{name:'Timeframes',exact:true});
- assert.equal(await tfDialog.locator('.workspace-tf-row').count(),6);
+ assert.equal(await tfDialog.locator('.workspace-tf-row').count(),18);
  await tfDialog.getByRole('button',{name:'Favourite 2h',exact:true}).click();
  assert.equal(await page.locator('#workspace-timeframes [data-tf=H2]').count(),0);
  await tfDialog.getByRole('button',{name:'2h',exact:true}).click();
@@ -348,6 +348,15 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.evaluate(()=>document.dispatchEvent(new CustomEvent('replay-user',{detail:42})));
  assert.equal(await page.locator('#workspace-timeframes [data-tf=H2]').count(),0,'Account favourites must restore');
  await page.locator('#workspace-tf-open').click();await page.screenshot({path:'/tmp/replay-timeframes.png'});
+ const extendedClock=(await page.locator('#replay-caption').textContent()).split('Clock ')[1];
+ for(const [tf,label] of [['M5','5m'],['H12','12h'],['MN','1M']]){
+   if(!await tfDialog.isVisible())await page.locator('#workspace-tf-open').click();
+   await tfDialog.getByRole('button',{name:label,exact:true}).click();
+   await page.waitForFunction(tf=>document.querySelector('#replay-caption').textContent.includes(' · '+tf+' · '),tf);
+   assert.equal((await page.locator('#replay-caption').textContent()).split('Clock ')[1],extendedClock);
+   assert.equal(await page.locator('#workspace-timeframes [data-tf="'+tf+'"]').count(),0);
+ }
+ await page.locator('#workspace-tf-open').click();
  await tfDialog.getByRole('button',{name:'Close timeframes',exact:true}).click();
  assert.deepEqual(errors,[]);assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).sort()),['slk.replay.chartStyle','slk.replay.timeframes.v1.42']);assert.equal(await chartType.inputValue(),'candles');await browser.close();
  console.log('Separate price/confirmation payloads, Any models, scope, recurring watches, journals and both replay modes/timeframes/reset passed');
