@@ -1,5 +1,5 @@
 """Matched-entry filter study; research only, not a production strategy change."""
-import argparse, csv, json
+import argparse, csv, json, re
 from pathlib import Path
 from collections import Counter, defaultdict
 from bisect import bisect_left
@@ -10,6 +10,7 @@ from . import entry, live, candles
 
 ARMS=('entry_only','direction_only','direction_and_no_trade')
 TFS=('H1','H2','H4','D')
+EXACT_ERL_ARMS = ('direction_no_trade_enforced', 'direction_erl_only_bypass')
 
 def target_for(px, sell, price, stop):
     """Confirmed close pivots identify swings; their wick extremes are liquidity targets.
@@ -103,11 +104,23 @@ def scan(root,out,group,month):
         dump(out/(pair+'-'+month+'.json'),dict(pair=pair,signals=signals,counts=dict(counts),config_sha=digest(config)))
         if audit:dump(out/'GBPUSD-February-audit.json',audit)
 
+def read_signal_candidates(source, pair):
+    """Read monthly candidate manifests. The separate hourly chart audit isn't a manifest."""
+    monthly_name = re.compile(rf"{re.escape(pair)}-\d{{4}}-(?:0[1-9]|1[0-2])\.json")
+    for path in sorted(source.rglob(f"{pair}-*.json")):
+        if not monthly_name.fullmatch(path.name):
+            continue
+        data = read(path)
+        if not isinstance(data, dict) or data.get("pair") != pair or not isinstance(data.get("signals"), list):
+            raise ValueError(f"Invalid signal manifest: {path}")
+        yield from data["signals"]
+
+
 def resolve(root,source,out,pair):
     from ctrader.client import CTraderClient
     raw=load_pair(root,pair)
     if raw is None:dump(out/(pair+'.json'),dict(pair=pair,unavailable=True,results=[]));return
-    signals={p['id']:p for f in source.rglob(pair+'-*.json') for p in read(f).get('signals',[])}
+    signals = {p['id']: p for p in read_signal_candidates(source, pair)}
     times=[b[0] for b in raw]; cache={};results=[]
     with CTraderClient(env='demo') as client:
         def minute(t):
@@ -121,21 +134,68 @@ def resolve(root,source,out,pair):
             if n%50==0:print(pair,n,len(signals),'M1',len(cache),flush=True)
     dump(out/(pair+'.json'),dict(pair=pair,results=results));dump(out/(pair+'-minutes.json.gz'),cache)
 
-def report(root,out):
+def _tradeable_direction(biases, story_types, side):
+    return any(b["story"] in story_types and b["status"] == "CONFIRMED"
+               and b["side"] == side and not b.get("no_trade") for b in biases)
+
+
+def add_exact_erl_arms(inputs, sources):
+    """Re-evaluate permissions on the original decision clocks without rescanning entries or fills."""
+    config = read(inputs / "config.json")
+    story_types = set(config["stories"]) & {"D", "W"}
+    baseline = config["cfg"] | {"erl_taken_no_trade": True}
+    bypass = baseline | {"erl_taken_no_trade": False}
+    for source in sources:
+        at_clock = defaultdict(list)
+        for row in source["results"]:
+            row.update(dict.fromkeys(EXACT_ERL_ARMS, False))
+            # The discovery cohort already requires alignment and a confirmed same-side story.
+            # Removing this permission flag cannot create a confirmed story or alter alignment.
+            if row["direction_only"]:
+                at_clock[row["observed_at"]].append(row)
+        if not at_clock:
+            continue
+        pair = source["pair"]
+        raw = load_pair(inputs, pair)
+        if raw is None:
+            raise ValueError(f"Missing frozen history for {pair}")
+        history = frame(raw)
+        memories = [{}, {}]
+        with candles.market(pair):
+            for ts, rows in sorted(at_clock.items()):
+                now = pd.Timestamp(ts, unit="s", tz="UTC")
+                prefix = history[(history.index + pd.Timedelta(hours=1) <= now)
+                                 & (history.index >= now - pd.Timedelta(days=live.HISTORY_DAYS))]
+                if prefix.empty:
+                    raise ValueError(f"Missing history for {pair} at {now}")
+                for arm, cfg, memo in zip(EXACT_ERL_ARMS, (baseline, bypass), memories):
+                    bias = live.pair_state(pair, prefix, now, live.state_stories(config["stories"], cfg), cfg, memo)
+                    for row in rows:
+                        row[arm] = _tradeable_direction(bias, story_types, row["side"])
+        print(f"{pair}: rechecked exact ERL permission at {len(at_clock)} discovery clocks", flush=True)
+
+
+def report(root,out,exact_erl_inputs=None):
     sources=[read(f) for f in root.rglob('*.json') if f.stem in PAIRS]
     assert len(sources)==30 and len({d['pair'] for d in sources})==30,'Missing pair outputs'
+    if exact_erl_inputs is not None:
+        add_exact_erl_arms(exact_erl_inputs, sources)
+    arms = ARMS if exact_erl_inputs is None else (*ARMS, *EXACT_ERL_ARMS)
     rows=[r for d in sources for r in d['results']];assert rows,'No entries: invalid empty study'
     groups=defaultdict(list)
     for r in rows:
-        for arm in ARMS:
+        for arm in arms:
             if not r[arm]:continue
             for pair,month,model in {(r['pair'],r['month'],r['model']),('ALL',r['month'],'ALL'),('ALL','ALL','ALL'),(r['pair'],'ALL','ALL'),('ALL','ALL',r['model'])}:
                 groups[arm,pair,month,model].append(r)
+    for arm in arms:
+        groups.setdefault((arm, 'ALL', 'ALL', 'ALL'), [])
     summary=[]
     for (arm,pair,month,model),rr in sorted(groups.items()):
         counts=Counter(r['status'] for r in rr);closed=counts['WIN']+counts['LOSS']
         summary.append(dict(arm=arm,pair=pair,month=month,model=model,setups=len(rr),wins=counts['WIN'],losses=counts['LOSS'],
             unknown=counts['UNKNOWN'],open=counts['OPEN'],unfilled=sum(v for k,v in counts.items() if k.startswith('UNFILLED')),
+            filled_known=sum(r.get('fill_at') is not None for r in rr),
             win_rate=counts['WIN']/closed if closed else None,gross_r=sum(r.get('r',0) for r in rr)))
     out.mkdir(parents=True,exist_ok=True)
     for name,data in [('trades',rows),('comparison',summary)]:
@@ -143,10 +203,21 @@ def report(root,out):
             w=csv.DictWriter(f,fieldnames=sorted({k for r in data for k in r}));w.writeheader();w.writerows(data)
     dump(out/'summary.json',dict(overall=[r for r in summary if r['pair']==r['month']==r['model']=='ALL'],unavailable=[d['pair'] for d in sources if d.get('unavailable')]))
     (out/'README.txt').write_text('Research matched-entry study, not an exact replay of production or proof of Kevin source fidelity. Every fresh H1/H2/H4/D continuation or provisional QM trigger is considered independently, including later continuations. Entry-only bypasses confirmed directional bias, alignment and NO_TRADE gates; direction-only requires a current confirmed same-side D/W story and existing alignment; full gates also require a same-side story without NO_TRADE. All groups share identical entries, structural stops, nearest untouched confirmed H4/D swing wick target >=1R, two-hour order expiry, and M1 resolution. These target rules are research assumptions. No historical costs, portfolio cap or compounding. Overlapping entries and different TF confirmations are separate observations, not account returns. Configured avoided pairs remain avoided. Unknown outcomes are excluded from returns; missing data never become losses. GBPUSD Feb9-16 hourly diagnosis is in the signal artifacts.\n')
+    if exact_erl_inputs is not None:
+        with (out / "README.txt").open("a") as notes:
+            notes.write(
+                "\nThe two direction_no_trade_enforced / direction_erl_only_bypass cohorts require a configured "
+                "confirmed same-side daily or weekly story. Only the initial external liquidity NO_TRADE flag "
+                "is toggled. All other gates are re-evaluated using the frozen history and scan-time rules. "
+                "The existing entry, stop, and unswept target remain the same. Entry discovery and execution "
+                "come from the earlier filter study, including its provisional QMR model; these reports do "
+                "not backtest the later CHFJPY research rule. filled_known counts only recorded fills.\n"
+            )
     print(json.dumps(read(out/'summary.json')),flush=True)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('stage',choices=['scan','resolve','report']);p.add_argument('--inputs',type=Path,default=Path('inputs'));p.add_argument('--source',type=Path,default=Path('signals'));p.add_argument('--out',type=Path,default=Path('out'));p.add_argument('--group',type=int);p.add_argument('--month');p.add_argument('--pair');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('stage',choices=['scan','resolve','report']);p.add_argument('--inputs',type=Path,default=Path('inputs'));p.add_argument('--source',type=Path,default=Path('signals'));p.add_argument('--out',type=Path,default=Path('out'));p.add_argument('--group',type=int);p.add_argument('--month');p.add_argument('--pair');p.add_argument('--exact-erl',action='store_true');a=p.parse_args()
     if a.stage=='scan':scan(a.inputs,a.out,a.group,a.month)
     elif a.stage=='resolve':resolve(a.inputs,a.source,a.out,a.pair)
-    else:report(a.source,a.out)
+    else:report(a.source,a.out,a.inputs if a.exact_erl else None)
+

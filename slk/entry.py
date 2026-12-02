@@ -130,6 +130,9 @@ def patterns(B, sell, cfg, P):
     imp = np.nan_to_num(body >= cfg["impulse_mult"] * avg, nan=False).astype(bool)
     maxb = int(cfg.get("breakout_max_bars", 0) or 0)
     maxb = n if maxb <= 0 else maxb  # 0 = no limit
+    # Research can require a close through close-line structure while keeping
+    # rejection and stop calculations on actual wick extremes.
+    structure = c if cfg.get("continuation_break_on_close_line", False) else (l if sell else h)
     out = []
     for k in _third_candle_rejections(B, sell, tol):
         line, c3 = float(c[k]), int(k) + 2
@@ -137,7 +140,7 @@ def patterns(B, sell, cfg, P):
             break
         ext = h[c3] if sell else l[c3]
         zx = h[k:c3 + 1].max() if sell else l[k:c3 + 1].min()
-        inner = l[k:c3 + 1].min() if sell else h[k:c3 + 1].max()
+        inner = structure[k:c3 + 1].min() if sell else structure[k:c3 + 1].max()
         for j in range(c3 + 1, min(c3 + maxb, n - 1) + 1):
             brk = (c[j] < o[j] and c[j] < inner) if sell else (c[j] > o[j] and c[j] > inner)
             if brk and imp[j]:
@@ -147,7 +150,7 @@ def patterns(B, sell, cfg, P):
             if (c[j] > line) if sell else (c[j] < line):
                 break  # closed back through the line before the breakout: not a rejection level
             ext = max(ext, h[j]) if sell else min(ext, l[j])
-            inner = min(inner, l[j]) if sell else max(inner, h[j])
+            inner = min(inner, structure[j]) if sell else max(inner, structure[j])
     return out
 
 

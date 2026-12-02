@@ -1,0 +1,80 @@
+name: Recover Kevin filter study
+on:
+  push:
+    branches: [research/kk-full-20261129]
+    paths: [.github/workflows/kk-filter-study-recover.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: kk-filter-study-recovery
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/research/kk-full-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests 'protobuf>=3.20' websocket-client pytest
+      - run: python -m pytest tests/test_kk_full_replay.py tests/test_kk_filter_study.py tests/test_continuation_close_line.py -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: kk-full-inputs
+          run-id: 46328565689
+          github-token: ${{ github.token }}
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kk-filter-resolved-*
+          run-id: 46328565689
+          github-token: ${{ github.token }}
+          path: resolved
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kk-filter-signals-*
+          run-id: 46328565689
+          github-token: ${{ github.token }}
+          path: signals
+      - name: Verify all GBPUSD discovery shards before recovering execution
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for month in range(1, 12):
+              name = f"GBPUSD-2026-{month:02}.json"
+              found = list(Path("signals").rglob(name))
+              assert len(found) == 1, (name, found)
+          PY
+      - name: Resolve missing GBPUSD execution
+        env:
+          CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+          CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+          CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+          CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+          CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+          CTRADER_ENV: demo
+        run: python -u -m slk.kk_filter_study resolve --pair GBPUSD --out resolved/kk-filter-resolved-GBPUSD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-filter-resolved-GBPUSD
+          path: resolved/kk-filter-resolved-GBPUSD
+          if-no-files-found: error
+          retention-days: 90
+      - name: Recheck exact external-liquidity permission and build report
+        run: python -u -m slk.kk_filter_study report --source resolved --out report --exact-erl
+      - uses: actions/download-artifact@v4
+        with:
+          name: kk-filter-preflight
+          run-id: 46328565689
+          github-token: ${{ github.token }}
+          path: report/february-preflight
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-filter-comparison-report
+          path: report
+          if-no-files-found: error
+          retention-days: 90
+
