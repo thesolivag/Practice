@@ -41,47 +41,7 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/46328565689/artifacts?per_page=100" \
             --jq '.artifacts[] | select(.name | startswith("kk-filter-signals-0-2026-")) | [.id, .name] | @tsv' \
             > "$RUNNER_TEMP/kk-gbpusd-shards.tsv"
-          while IFS=
-      - name: Verify all GBPUSD discovery shards before recovering execution
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          for month in range(1, 12):
-              name = f"GBPUSD-2026-{month:02}.json"
-              found = list(Path("signals").rglob(name))
-              assert len(found) == 1, (name, found)
-          PY
-      - name: Resolve missing GBPUSD execution
-        env:
-          CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
-          CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
-          CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
-          CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
-          CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
-          CTRADER_ENV: demo
-        run: python -u -m slk.kk_filter_study resolve --pair GBPUSD --out resolved/kk-filter-resolved-GBPUSD
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kk-filter-resolved-GBPUSD
-          path: resolved/kk-filter-resolved-GBPUSD
-          if-no-files-found: error
-          retention-days: 90
-      - name: Recheck exact external-liquidity permission and build report
-        run: python -u -m slk.kk_filter_study report --source resolved --out report --exact-erl
-      - uses: actions/download-artifact@v4
-        with:
-          name: kk-filter-preflight
-          run-id: 46328565689
-          github-token: ${{ github.token }}
-          path: report/february-preflight
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kk-filter-comparison-report
-          path: report
-          if-no-files-found: error
-          retention-days: 90
-
-\t' read -r artifact_id artifact_name; do
+          while read -r artifact_id artifact_name; do
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > "$RUNNER_TEMP/kk-signal.zip"
             unzip -q "$RUNNER_TEMP/kk-signal.zip" -d "signals/$artifact_name"
           done < "$RUNNER_TEMP/kk-gbpusd-shards.tsv"
