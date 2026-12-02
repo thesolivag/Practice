@@ -100,6 +100,21 @@ def _arrays(bars):
     return d
 
 
+def _third_candle_rejections(B, sell, tol):
+    """Index of the first candle for each completed three-candle rejection."""
+    o, h, l, c = B["open"], B["high"], B["low"], B["close"]
+    i = np.arange(max(0, len(c) - 2))
+    i1, i2 = i + 1, i + 2
+    lvl = c[i]
+    if sell:
+        ok = (c[i] > o[i]) & (c[i1] < o[i1])                                  # A-shape
+        ok &= (h[i2] >= lvl - tol) & (c[i2] < lvl) & (h[i2] > np.maximum(o[i2], c[i2]))  # c3 wick rejection
+    else:
+        ok = (c[i] < o[i]) & (c[i1] > o[i1])                                  # V-shape
+        ok &= (l[i2] <= lvl + tol) & (c[i2] > lvl) & (l[i2] < np.minimum(o[i2], c[i2]))
+    return np.flatnonzero(ok)
+
+
 def patterns(B, sell, cfg, P):
     """All continuation patterns on bar arrays B. List of dicts: c1 index, line, c3x (rejection extreme
     c3..breakout-1), zx (level-zone extreme c1..breakout-1; both for the stop), bo (breakout bar index, c4 or
@@ -115,18 +130,11 @@ def patterns(B, sell, cfg, P):
     imp = np.nan_to_num(body >= cfg["impulse_mult"] * avg, nan=False).astype(bool)
     maxb = int(cfg.get("breakout_max_bars", 0) or 0)
     maxb = n if maxb <= 0 else maxb  # 0 = no limit
-    i = np.arange(n - 3)
-    i1, i2 = i + 1, i + 2
-    lvl = c[i]
-    if sell:
-        ok = (c[i] > o[i]) & (c[i1] < o[i1])                                  # A-shape
-        ok &= (h[i2] >= lvl - tol) & (c[i2] < lvl) & (h[i2] > np.maximum(o[i2], c[i2]))  # c3 wick rejection
-    else:
-        ok = (c[i] < o[i]) & (c[i1] > o[i1])                                  # V-shape
-        ok &= (l[i2] <= lvl + tol) & (c[i2] > lvl) & (l[i2] < np.minimum(o[i2], c[i2]))
     out = []
-    for k in np.flatnonzero(ok):
+    for k in _third_candle_rejections(B, sell, tol):
         line, c3 = float(c[k]), int(k) + 2
+        if c3 == n - 1:
+            break
         ext = h[c3] if sell else l[c3]
         zx = h[k:c3 + 1].max() if sell else l[k:c3 + 1].min()
         inner = l[k:c3 + 1].min() if sell else h[k:c3 + 1].max()
@@ -351,6 +359,17 @@ def _candidates(px, tf, story, sell, t_bo, t_conf, t_end):
 
 
 def _qmr_candidates(px, tf, story, sell, t_conf, t_end):
+    ladder = px.cfg.get("qmr_rejection_ladder", False) and story["story"] == "D"
+    if not ladder or px.cfg.get("qmr_entry", "trigger") != "trigger":
+        return _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end)
+    if tf != "H4":
+        return [], {"wide_stop": 0, "no_room": 0}
+    preferred, why = _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf="H4")
+    fallback, fallback_why = _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf="H2")
+    return preferred + fallback, {key: value + fallback_why[key] for key, value in why.items()}
+
+
+def _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf=None):
     """QMR setups: QM on tf (neck broken after the tap), price back in the shoulder/neck zone with a
     trigger-TF continuation pattern whose rejection reached the zone; the first one per QM. The trigger TF
     is never below the story's lowest entry TF (W story: QM on H4 triggers on H4)."""
@@ -360,6 +379,7 @@ def _qmr_candidates(px, tf, story, sell, t_conf, t_end):
     low = min(cfg["entry_tfs"][story["story"]], key=TF_HOURS.get)
     if TF_HOURS[ttf] < TF_HOURS[low]:
         ttf = low
+    ttf = trigger_tf or ttf
     T = px.bars(ttf)
     tol, buf = cfg["tap_tol_pips"] * P, cfg["stop_buffer_pips"] * P
     t_tap = _t(story["tap_time"])
@@ -369,7 +389,7 @@ def _qmr_candidates(px, tf, story, sell, t_conf, t_end):
         pats = [p for p in pats if T["end"][p["bo"]] == cfg["candidate_active_at"]]
         if not pats:
             return [], why
-    c1s = np.array([p["c1"] for p in pats], dtype=int)
+    h4_rejections = _third_candle_rejections(B, sell, tol) if trigger_tf == "H2" else ()
     for q in px.qms(tf, sell):
         t_brk = B["end"][min(qm_known(q, cfg["pivot"]), len(B["end"]) - 1)]
         if t_brk <= t_tap or t_brk >= t_end:
@@ -399,11 +419,28 @@ def _qmr_candidates(px, tf, story, sell, t_conf, t_end):
         cl = T["close"][k0:]
         bad = np.flatnonzero(cl > q["head"] if sell else cl < q["head"])
         k_bad = k0 + int(bad[0]) if len(bad) else len(T["close"])  # close beyond the head kills the QM
+        if trigger_tf == "H2":
+            h4_start = int(np.searchsorted(B["start"], t_brk, "left"))
+            if h4_start + 2 >= len(B["end"]):
+                continue
+            fallback_at = B["end"][h4_start + 2]
+            rejection_at = next(
+                (B["end"][k + 2] for k in h4_rejections if k >= h4_start
+                 and (B["high"][k + 2] >= q["neck"] - tol if sell
+                      else B["low"][k + 2] <= q["neck"] + tol)),
+                t_end,
+            )
         for p in sorted((p for p in pats if p["c1"] >= k0), key=lambda p: (T["end"][p["bo"]], p["c1"])):
             if p["bo"] >= k_bad or T["end"][p["bo"]] > t_lim or max(T["end"][p["bo"]], t_conf) >= t_end:
                 break
-            if (p["c3x"] < q["neck"] - tol) if sell else (p["c3x"] > q["neck"] + tol):
+            rejection = (T["high" if sell else "low"][p["c1"] + 2]
+                         if trigger_tf is not None else p["c3x"])
+            if (rejection < q["neck"] - tol) if sell else (rejection > q["neck"] + tol):
                 continue  # this trigger-TF level did not react inside the QMR zone
+            if trigger_tf == "H2":
+                decision_at = max(T["end"][p["bo"]], t_conf)
+                if decision_at < fallback_at or decision_at >= rejection_at:
+                    continue
             entry = p["line"]
             head_stop = q["head_x"] + buf if sell else q["head_x"] - buf
             pat_stop, pat_at = _stop(p, sell, cfg, P)  # the trigger line's own continuation stop (zone, else rejection)

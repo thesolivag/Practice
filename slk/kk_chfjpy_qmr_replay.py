@@ -1,0 +1,80 @@
+"""Replay the CHFJPY chart using closed candles and read-only broker history."""
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from ctrader.client import CTraderClient
+from . import candles, entry, live
+from .kk_full_replay import dump, frame
+
+
+PAIR = "CHFJPY"
+START = pd.Timestamp("2026-11-24", tz="UTC")
+END = pd.Timestamp("2026-12-02 09:00", tz="UTC")
+FILL = pd.Timestamp("2026-12-02 05:00", tz="UTC")
+
+
+def main():
+    warmup = START - pd.Timedelta(days=live.HISTORY_DAYS + 4)
+    with CTraderClient(env="demo") as client:
+        rows = client.trendbar_rows(PAIR, "H1", warmup.to_pydatetime(), END.to_pydatetime())
+    history = frame(sorted({int(row[0]): row for row in rows}.values(), key=lambda row: row[0]))
+    if FILL not in history.index or history.index[0] > warmup + pd.Timedelta(days=4):
+        raise ValueError("CHFJPY history missing the alert candle or bias warmup")
+    cfg, ecfg, settings = live.build_cfg({"demo_execution_enabled": "on"})
+    ecfg.update(causal_open_horizon=True, enumerate_qm_triggers=True)
+    resample = entry.resample
+    evidence = []
+    memo = {}
+    with candles.market(PAIR):
+        for now in history.index + pd.Timedelta(hours=1):
+            if not START <= now <= END:
+                continue
+            prefix = history[(history.index >= now - pd.Timedelta(days=live.HISTORY_DAYS))
+                             & (history.index < now)]
+            biases = live.pair_state(PAIR, prefix, now, live.state_stories(settings["stories"], cfg), cfg, memo)
+            same_side = [b for b in biases if b["story"] in ("D", "W") and b["side"] == "SELL"
+                         and b["status"] == "CONFIRMED"]
+            eligible = [b["_story"] for b in same_side if not b.get("no_trade") and b.get("_story")]
+            entry.resample = lambda data, tf: resample(live.drop_forming(data, tf, now), tf)
+            try:
+                traces = {}
+                for label, options in (
+                    ("baseline_defaults", {}),
+                    ("baseline_h1_enabled", {"entry_tfs": {**ecfg["entry_tfs"], "D": ("H4", "H2", "H1")}}),
+                    ("h4_then_h2", {"entry_tfs": {**ecfg["entry_tfs"], "D": ("H4", "H2")},
+                                     "qmr_rejection_ladder": True}),
+                ):
+                    params = {**ecfg, **options, "entry_models": ("qmr",)}
+                    plans = entry.find_entries(PAIR, prefix, eligible, params, cfg, sim=False)
+                    stamp = now.tz_convert(None).to_datetime64()
+                    raw_cfg = {**entry.DEFAULT, **params, "candidate_active_at": stamp, "min_rr_tp2": 0.0}
+                    px = entry._Pair(PAIR, prefix, raw_cfg)
+                    # An observed low supplies a diagnostic bound only. Actual permission and stops
+                    # are evaluated independently against the causal stories above.
+                    origin = px.h1["start"][0]
+                    raw_story = {"story": "D", "tap_time": str(origin), "target": float(prefix.low.min())}
+                    detections = []
+                    for tf in params["entry_tfs"]["D"]:
+                        found, _ = entry._qmr_candidates(px, tf, raw_story, True, origin,
+                                                         np.datetime64("2262-01-01", "ns"))
+                        detections.extend(found)
+                    traces[label] = {"fresh_patterns": detections, "approved_scanner_rows": plans}
+            finally:
+                entry.resample = resample
+            bias_evidence = [{k: b.get(k) for k in ("story", "status", "side", "tap_time", "confirm_time",
+                                                   "no_trade", "no_trade_reason", "target")}
+                             for b in biases if b["story"] in ("D", "W")]
+            latest = {tf: next((b for b in reversed(bias_evidence) if b["story"] == tf), None) for tf in ("D", "W")}
+            evidence.append({"at": now, "latest_bias": latest,
+                             "confirmed_sell_bias": [b for b in bias_evidence
+                                                     if b["side"] == "SELL" and b["status"] == "CONFIRMED"],
+                             "comparison": traces})
+    dump(Path("qmr-replay/CHFJPY.json"), {"data_source": "cTrader demo H1 bid", "settings": "code defaults with demo structural stop; H1-enabled diagnostic is hypothetical", "chart_entry": 190.586,
+                                         "alert_entry": 189.785, "alert_fill_candle_utc": FILL,
+                                         "evidence": evidence})
+
+
+if __name__ == "__main__":
+    main()
