@@ -32,6 +32,7 @@ jobs:
       CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
       CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
       CTRADER_ENV: demo
+      KK_PAPER_SIGNALS: '1'
       # workflow_dispatch tick=1 is the external hourly scheduler; manual tick=0 stays explicit.
       SLK_HOURLY_TICK: ${{ inputs.tick || '1' }}
       SLK_CACHE: data
@@ -57,7 +58,10 @@ jobs:
           cache: pip
           cache-dependency-path: .github/workflows/live.yml
       - if: steps.s.outputs.ok == 'true'
-        run: pip install -q pandas pymysql "protobuf>=3.20" requests websocket-client fastapi
+        run: pip install -q pandas pymysql "protobuf>=3.20" requests websocket-client fastapi httpx pytest
+      - name: Verify KK paper rollout
+        if: steps.s.outputs.ok == 'true'
+        run: python -m pytest -q tests/test_entry.py tests/test_kk_paper_rollout.py tests/test_kk_ranked_entry.py tests/test_qmr_shoulder_entry.py tests/test_kk_linked_rejection.py tests/test_kk_rejection_candle_break.py
       - name: Restore candle store
         if: steps.s.outputs.ok == 'true'
         uses: actions/cache/restore@v4
@@ -97,10 +101,6 @@ jobs:
           PAIRS_IN: ${{ inputs.pairs }}
         run: |
           if [ -n "$PAIRS_IN" ]; then python -m slk.jobs live --pairs "$PAIRS_IN"; else python -m slk.jobs live; fi
-      - name: Reconcile and execute owner demo
-        if: steps.s.outputs.ok == 'true' && steps.runner.outcome == 'success'
-        timeout-minutes: 5
-        run: python -m slk.demo_execution
       - name: Save incremental live candle store
         if: always() && steps.s.outputs.ok == 'true' && steps.runner.outcome == 'success'
         uses: actions/cache/save@v4
@@ -172,6 +172,7 @@ jobs:
       CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
       CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
       CTRADER_ENV: demo
+      KK_PAPER_SIGNALS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

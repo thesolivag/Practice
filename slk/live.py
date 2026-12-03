@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 from . import instruments
+from . import kk_paper
 from . import settings as S
 from . import store as candles_store
 from .backtest import PAIRS
@@ -562,9 +563,10 @@ def entry_rows(pair, h1, rows, bias_ids, cfg=None, finder=None, ecfg=None, keep_
     for r, e in zip(src, finder(pair, h1, [r["_story"] for r in src], ecfg, cfg, sim=False)):
         if e.get("status") not in ENTRY_LIVE:
             continue
+        tp1, tp2 = kk_paper.targets(e, r["side"], ecfg)
         out.append({"bias_id": bias_ids.get((r["story"], r["tap_time"])), "pair": pair, "story": r["story"],
                     "tf": e["tf"], "side": r["side"], "model": e.get("model", "continuation"), "entry": float(e["entry"]), "stop": float(e["stop"]),
-                    "tp1": float(e["tp1"]), "tp2": float(e["tp2"]), "status": e["status"],
+                    "tp1": tp1, "tp2": tp2, "status": e["status"],
                     "stop_pips": e.get("stop_pips"),
                     "filled_at": _dt(e.get("fill_time")) if e["status"] == "TRIGGERED" else None})
         if keep_key:
@@ -652,12 +654,18 @@ def entry_candle_times(e, fields=None, tz=None):
 BIAS_ENDED = ("TARGET_HIT", "INVALIDATED", "ENDED_FLIP", "CANCELLED")
 
 
-def cancel_entries(stored, bias_status):
+def cancel_entries(stored, bias_status, *, now=None, max_pending_hours=None):
     """PENDING entries whose story has ended (bias row TARGET_HIT / INVALIDATED / ENDED_FLIP / CANCELLED) before
     the fill -> CANCELLED. Same rule as slk.entry (`story_end`: no fill after the story's end); the engine no longer
     computes entries for ended stories, so without this they would stay PENDING. APPROVED rows are left alone."""
+    def expired(e):
+        created = e.get("created_at")
+        return (max_pending_hours is not None and now is not None and created is not None
+                and _ts(now) >= _ts(created) + pd.Timedelta(hours=max_pending_hours))
+
     return [(e, {"status": "CANCELLED"}) for e in stored
-            if e.get("status") == "PENDING" and bias_status.get(e.get("bias_id")) in BIAS_ENDED]
+            if e.get("status") == "PENDING"
+            and (bias_status.get(e.get("bias_id")) in BIAS_ENDED or expired(e))]
 
 
 def track_entries(stored, h1, ecfg=None):
@@ -677,7 +685,10 @@ def track_entries(stored, h1, ecfg=None):
             continue  # TP1_HIT, TP2 leg still open: nothing new
         done = {"TP1"} if e["status"] == "TP1_HIT" else set()
         fields = {k: t[k] for k in ("status", "result_r", "result_r_tp2", "hit_price", "closed_at")}
-        out.append((e, fields, [ev for ev in t["events"] if ev not in done]))
+        events = [ev for ev in t["events"] if ev not in done]
+        if e.get("tp1") == e.get("tp2") and "TP2" in events and "TP1" in events:
+            events.remove("TP1")
+        out.append((e, fields, events))
     return out
 
 
@@ -714,9 +725,9 @@ def format_entry_alert(event, e, auto_trade="off", tz=None):
     sp = e.get("stop_pips")
     if sp is None:
         sp = round(abs(e["entry"] - e["stop"]) / pip(p), 1)
+    target = (f"TP {fp(e['tp1'])}" if e["tp1"] == e["tp2"] else f"TP1 {fp(e['tp1'])}  TP2 {fp(e['tp2'])}")
     lines = [f"KK · PAPER | {instruments.label(p)} | {e['tf']} | {e['side']} | {MODEL_NAMES.get(model, model)} | {head}",
-             f"Entry {fp(e['entry'])}  Stop {fp(e['stop'])} ({sp} pips)",
-             f"TP1 {fp(e['tp1'])}  TP2 {fp(e['tp2'])}"]
+             f"Entry {fp(e['entry'])}  Stop {fp(e['stop'])} ({sp} pips)", target]
     lines.extend(entry_candle_times(e, tz=tz))
     if instruments.is_deriv(p):
         lines.append("Deriv public feed · signal only · no broker order execution")
@@ -1397,6 +1408,9 @@ def main(argv=None, _profile=None, _prepared=None, _computed=None, _scan_now=Non
     early_sent, early_dirty = {}, False
     try:
         cfg, ecfg, vals = build_cfg(_snapshot if _snapshot is not None else _load_settings(db), overrides)  # re-read every run
+        if kk_paper.active() and _profile == tenancy.owner_id():
+            ecfg = kk_paper.entry_config(ecfg)
+            vals["auto_trade"] = "off"
         tz = vals["display_tz"]
         try:
             early_sent = json.loads(db.get_setting("early_alerts_sent") or "{}")
@@ -1461,7 +1475,8 @@ def main(argv=None, _profile=None, _prepared=None, _computed=None, _scan_now=Non
                         db.upsert_entry(e)
                     stored = db.get_entries(p)  # after the writes above
                     bstat = {r.get("id"): r["status"] for r in by_pair[p]}
-                    for e, f in cancel_entries(stored, bstat):
+                    for e, f in cancel_entries(stored, bstat, now=now,
+                                                max_pending_hours=ecfg.get("paper_order_hours")):
                         db.update_entry_result(e["id"], e["status"], f)
                     closed = drop_forming(h1, "H1", now)  # closed H1 bars only (no look-ahead)
                     tracked = track_entries(stored, closed, ecfg)

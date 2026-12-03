@@ -1,0 +1,42 @@
+from types import SimpleNamespace
+
+import numpy as np
+
+from slk import demo_execution, entry, kk_paper, live
+
+
+def test_paper_mode_blocks_demo_worker_before_any_database_call(monkeypatch):
+    def fail(*args, **kwargs):
+        raise AssertionError("paper rollout reached demo database or broker")
+
+    monkeypatch.setattr(demo_execution.db, "execute", fail)
+    monkeypatch.setattr(demo_execution, "CTraderClient", fail)
+    demo_execution.run(enable=True)
+
+
+def test_rollout_keeps_daily_ladder_and_uses_one_fixed_target():
+    options = kk_paper.entry_config({"entry_tfs": {"D": ("H4", "H2", "H1"), "W": ("D", "H4")}})
+    assert options["entry_tfs"] == {"D": ("H4", "H2"), "W": ("D", "H4")}
+    assert kk_paper.targets({"entry": 100, "stop": 102}, "SELL", options) == (94, 94)
+    assert kk_paper.targets({"entry": 100, "stop": 98}, "BUY", options) == (106, 106)
+
+
+def test_order_window_is_measured_from_confirmed_activation():
+    start = np.datetime64("2026-11-30T00:00")
+    closed = np.datetime64("2026-11-30T04:00")
+    approved = np.datetime64("2026-11-30T06:00")
+    bars = {"close": np.array([99.0]), "start": np.array([start]), "end": np.array([closed])}
+    px = SimpleNamespace(bars=lambda tf: bars, P=.01, piv=lambda tf: (),
+                         cfg={**entry.DEFAULT, "paper_order_hours": 2})
+    order = entry._setup(px, "H4", {"target": 95}, True, 100, 101, 0, approved, {}, {})
+    assert order["active"] == approved
+    assert order["expires"] == np.datetime64("2026-11-30T08:00")
+
+
+def test_expiry_only_cancels_pending_paper_entries():
+    created = "2026-11-30 06:00:00"
+    pending = {"created_at": created, "status": "PENDING"}
+    filled = {**pending, "status": "TRIGGERED"}
+    assert live.cancel_entries([pending, filled], {}, now="2026-11-30 08:00", max_pending_hours=2) == [
+        (pending, {"status": "CANCELLED"})
+    ]

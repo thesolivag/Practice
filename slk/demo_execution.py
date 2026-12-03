@@ -5,7 +5,7 @@ are never retried automatically. Broker demo identity is checked on every run.
 """
 import argparse,json,math,os,time
 from datetime import datetime,timedelta,timezone
-from slk import db,tenancy
+from slk import db,tenancy,kk_paper
 from ctrader.client import CTraderClient
 from ctrader import sizing
 from ctrader.framing import oa
@@ -112,6 +112,9 @@ def reconcile_deals(c,uid,now,registry):
 
 
 def run(enable=False):
+ if kk_paper.PAPER_ONLY:
+  print('KK paper rollout: broker worker disabled', flush=True)
+  return
  for stmt in SCHEMA.split(';'):
   if stmt.strip():db.execute(stmt)
  db.execute(REGISTRY);db.execute(STATE)
