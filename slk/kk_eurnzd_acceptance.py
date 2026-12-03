@@ -30,9 +30,14 @@ def main():
                         and row["status"] == "CONFIRMED" and not row.get("no_trade") and row.get("_story")]
             entry.resample = lambda data, tf: resample(live.drop_forming(data, tf, now), tf)
             try:
-                variants = {name: entry.find_entries(pair, prefix, eligible,
-                            {**shared, "rejection_candle_break_entries": enabled}, bias_config, sim=False)
-                            for name, enabled in (("prior_ranked", False), ("candidate_rule", True))}
+                options = {
+                    "prior_ranked": {},
+                    "candidate_rule": {"rejection_candle_break_entries": True},
+                    "target_refresh": {"rejection_candle_break_entries": True, "refresh_ranked_tp1": True},
+                }
+                variants = {name: entry.find_entries(pair, prefix, eligible, {**shared, **flags},
+                                                     bias_config, sim=False)
+                            for name, flags in options.items()}
             finally:
                 entry.resample = resample
             evidence.append({"decision_utc": now, "variants": variants})
@@ -42,6 +47,9 @@ def main():
     assert any(row["status"] == "PENDING" and abs(row["entry"] - 1.99932) < 1e-8 for row in first)
     assert any(row["status"] == "TRIGGERED" and row["fill_time"] == "2026-11-18 23:00"
                and row["level_kind"] == "rejection_candle_breakout" for row in last)
+    refreshed = next(row for row in evidence[0]["variants"]["target_refresh"] if row["status"] == "PENDING")
+    assert abs(refreshed["tp1"] - 1.99379) < 1e-8 and abs(refreshed["tp2"] - 1.98585) < 1e-8
+    assert refreshed["tp1_known_at"] == "2026-11-18 22:00"
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ name: KK EURNZD rejection acceptance
 on:
   push:
     branches: [research/kk-full-20261129]
-    paths: [.github/workflows/kk-eurnzd-acceptance.yml]
+    paths: [slk/kk_eurnzd_acceptance.py, .github/workflows/kk-eurnzd-acceptance.yml]
   workflow_dispatch:
 permissions:
   contents: read

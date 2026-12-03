@@ -643,6 +643,48 @@ def _ranked_daily_support(px, sell):
     return supports
 
 
+def _refresh_ranked_tp1(px, order, sell):
+    """Find a standing H4/D wick target when the ranked order becomes actionable."""
+    active = order["active"]
+    price, stop, story_target = (order[key] for key in ("entry", "stop", "tp2"))
+    risk = stop - price if sell else price - stop
+    H = px.h1
+    wick = "low" if sell else "high"
+    cutoff = int(np.searchsorted(H["end"], active, "right"))
+
+    def swept(level, since):
+        first = int(np.searchsorted(H["start"], since, "left"))
+        observed = H[wick][first:cutoff]
+        return bool(np.any(observed <= level if sell else observed >= level))
+
+    choices = []
+    for tf in ("H4", "D"):
+        bars = px.bars(tf)
+        count = int(np.searchsorted(bars["end"], active, "right"))
+        for i, kind, _, known in pivots(bars["close"][:count], px.cfg["pivot"]):
+            if kind != ("L" if sell else "H"):
+                continue
+            target = float(bars[wick][i])
+            reward = price - target if sell else target - price
+            within_story = (target - story_target if sell else story_target - target) > px.P * 1e-6
+            if within_story and reward >= px.cfg["tp1_min_rr"] * risk and not swept(target, bars["end"][i]):
+                choices.append((reward, tf, target, bars["end"][known]))
+    original = order["tp1"]
+    if choices:
+        reward, tf, target, known = min(choices)
+        source = f"{tf} unswept swing wick"
+    elif swept(original, order.get("level_known_at", active)):
+        target = story_target
+        reward = abs(price - target)
+        known = None
+        source = "story target; earlier TP1 already reached"
+    else:
+        return order
+    return {**order, "tp1": target, "R_tp1": round(reward / risk, 2),
+            "prior_tp1": original, "tp1_source": source,
+            "tp1_known_at": _s(known) if known is not None else None}
+
+
 def _ranked_entry(px, story, sell, t_bo, t_conf, t_end, base):
     """Select a visible level and keep its order until fill, expiry or story end."""
     from dataclasses import replace
@@ -773,6 +815,8 @@ def _ranked_entry(px, story, sell, t_bo, t_conf, t_end, base):
             last = {**base, "status": status, "note": "Selected level has no qualifying confirmation"}
             selection["status"] = status
         else:
+            if cfg.get("refresh_ranked_tp1", False):
+                order = _refresh_ranked_tp1(px, order, sell)
             order, filled = _walk(px, [order], sell, t_end)
             last = {**base, **{k: v for k, v in order.items() if k not in ("active", "expires", "level_known_at")},
                     "created_time": _s(order["active"]), "candidates": len(accepted)}
