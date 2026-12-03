@@ -542,6 +542,51 @@ def _walk(px, cands, sell, t_end):
     return cur, f
 
 
+def _confirm_entry(px, candidate, sell, route, t_end):
+    """Opt-in confirmation at the selected level, followed by a new limit retest."""
+    from . import user_alerts
+
+    tf = route["timeframe"]
+    models = route["models"]
+    origin = candidate["active"]
+    expires = min(candidate["expires"], t_end)
+    if origin >= expires:
+        return None
+    now = pd.Timestamp(px.h1["end"][-1], tz="UTC")
+    if tf not in px._confirmation_bars:
+        px._confirmation_bars[tf] = user_alerts.complete_bars(px.h1df, tf, now, px.pair)
+    bars = px._confirmation_bars[tf]
+    created = int(pd.Timestamp(origin, tz="UTC").timestamp())
+    watch = {"timeframe": tf, "scope": "at_level", "level": candidate["entry"], "created_at": created}
+    side = "SELL" if sell else "BUY"
+    stop = candidate["stop"]
+    for i, bar in enumerate(bars):
+        started, closed = _t(bar["start"]), _t(bar["end"])
+        if started < origin:
+            continue
+        if closed >= expires:
+            break
+        if (bar["high"] >= stop) if sell else (bar["low"] <= stop):
+            break
+        for model in models:
+            detail = user_alerts.confirmation_detail({**watch, "condition": model}, bars, i, side)
+            if detail is None:
+                continue
+            price = detail["pattern_level"]
+            risk = (stop - price) if sell else (price - stop)
+            reward1 = (price - candidate["tp1"]) if sell else (candidate["tp1"] - price)
+            reward2 = (price - candidate["tp2"]) if sell else (candidate["tp2"] - price)
+            if (risk <= 0 or not px.cfg.get("min_stop_pips", 0.0) <= risk / px.P <= px.cfg["max_stop_pips"]
+                    or reward1 <= 0 or reward2 / risk < px.cfg["min_rr_tp2"]):
+                continue
+            return {**candidate, "parent_entry": candidate["entry"], "parent_tf": candidate["tf"],
+                    "confirmation_model": model, "confirmation_tf": tf,
+                    "confirmation_closed_at": _s(closed), "entry": price, "active": closed,
+                    "stop_pips": round(risk / px.P, 1), "R_tp1": round(reward1 / risk, 2),
+                    "R_tp2": round(reward2 / risk, 2)}
+    return None
+
+
 def find_entry(px, story):
     cfg = px.cfg
     sell = story["side"] == "SELL"
@@ -554,6 +599,9 @@ def find_entry(px, story):
     notes = []
     models = cfg.get("entry_models") or MODELS
     mode = cfg.get("alignment") or "off"
+    routes = cfg.get("entry_confirmation_routes", {}).get(story["story"], {})
+    if routes:
+        px._confirmation_bars = {}
     for tf in cfg["entry_tfs"][story["story"]]:
         cands = []
         for m in models:
@@ -569,6 +617,16 @@ def find_entry(px, story):
                 notes.append(f"{tf}{'' if m == 'continuation' else ' ' + m}: wide_stop {why['wide_stop']}, no_room {why['no_room']}")
         if not cands:
             continue
+        if routes:
+            confirmed = []
+            for candidate in cands:
+                route = routes.get(candidate["tf"])
+                selected = _confirm_entry(px, candidate, sell, route, t_end) if route else candidate
+                if selected is not None:
+                    confirmed.append(selected)
+            if not confirmed:
+                return {**base, "status": "NO_SETUP", "note": f"{tf}: no qualifying entry confirmation"}
+            cands = confirmed
         c, f = _walk(px, cands, sell, t_end)
         row = {**base, **{k: v for k, v in c.items() if k not in ("active", "expires")},
                "created_time": _s(c["active"]), "candidates": len(cands)}
