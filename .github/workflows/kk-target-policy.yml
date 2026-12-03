@@ -1,0 +1,32 @@
+name: KK 3R fallback and liquidity exit policy
+on:
+  push:
+    branches: [research/kk-full-20261129]
+    paths: [.github/workflows/kk-target-policy.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/research/kk-full-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pytest
+      - run: python -m pytest -q tests/test_kk_target_policy.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: kk-expanded-exit-report
+          run-id: 47192252380
+          github-token: ${{ github.token }}
+          path: expanded
+      - run: python -m slk.kk_target_policy
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-target-policy-comparison
+          path: target-policy
+          if-no-files-found: error
