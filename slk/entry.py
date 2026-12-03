@@ -202,7 +202,17 @@ class _Pair:
 
     def bars(self, tf):
         if tf not in self._bars:
-            self._bars[tf] = _arrays(resample(self.h1df, tf))
+            bars = resample(self.h1df, tf)
+            if self.cfg.get("ranked_entry_selection", False) and tf in ("H2", "H4") and len(bars):
+                from .candles import _key
+
+                hours = int(tf[1:])
+                counts = pd.Series(_key(self.h1df.index.drop_duplicates(), tf)).value_counts()
+                keys = _key(pd.DatetimeIndex(bars["start"]), tf)
+                spans = bars["end"] - bars["start"]
+                complete = (counts.reindex(keys).to_numpy() == hours) & (spans == pd.Timedelta(hours=hours))
+                bars = bars.loc[complete]
+            self._bars[tf] = _arrays(bars)
         return self._bars[tf]
 
     def piv(self, tf):
@@ -613,8 +623,30 @@ def _confirm_entry(px, candidate, sell, route, t_end):
     return None
 
 
+def _ranked_daily_support(px, sell):
+    """Daily rejection lines supply confluence only after their own candle closes."""
+    bars = px.bars("D")
+    signs = bars["close"]
+    tolerance = px.cfg["tap_tol_pips"] * px.P
+    supports = []
+    for first in _third_candle_rejections(bars, sell, tolerance):
+        rejection = first + 2
+        price = signs[first]
+        subsequent = signs[rejection + 1:]
+        breaches = np.flatnonzero(subsequent > price if sell else subsequent < price)
+        known = nominal_end(pd.Timestamp(bars["start"][rejection], tz="UTC"), "D").to_datetime64()
+        reclaimed = None
+        if len(breaches):
+            breached = rejection + 1 + breaches[0]
+            reclaimed = nominal_end(pd.Timestamp(bars["start"][breached], tz="UTC"), "D").to_datetime64()
+        supports.append((price, known, reclaimed))
+    return supports
+
+
 def _ranked_entry(px, story, sell, t_bo, t_conf, t_end, base):
     """Select a visible level and keep its order until fill, expiry or story end."""
+    from dataclasses import replace
+
     from .kk_level_audit import Level, rank_levels
 
     cfg = px.cfg
@@ -654,6 +686,7 @@ def _ranked_entry(px, story, sell, t_bo, t_conf, t_end, base):
     by_key = {key(plan): plan for plan in inventory + candidates if plan["tf"] in ("H4", "H2")}
     rejected_alignment = {key(plan) for plan in by_key.values() if not aligned(plan)}
     last_close = px.h1["end"][-1]
+    daily_support = _ranked_daily_support(px, sell) if by_key else []
     selected = []
     last = None
     resume = t_conf
@@ -680,14 +713,26 @@ def _ranked_entry(px, story, sell, t_bo, t_conf, t_end, base):
             window = (bars["end"] > plan["level_known_at"]) & (bars["end"] <= now)
             crossed = bars["close"] > plan["entry"] if sell else bars["close"] < plan["entry"]
             breaches = bars["end"][window & crossed]
-            overlap = tuple(sorted({other["tf"] for other in visible if other["tf"] != plan["tf"]
-                                    and np.isclose(other["entry"], plan["entry"], rtol=0, atol=px.P / 100)}))
             kind = "qmr" if plan["model"] == "qmr" else plan.get("level_kind", "breakout")
             level = Level(plan["tf"], kind, plan["entry"], plan["level_known_at"],
-                          plan["model"] != "qmr" or plan["bo_candle"] != 0, plan["stop"], overlap,
-                          breaches[0] if breaches.size else None)
+                          plan["model"] != "qmr" or plan["bo_candle"] != 0, plan["stop"],
+                          reclaimed_at=breaches[0] if breaches.size else None)
             if level not in exposures or key(plan) in accepted:
                 exposures[level] = plan
+        valid_support = [
+            level for level in exposures if level.third_candle_rejection and level.reclaimed_at is None
+            and key(exposures[level]) in accepted
+            and (market_close <= level.price if sell else market_close >= level.price)
+        ]
+        with_support = {}
+        for level, plan in exposures.items():
+            same_price = lambda price: np.isclose(price, level.price, rtol=0, atol=px.P / 100)
+            supporting = {other.tf for other in valid_support if other.tf != level.tf and same_price(other.price)}
+            if any(same_price(price) and known <= now and (reclaimed is None or reclaimed > now)
+                   for price, known, reclaimed in daily_support):
+                supporting.add("D")
+            with_support[replace(level, supporting_timeframes=tuple(sorted(supporting)))] = plan
+        exposures = with_support
         ranked, excluded = rank_levels(exposures, sell, market_close, story["target"], cfg["min_rr_tp2"])
         reasons.extend({"tf": level.tf, "entry": float(level.price), "reason": reason} for level, reason in excluded)
         for level in ranked:
@@ -701,9 +746,24 @@ def _ranked_entry(px, story, sell, t_bo, t_conf, t_end, base):
         else:
             selected.append({"at": _s(now), "status": "NO_ELIGIBLE_LEVEL", "excluded": reasons})
             continue
+        alternatives = []
+        for other in ranked:
+            if other == level or key(exposures[other]) not in accepted or (other.kind == "qmr") == (level.kind == "qmr"):
+                continue
+            qmr, breakout = (level, other) if level.kind == "qmr" else (other, level)
+            qmr_plan, breakout_plan = accepted[key(exposures[qmr])], accepted[key(exposures[breakout])]
+            qmr_entry, qmr_stop = qmr_plan["entry"], qmr_plan["stop"]
+            bo_entry, bo_stop = breakout_plan["entry"], breakout_plan["stop"]
+            covers = bo_entry <= qmr_entry <= qmr_stop <= bo_stop if sell else bo_entry >= qmr_entry >= qmr_stop >= bo_stop
+            if covers:
+                alternatives.append({"breakout_entry": float(bo_entry), "breakout_stop": float(bo_stop),
+                                     "qmr_entry": float(qmr_entry), "qmr_stop": float(qmr_stop),
+                                     "breakout_rr": float(breakout_plan["R_tp2"])})
         selection = {"at": _s(now), "status": "SELECTED", "tf": level.tf, "level_kind": level.kind,
                      "entry": float(level.price), "known_at": _s(level.known_at),
                      "confluence": level.supporting_timeframes, "excluded": reasons}
+        if alternatives:
+            selection["breakout_stop_covers_qmr"] = alternatives
         selected.append(selection)
         expires = min(candidate["expires"], t_end)
         route = routes.get(candidate["tf"])
@@ -896,6 +956,7 @@ def find_entries(pair, h1, stories, cfg=None, story_cfg=None, sim=True):
         r.pop("_fill", None)
         out.append(r)
     return out
+
 
 
 

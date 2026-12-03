@@ -4,6 +4,7 @@ on:
     branches: [research/kk-full-20261129]
     paths:
       - slk/kk_chfjpy_qmr_replay.py
+      - slk/entry.py
       - .github/workflows/kk-chfjpy-qmr.yml
   workflow_dispatch:
 permissions:

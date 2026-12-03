@@ -20,7 +20,7 @@ def candidate(tf, hour, price, expires=12):
 
 @pytest.fixture
 def build(monkeypatch):
-    def run(plans, highs, blocked=()):
+    def run(plans, highs, blocked=(), timeframe_closes=None):
         def candidates(px, tf, *args):
             px._ranking_inventory.extend(p for p in (*plans, *blocked) if p["tf"] == tf)
             return [p for p in plans if p["tf"] == tf], {}
@@ -29,10 +29,19 @@ def build(monkeypatch):
         start = np.array([clock(hour) for hour in range(len(highs))], dtype="datetime64[ns]")
         tape = {"start": start, "end": start + np.timedelta64(1, "h"),
                 "high": np.array(highs), "close": np.full(len(start), 97.0)}
+        daily = {key: values[:0] for key, values in tape.items()}
+        daily.update(open=daily["close"], low=daily["close"])
+
+        def bars(tf):
+            if tf == "D":
+                return daily
+            closes = (timeframe_closes or {}).get(tf, tape["close"])
+            return {**tape, "close": np.asarray(closes)}
+
         px = SimpleNamespace(
             cfg={**entry.DEFAULT, "entry_tfs": {"D": ("H4", "H2")}, "entry_models": ("continuation",),
                  "alignment": "off"},
-            P=0.01, h1=tape, bars=lambda tf: tape,
+            P=0.01, h1=tape, bars=bars,
         )
         return entry._ranked_entry(px, {"story": "D", "target": 90}, True, clock(0), clock(0), clock(14), {})
 
@@ -101,3 +110,33 @@ def test_h2_own_qm_waits_for_break_and_directional_confirmation():
     assert candidate["tf"] == candidate["qm_tf"] == "H2"
     assert candidate["neckline_known_at"] == "2026-11-16 02:00"
     assert candidate["active"] == confirm
+
+
+def test_reclaimed_h2_does_not_add_confluence(build):
+    h2 = {**candidate("H2", 4, 101), "level_known_at": clock(2)}
+    result = build([h2, candidate("H4", 4, 101)], [97, 97, 97, 97, 101],
+                   timeframe_closes={"H2": [97, 97, 102, 97, 97]})
+    assert result["tf"] == "H4"
+    assert not result["level_selection"][0]["confluence"]
+
+
+def test_daily_support_only_counts_while_known_and_unreclaimed(build, monkeypatch):
+    monkeypatch.setattr(entry, "_ranked_daily_support", lambda px, sell: [(101, clock(3), clock(5))])
+    for hour, expected in [(2, ()), (4, ("D",)), (6, ())]:
+        result = build([candidate("H4", hour, 101)], [97] * hour + [101])
+        assert result["level_selection"][0]["confluence"] == expected
+
+
+def test_ranked_pair_omits_forming_and_incomplete_h4_bars():
+    import pandas as pd
+
+    index = pd.to_datetime(["2026-11-26 22:00Z", "2026-11-26 23:00Z",
+                            "2026-11-27 01:00Z", "2026-11-27 02:00Z",
+                            "2026-11-27 03:00Z", "2026-11-27 04:00Z",
+                            "2026-11-27 05:00Z", "2026-11-27 06:00Z"])
+    h1 = pd.DataFrame(1.0, index=index, columns=["open", "high", "low", "close"])
+    ranked = entry._Pair("GBPUSD", h1, {"ranked_entry_selection": True})
+    baseline = entry._Pair("GBPUSD", h1, {})
+    assert list(ranked.bars("H4")["end"]) == [np.datetime64("2026-11-27T06", "ns")]
+    assert len(baseline.bars("H4")["end"]) == 3
+
