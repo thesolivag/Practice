@@ -1,0 +1,65 @@
+name: KK September and October holdout
+on:
+  push:
+    branches: [research/kk-full-20261129]
+    paths: [.github/workflows/kk-historical-holdout.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: kk-historical-holdout
+  cancel-in-progress: false
+jobs:
+  replay:
+    if: github.ref == 'refs/heads/research/kk-full-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        period: ['2026-09', '2026-10']
+        pair: [AUDCAD, CADJPY, CHFJPY, EURNZD, EURUSD, GBPUSD, NZDCHF]
+    env:
+      KK_REPLAY_PERIOD: ${{ matrix.period }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests
+      - uses: actions/download-artifact@v4
+        with:
+          name: kk-full-inputs
+          run-id: 46328565689
+          github-token: ${{ github.token }}
+          path: inputs
+      - run: python -u -m slk.kk_ranked_vs_legacy replay --pair ${{ matrix.pair }} --out output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-ranked-${{ matrix.period }}-${{ matrix.pair }}
+          path: output
+          if-no-files-found: error
+  report:
+    needs: replay
+    strategy:
+      fail-fast: false
+      matrix:
+        period: ['2026-09', '2026-10']
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kk-ranked-${{ matrix.period }}-*
+          path: replays
+      - run: python -u -m slk.kk_ranked_vs_legacy report --out report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-holdout-${{ matrix.period }}
+          path: report
+          if-no-files-found: error
+

@@ -1,5 +1,6 @@
 """Small matched legacy/ranked replay on the completed frozen study inputs."""
 import argparse
+import os
 from collections import Counter
 from pathlib import Path
 
@@ -10,8 +11,9 @@ from .kk_full_replay import dump, frame, load_pair, outcome, read
 
 
 PAIRS = ("AUDCAD", "CADJPY", "CHFJPY", "EURNZD", "EURUSD", "GBPUSD", "NZDCHF")
-START = pd.Timestamp("2026-11-09", tz="UTC")
-END = pd.Timestamp("2026-11-29", tz="UTC")
+PERIOD = os.environ.get("KK_REPLAY_PERIOD")
+START = pd.Timestamp(PERIOD + "-01" if PERIOD else "2026-11-09", tz="UTC")
+END = START + pd.offsets.MonthBegin(1) if PERIOD else pd.Timestamp("2026-11-29", tz="UTC")
 ARMS = {
     "legacy": {},
     "ranked_research": {
@@ -21,6 +23,7 @@ ARMS = {
         "qmr_rejection_ladder": True,
         "qmr_shoulder_entry": True,
         "qmr_h2_pivot_order": 1,
+        "rejection_candle_break_entries": PERIOD is not None,
     },
 }
 KEY_FIELDS = ("story", "tap_time", "confirm_time", "side", "tf", "model", "entry", "stop", "created_time")
@@ -151,6 +154,7 @@ def summarize(source, out):
     assumptions = [
         "Daily-story entries only. Both arms use the frozen direction and NO_TRADE settings. The ranked arm"
         " includes H4/H2 ranking, one-bar H2 QMR pivots, shoulder carry-forward, close-line breaks and linked rejection discovery.",
+        "The historical holdout also enables trading a standing close pivot broken by the rejection candle. This is a research option.",
         "A pending configuration is counted once per story and structural order signature. Scanner status counts"
         " describe observed evaluation rows. A confirmed raw pattern with no daily story is outside this scan.",
         "The common execution model starts a two-hour limit window at the first observed, permitted PENDING"
