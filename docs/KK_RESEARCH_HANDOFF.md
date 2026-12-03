@@ -2,6 +2,10 @@
 
 The research branch is `research/kk-full-20261129` in `thesolivag/Practice`. The history of verified changes is linked below. The demo and production branch is `claude-kevin-king`. Research flags and GitHub Actions do not change its execution or send orders. Use the Solivag GitHub connection. Reuse frozen input artifacts for historical comparisons and use Actions for heavy replays. [Research branch](https://github.com/thesolivag/Practice/tree/research/kk-full-20261129) · [Demo branch](https://github.com/thesolivag/Practice/tree/claude-kevin-king)
 
+## Production paper rollout
+
+Dec 3, 2026: production commit [16c5be45](https://github.com/thesolivag/Practice/commit/16c5be45d2acf37d4c3c6918f006152cea357bae) enables ranked KK signals for the owner's paper scan. The rollout uses H4-first daily ranking, configured H2 fallback, a two-hour pending window and one fixed 3R paper target. Directional approval and NO_TRADE gates remain in force. The liquidity-first exit remains experimental. The live workflow skips demo execution, and the demo worker rejects invocation before broker or database work while paper-only mode is enabled. Existing broker orders or positions were not modified by this rollout. [Production KK scan](https://github.com/thesolivag/Practice/actions/runs/47209575151)
+
 ## Model and execution rules
 
 - Evaluate only closed candles and confirm the directional story before arming an order. Record detection, bias and other NO_TRADE checks, order approval, fill and outcome separately. To isolate the initial external-liquidity restriction, keep direction and every other gate in both arms.
