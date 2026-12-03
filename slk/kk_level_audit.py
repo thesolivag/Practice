@@ -18,7 +18,26 @@ class Level:
     reclaimed_at: np.datetime64 | None = None
 
 
-def scan_levels(bars, tf, sell, start, at, cfg, pip, pivot_order):
+def linked_rejection_breaks(bars, sell, tolerance, pivot_order):
+    """Research hypothesis: a rejection candle's close can form its own break level.
+
+    The original rejected line and the later broken pivot remain distinct.
+    Yield only the first strict close through each confirmed pivot.
+    """
+    rejection_pivots = {int(first) + 2: int(first)
+                        for first in entry._third_candle_rejections(bars, sell, tolerance)}
+    closes = bars["close"]
+    direction = "L" if sell else "H"
+    for pivot, kind, level, known in entry.pivots(closes, pivot_order):
+        if kind != direction or pivot not in rejection_pivots:
+            continue
+        broken = closes[known + 1:] < level if sell else closes[known + 1:] > level
+        bars_after = np.flatnonzero(broken)
+        if len(bars_after):
+            yield rejection_pivots[pivot], pivot, known + int(bars_after[0]) + 1
+
+
+def scan_levels(bars, tf, sell, start, at, cfg, pip, pivot_order, *, allow_linked_rejection=False):
     """Find broken close pivots and QMs using only closed bars through at."""
     B = {key: values[bars["end"] <= at] for key, values in bars.items()}
     closes = B["close"]
@@ -50,6 +69,10 @@ def scan_levels(bars, tf, sell, start, at, cfg, pip, pivot_order):
         if B["end"][j] >= start:
             stop, _ = entry._stop(pattern, sell, cfg, pip)
             levels.append(record("breakout", pattern["line"], j, True, stop))
+    if allow_linked_rejection:
+        for _, pivot, j in linked_rejection_breaks(B, sell, cfg["tap_tol_pips"] * pip, pivot_order):
+            if B["end"][j] >= start:
+                levels.append(record("linked_breakout", closes[pivot], j, True, B[wick][j]))
     completed_lines = {level.price for level in levels if level.third_candle_rejection}
     for i in sorted(rejected):
         j = i + 2
@@ -95,3 +118,32 @@ def rank_levels(levels, sell, market_close, target, min_reward_risk):
         len(set(level.supporting_timeframes)), level.kind == "qmr", level.known_at,
     ), reverse=True)
     return eligible, reasons
+
+def scl_candidates(px, tf, story, sell, t_bo, t_conf, t_end):
+    """Adapt the linked-rejection hypothesis to the opt-in research scanner."""
+    if tf != "H4":
+        return [], {}
+    bars = px.bars(tf)
+    cfg = px.cfg
+    out, why = [], {"wide_stop": 0, "no_room": 0}
+    tolerance = cfg["tap_tol_pips"] * px.P
+    for first, pivot, j in linked_rejection_breaks(bars, sell, tolerance, cfg["pivot"]):
+        close_at = bars["end"][j]
+        active = max(t_conf, close_at)
+        if close_at < t_bo or active >= t_end:
+            continue
+        if cfg.get("candidate_active_at") is not None and active != cfg["candidate_active_at"]:
+            continue
+        level = float(bars["close"][pivot])
+        buffer = cfg["stop_buffer_pips"] * px.P
+        stop = float(bars["high"][j] + buffer if sell else bars["low"][j] - buffer)
+        candidate = entry._setup(px, tf, story, sell, level, stop, j, t_conf, why, {
+            "model": "continuation", "level_kind": "linked_rejection_breakout",
+            "stop_at": "breakout_wick", "c1_time": entry._s(bars["start"][first]),
+            "rejection_line": float(bars["close"][first]),
+            "rejection_closed_at": entry._s(bars["end"][pivot]),
+            "level_break_closed_at": entry._s(close_at),
+        })
+        if candidate and candidate["active"] < candidate["expires"]:
+            out.append(candidate)
+    return out, why

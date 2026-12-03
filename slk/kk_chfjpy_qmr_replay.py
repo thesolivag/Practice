@@ -1,12 +1,11 @@
-"""Replay the CHFJPY chart using closed candles and read-only broker history."""
+"""Replay chart acceptance cases using closed candles and read-only broker history."""
 from pathlib import Path
 import os
 
 import numpy as np
 import pandas as pd
 
-from ctrader.client import CTraderClient
-from . import candles, entry, live
+from . import candles, entry, kk_level_audit, live
 from .kk_full_replay import dump, frame
 
 
@@ -20,6 +19,12 @@ if PAIR == "GBPUSD":
     FILL = pd.Timestamp("2026-11-30 13:00", tz="UTC")
     CHART_ENTRY = 1.31024
     CHART_STOP = 1.31212
+elif PAIR == "AUDCAD":
+    START = pd.Timestamp("2026-11-13 12:00", tz="UTC")
+    END = pd.Timestamp("2026-11-16 11:00", tz="UTC")
+    FILL = pd.Timestamp("2026-11-16 02:00", tz="UTC")
+    CHART_ENTRY = .96666
+    CHART_STOP = .96762
 
 
 def inspect_h4(px, start, now):
@@ -52,13 +57,14 @@ def inspect_h4(px, start, now):
 def chart_entry_audit(history, evidence):
     """Show when the chart entry was first eligible and what the following H1 bars prove."""
     plans = {}
-    variants = {"carry_h4_shoulder", "carry_h4_shoulder_h1_enabled"}
+    variants = {"carry_h4_shoulder", "carry_h4_shoulder_h1_enabled", "ranked"}
+    pip = .01 if PAIR == "CHFJPY" else .0001
     for clock in evidence:
         for name, scan in clock["comparison"].items():
             if name not in variants:
                 continue
             for plan in scan["approved_scanner_rows"]:
-                if abs(plan.get("entry", 0) - CHART_ENTRY) > 1e-6:
+                if abs(plan.get("entry", 0) - CHART_ENTRY) > pip * .3 + 1e-9:
                     continue
                 key = (name, plan["story"], plan["tap_time"], plan["created_time"])
                 state = plans.setdefault(key, {"first_observed_utc": clock["at"], "plan": plan,
@@ -70,27 +76,39 @@ def chart_entry_audit(history, evidence):
         decision = pd.Timestamp(state["plan"]["created_time"], tz="UTC")
         enrolled = max(decision, state["first_observed_utc"])
         retest = history[history.index >= enrolled]
-        reached = retest[retest.high >= CHART_ENTRY]
+        reached = retest[retest.high >= state["plan"]["entry"]]
         state["first_subsequent_h1_touch"] = ({"open_utc": reached.index[0], **reached.iloc[0].to_dict()}
                                               if not reached.empty else None)
         state["touched_within_two_hour_expiry"] = bool(
             not reached.empty and reached.index[0] < enrolled + pd.Timedelta(hours=2))
-        state["chart_stop_difference_pips"] = round((state["plan"]["stop"] - CHART_STOP) / .01, 2)
+        state["chart_stop_difference_pips"] = round((state["plan"]["stop"] - CHART_STOP) / pip, 2)
     return [{"variant": key[0], **state} for key, state in plans.items()]
 
 
 def main():
+    from ctrader.client import CTraderClient
+
     warmup = START - pd.Timedelta(days=live.HISTORY_DAYS + 4)
     with CTraderClient(env="demo") as client:
         rows = client.trendbar_rows(PAIR, "H1", warmup.to_pydatetime(), END.to_pydatetime())
     history = frame(sorted({int(row[0]): row for row in rows}.values(), key=lambda row: row[0]))
+    replay(history, warmup)
+
+
+def replay(history, warmup):
     if FILL not in history.index or history.index[0] > warmup + pd.Timedelta(days=4):
-        raise ValueError("CHFJPY history missing the alert candle or bias warmup")
+        raise ValueError(f"{PAIR} history missing the reference candle or bias warmup")
     cfg, ecfg, settings = live.build_cfg({"demo_execution_enabled": "on"})
     ecfg.update(causal_open_horizon=True, enumerate_qm_triggers=True)
     resample = entry.resample
     evidence = []
     gbpusd = PAIR == "GBPUSD"
+    audcad = PAIR == "AUDCAD"
+    ranked = {"ranked_entry_selection": True, "linked_rejection_entries": True,
+              "continuation_break_on_close_line": True, "qmr_rejection_ladder": True,
+              "qmr_shoulder_entry": True}
+    if audcad:
+        ranked["qmr_h2_pivot_order"] = 1
     memo = {}
     with candles.market(PAIR):
         for now in history.index + pd.Timedelta(hours=1):
@@ -120,8 +138,11 @@ def main():
                         "continuation_break_on_close_line": True,
                         "qmr_rejection_ladder": True, "qmr_shoulder_entry": True,
                     }))
+                if audcad:
+                    variants = (("baseline_defaults", {}),)
+                variants = (*variants, ("ranked", ranked))
                 for label, options in variants:
-                    params = {**ecfg, **options, "entry_models": ("continuation", "qmr") if gbpusd else ("qmr",)}
+                    params = {**ecfg, **options, "entry_models": ("continuation", "qmr") if gbpusd or audcad else ("qmr",)}
                     plans = entry.find_entries(PAIR, prefix, eligible, params, cfg, sim=False)
                     stamp = now.tz_convert(None).to_datetime64()
                     raw_cfg = {**entry.DEFAULT, **params, "candidate_active_at": stamp, "min_rr_tp2": 0.0}
@@ -132,10 +153,19 @@ def main():
                     raw_story = {"story": "D", "tap_time": str(origin), "target": float(prefix.low.min())}
                     detections = []
                     for tf in params["entry_tfs"]["D"]:
-                        found, _ = entry._qmr_candidates(px, tf, raw_story, True, origin,
-                                                         np.datetime64("2262-01-01", "ns"))
+                        horizon = np.datetime64("2262-01-01", "ns")
+                        if audcad and label == "ranked" and tf == "H2":
+                            found, _, _ = entry._qmr_shoulder_candidates(
+                                px, raw_story, True, origin, horizon, tf, ranked["qmr_h2_pivot_order"],
+                            )
+                        else:
+                            found, _ = entry._qmr_candidates(px, tf, raw_story, True, origin, horizon)
                         detections.extend(found)
-                    if gbpusd:
+                    if gbpusd or audcad:
+                        if label == "ranked":
+                            linked, _ = kk_level_audit.scl_candidates(px, "H4", raw_story, True, origin,
+                                                                      origin, np.datetime64("2262-01-01", "ns"))
+                            detections.extend(linked)
                         h4 = px.bars("H4")
                         for pattern in px.pats("H4", True):
                             if h4["end"][pattern["bo"]] == stamp:
@@ -148,7 +178,7 @@ def main():
                     traces[label] = {"fresh_patterns": detections, "approved_scanner_rows": plans}
             finally:
                 entry.resample = resample
-            if not gbpusd and now.hour in (2, 6, 10, 14, 18, 22):
+            if not gbpusd and not audcad and now.hour in (2, 6, 10, 14, 18, 22):
                 h4_trace = inspect_h4(px, START, now)
                 traces["H4_diagnostic"] = h4_trace
             bias_evidence = [{k: b.get(k) for k in ("story", "status", "side", "tap_time", "confirm_time",
@@ -159,11 +189,32 @@ def main():
                              "confirmed_sell_bias": [b for b in bias_evidence
                                                      if b["side"] == "SELL" and b["status"] == "CONFIRMED"],
                              "comparison": traces})
+    summary = chart_entry_audit(history, evidence)
+    chart_tolerance = .00003 if PAIR != "CHFJPY" else .003
+    raw_matches = [
+        {"at": row["at"], "entry": d["entry"], "tf": d["tf"], "model": d["model"],
+         "kind": d.get("level_kind"), "stop": d["stop"], "neckline_known_at": d.get("neckline_known_at"),
+         "rejection_line": d.get("rejection_line")}
+        for row in evidence for d in row["comparison"]["ranked"]["fresh_patterns"]
+        if abs(d["entry"] - CHART_ENTRY) <= chart_tolerance
+    ]
+    print(f"{PAIR}: ranked chart detections={len(raw_matches)}, matching scanner states={len(summary)}", flush=True)
     dump(Path(f"qmr-replay/{PAIR}.json"), {"data_source": "cTrader demo H1 bid", "settings": "code defaults with demo structural stop; H1-enabled diagnostic is hypothetical", "chart_entry": CHART_ENTRY, "chart_stop": CHART_STOP,
-                                         "chart_entry_audit": chart_entry_audit(history, evidence),
-                                         "alert_entry": None if gbpusd else 189.785, "reference_candle_utc": FILL,
+                                         "chart_entry_audit": summary, "ranked_raw_chart_matches": raw_matches,
+                                         "alert_entry": 189.785 if PAIR == "CHFJPY" else None, "reference_candle_utc": FILL,
                                          "nov30_h1": {str(t): row.to_dict() for t, row in history.iterrows() if gbpusd and t.date() == FILL.date()},
                                          "evidence": evidence})
+    if gbpusd:
+        assert any(row["kind"] == "linked_rejection_breakout" for row in raw_matches), "GBPUSD linked H4 level missing"
+        prohibited = [b for row in evidence if row["at"].date() == FILL.date()
+                      for b in row["confirmed_sell_bias"] if b["story"] == "D"]
+        assert any("external liquidity" in (b["no_trade_reason"] or "") for b in prohibited), "GBPUSD liquidity veto missing"
+        assert not any(p["variant"] == "ranked" for p in summary), "GBPUSD vetoed level sent to scanner"
+    else:
+        ranked_entries = [item for item in summary if item["variant"] == "ranked"]
+        assert any(item["last_scanner_status"] == "TRIGGERED" for item in ranked_entries), (
+            f"{PAIR} ranked scanner did not reproduce chart retest")
+
 
 
 if __name__ == "__main__":

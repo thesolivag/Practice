@@ -1,4 +1,4 @@
-name: CHFJPY research QMR replay
+name: KK research chart acceptance
 on:
   push:
     branches: [research/kk-full-20261129]
@@ -12,8 +12,9 @@ jobs:
   replay:
     if: github.ref == 'refs/heads/research/kk-full-20261129'
     strategy:
+      fail-fast: false
       matrix:
-        pair: [CHFJPY, GBPUSD]
+        pair: [CHFJPY, GBPUSD, AUDCAD]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -29,9 +30,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -r requirements-dev.txt
-      - run: python -m pytest -q tests/test_qmr_shoulder_entry.py
+      - run: python -m pytest -q tests/test_qmr_shoulder_entry.py tests/test_kk_entry_confirmation.py tests/test_kk_level_audit.py tests/test_kk_linked_rejection.py tests/test_kk_ranked_entry.py
       - run: python -m slk.kk_chfjpy_qmr_replay
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: kk-${{ matrix.pair }}-chart-replay
           path: qmr-replay/${{ matrix.pair }}.json

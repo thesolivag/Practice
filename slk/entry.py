@@ -296,6 +296,14 @@ def _setup(px, tf, story, sell, entry, stop, bo, t_conf, why, extra):
     cfg, P = px.cfg, px.P
     B = px.bars(tf)
     n = len(B["close"])
+    ranked = getattr(px, "_ranking_inventory", None)
+    if ranked is not None:
+        formed = B["end"][bo]
+        active = max(formed, t_conf)
+        expiry_index = bo + cfg["retest_bars"]
+        expires = B["end"][expiry_index] if expiry_index < n else np.datetime64("2262-01-01", "ns")
+        ranked.append({"tf": tf, "entry": entry, "stop": stop, "tp2": story["target"], "level_known_at": formed,
+                       "active": active, "expires": expires, **extra})
     risk = (stop - entry) if sell else (entry - stop)
     if round(risk / P, 1) <= 0:  # stop on (or within 0.05 pip of) the entry: no stop at all
         return None
@@ -330,6 +338,8 @@ def _setup(px, tf, story, sell, entry, stop, bo, t_conf, why, extra):
     exp = B["end"][min(bo + cfg["retest_bars"], n - 1)]
     if bo + cfg["retest_bars"] > n - 1:
         exp = np.datetime64("2262-01-01", "ns")  # still waiting at the end of the data
+    if ranked is not None:
+        extra = {**extra, "level_known_at": formed}
     return {"tf": tf, "entry": entry, "stop": stop, "tp1": float(tp1), "tp2": float(tp2),
             "stop_pips": round(risk / P, 1), "R_tp1": round(abs(entry - tp1) / risk, 2),
             "R_tp2": round(r2, 2), "active": max(B["end"][bo], t_conf), "expires": exp, **extra}
@@ -342,10 +352,15 @@ def _candidates(px, tf, story, sell, t_bo, t_conf, t_end):
     kb = int(np.searchsorted(B["start"], t_bo, "right")) - 1  # entry bar holding the breakout candle start
     first = kb
     if cfg["skip_first"]:
-        tops = [p[0] for p in px.piv(tf) if p[0] > kb and p[1] == ("H" if sell else "L")]
+        tops = [p for p in px.piv(tf) if p[0] > kb and p[1] == ("H" if sell else "L")]
         if not tops:
             return [], {}
-        first = tops[0]
+        first = tops[0][0]
+        if getattr(px, "_ranking_inventory", None) is not None:
+            known = tops[0][3]
+            if known >= len(B["end"]):
+                return [], {}
+            t_conf = max(t_conf, B["end"][known])
     out, why = [], {"wide_stop": 0, "no_room": 0}
     for p in px.pats(tf, sell):
         if p["c1"] <= first:
@@ -361,18 +376,23 @@ def _candidates(px, tf, story, sell, t_bo, t_conf, t_end):
     return out, why
 
 
-def _qmr_shoulder_candidates(px, story, sell, t_conf, t_end):
-    """Carry a qualifying H4 rejection forward to its own QM neckline break."""
-    B, cfg, pip_size = px.bars("H4"), px.cfg, px.P
+def _qmr_shoulder_candidates(px, story, sell, t_conf, t_end, tf="H4", pivot_order=None):
+    """Carry a qualifying rejection forward to its own QM neckline break."""
+    B, cfg, pip_size = px.bars(tf), px.cfg, px.P
+    if pivot_order is None:
+        pivot_order = cfg["pivot"]
+        qms = px.qms(tf, sell)
+    else:
+        qms = qm_structures(B, pivots(B["close"], pivot_order), sell, cfg["qmr_max_bars"])
     rejection_starts = set(_third_candle_rejections(B, sell, cfg["tap_tol_pips"] * pip_size))
     t_tap = _t(story["tap_time"])
     at = cfg.get("candidate_active_at")
     out, why, preferred = [], {"wide_stop": 0, "no_room": 0}, set()
-    for qm in px.qms("H4", sell):
+    for qm in qms:
         shoulder = qm["shoulder_i"]
         if shoulder not in rejection_starts or shoulder + 2 >= qm["brk"]:
             continue
-        known = qm_known(qm, cfg["pivot"])
+        known = qm_known(qm, pivot_order)
         if known >= len(B["end"]):
             continue
         t_break = B["end"][known]
@@ -392,9 +412,9 @@ def _qmr_shoulder_candidates(px, story, sell, t_conf, t_end):
         buffer = cfg["stop_buffer_pips"] * pip_size
         stop = edge + buffer if sell else edge - buffer
         candidate = _setup(
-            px, "H4", story, sell, qm["shoulder"], stop, known, t_conf, why,
+            px, tf, story, sell, qm["shoulder"], stop, known, t_conf, why,
             {"model": "qmr", "c1_time": _s(B["start"][shoulder]),
-             "bo_candle": qm["brk"] - shoulder + 1, "qm_tf": "H4",
+             "bo_candle": qm["brk"] - shoulder + 1, "qm_tf": tf,
              "qm_shoulder": qm["shoulder"], "qm_neck": qm["neck"], "qm_head": qm["head"],
              "rejection_closed_at": _s(B["end"][shoulder + 2]),
              "neckline_known_at": _s(t_break), "stop_at": "qmr_breakout_wick"},
@@ -409,6 +429,12 @@ def _qmr_candidates(px, tf, story, sell, t_conf, t_end):
     if not ladder or px.cfg.get("qmr_entry", "trigger") != "trigger":
         return _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end)
     if tf != "H4":
+        cfg = px.cfg
+        pivot_order = cfg.get("qmr_h2_pivot_order")
+        if (tf == "H2" and getattr(px, "_ranking_inventory", None) is not None
+                and cfg.get("qmr_shoulder_entry", False) and pivot_order is not None):
+            candidates, why, _ = _qmr_shoulder_candidates(px, story, sell, t_conf, t_end, tf, pivot_order)
+            return candidates, why
         return [], {"wide_stop": 0, "no_room": 0}
     excluded_qms = ()
     if px.cfg.get("qmr_shoulder_entry", False):
@@ -587,6 +613,123 @@ def _confirm_entry(px, candidate, sell, route, t_end):
     return None
 
 
+def _ranked_entry(px, story, sell, t_bo, t_conf, t_end, base):
+    """Select a visible level and keep its order until fill, expiry or story end."""
+    from .kk_level_audit import Level, rank_levels
+
+    cfg = px.cfg
+    models = cfg.get("entry_models") or MODELS
+    mode = cfg.get("alignment") or "off"
+    routes = cfg.get("entry_confirmation_routes", {}).get(story["story"], {})
+    if routes:
+        px._confirmation_bars = {}
+    candidates = []
+    px._ranking_inventory = []
+    try:
+        for tf in cfg["entry_tfs"][story["story"]]:
+            if tf not in ("H4", "H2"):
+                continue
+            if "continuation" in models:
+                found, _ = _candidates(px, tf, story, sell, t_bo, t_conf, t_end)
+                candidates.extend(found)
+                if cfg.get("linked_rejection_entries", False):
+                    from .kk_level_audit import scl_candidates
+                    found, _ = scl_candidates(px, tf, story, sell, t_bo, t_conf, t_end)
+                    candidates.extend(found)
+            if "qmr" in models:
+                found, _ = _qmr_candidates(px, tf, story, sell, t_conf, t_end)
+                candidates.extend(found)
+        inventory = px._ranking_inventory
+    finally:
+        del px._ranking_inventory
+
+    def key(plan):
+        return (plan["tf"], plan["model"], plan["entry"], plan["level_known_at"], plan.get("c1_time"),
+                plan.get("level_kind"))
+
+    def aligned(plan):
+        return plan["model"] != "continuation" or mode == "off" or px.aligned(sell, plan["active"], mode)
+
+    accepted = {key(plan): plan for plan in candidates if aligned(plan)}
+    by_key = {key(plan): plan for plan in inventory + candidates if plan["tf"] in ("H4", "H2")}
+    rejected_alignment = {key(plan) for plan in by_key.values() if not aligned(plan)}
+    last_close = px.h1["end"][-1]
+    selected = []
+    last = None
+    resume = t_conf
+    clocks = {clock for plan in by_key.values() for clock in (plan["active"], plan["expires"])
+              if clock <= last_close}
+    while clocks:
+        now = min(clocks)
+        clocks.remove(now)
+        if now < resume or now >= t_end:
+            continue
+        idx = np.searchsorted(px.h1["end"], now, "right") - 1
+        if idx < 0:
+            continue
+        market_close = px.h1["close"][idx]
+        visible = [plan for plan in by_key.values() if plan["active"] <= now < plan["expires"]]
+        exposures = {}
+        reasons = []
+        for plan in visible:
+            if key(plan) in rejected_alignment:
+                reasons.append({"tf": plan["tf"], "entry": float(plan["entry"]),
+                                "reason": f"continuation is not aligned ({mode})"})
+                continue
+            bars = px.bars(plan["tf"])
+            window = (bars["end"] > plan["level_known_at"]) & (bars["end"] <= now)
+            crossed = bars["close"] > plan["entry"] if sell else bars["close"] < plan["entry"]
+            breaches = bars["end"][window & crossed]
+            overlap = tuple(sorted({other["tf"] for other in visible if other["tf"] != plan["tf"]
+                                    and np.isclose(other["entry"], plan["entry"], rtol=0, atol=px.P / 100)}))
+            kind = "qmr" if plan["model"] == "qmr" else plan.get("level_kind", "breakout")
+            level = Level(plan["tf"], kind, plan["entry"], plan["level_known_at"],
+                          plan["model"] != "qmr" or plan["bo_candle"] != 0, plan["stop"], overlap,
+                          breaches[0] if breaches.size else None)
+            if level not in exposures or key(plan) in accepted:
+                exposures[level] = plan
+        ranked, excluded = rank_levels(exposures, sell, market_close, story["target"], cfg["min_rr_tp2"])
+        reasons.extend({"tf": level.tf, "entry": float(level.price), "reason": reason} for level, reason in excluded)
+        for level in ranked:
+            plan = exposures[level]
+            if key(plan) not in accepted:
+                reasons.append({"tf": level.tf, "entry": float(level.price),
+                                "reason": "entry stop, target or timing rejected by the scanner"})
+                continue
+            candidate = {**accepted[key(plan)], "active": now}
+            break
+        else:
+            selected.append({"at": _s(now), "status": "NO_ELIGIBLE_LEVEL", "excluded": reasons})
+            continue
+        selection = {"at": _s(now), "status": "SELECTED", "tf": level.tf, "level_kind": level.kind,
+                     "entry": float(level.price), "known_at": _s(level.known_at),
+                     "confluence": level.supporting_timeframes, "excluded": reasons}
+        selected.append(selection)
+        expires = min(candidate["expires"], t_end)
+        route = routes.get(candidate["tf"])
+        order = _confirm_entry(px, candidate, sell, route, t_end) if route else candidate
+        if order is None:
+            status = "WAITING_CONFIRMATION" if expires > last_close else "NO_CONFIRMATION"
+            last = {**base, "status": status, "note": "Selected level has no qualifying confirmation"}
+            selection["status"] = status
+        else:
+            order, filled = _walk(px, [order], sell, t_end)
+            last = {**base, **{k: v for k, v in order.items() if k not in ("active", "expires", "level_known_at")},
+                    "created_time": _s(order["active"]), "candidates": len(accepted)}
+            if filled is not None:
+                selection["status"] = "TRIGGERED"
+                return {**last, "status": "TRIGGERED", "fill_time": _s(px.h1["start"][filled]),
+                        "_fill": filled, "level_selection": selected}
+            last["status"] = "PENDING" if expires > last_close else "MISSED"
+            selection["status"] = last["status"]
+        if expires > last_close or expires >= t_end:
+            break
+        resume = expires
+        clocks.add(expires)
+    return {**(last or {**base, "status": "NO_SETUP", "note": "No eligible ranked level"}),
+            "level_selection": selected}
+
+
 def find_entry(px, story):
     cfg = px.cfg
     sell = story["side"] == "SELL"
@@ -596,6 +739,8 @@ def find_entry(px, story):
         return {**base, "status": "SKIPPED", "note": "avoided pair (spread)"}
     t_conf, t_bo = _t(story["confirm_time"]), _t(story["breakout_time"])
     t_end = _story_end(px, story, sell, t_conf, cfg["story_cfg"], cfg)
+    if cfg.get("ranked_entry_selection", False) and story["story"] == "D":
+        return _ranked_entry(px, story, sell, t_bo, t_conf, t_end, base)
     notes = []
     models = cfg.get("entry_models") or MODELS
     mode = cfg.get("alignment") or "off"
@@ -751,6 +896,7 @@ def find_entries(pair, h1, stories, cfg=None, story_cfg=None, sim=True):
         r.pop("_fill", None)
         out.append(r)
     return out
+
 
 
 
