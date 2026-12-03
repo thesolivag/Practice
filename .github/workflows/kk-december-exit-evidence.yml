@@ -1,0 +1,47 @@
+name: KK early December exit chart evidence
+on:
+  push:
+    branches: [research/kk-full-20261129]
+    paths: [.github/workflows/kk-december-exit-evidence.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candles:
+    if: github.ref == 'refs/heads/research/kk-full-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_ENV: demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements-dev.txt
+      - name: Export read-only broker candles
+        run: |
+          python - <<'PY'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from ctrader.client import CTraderClient
+          from slk.kk_full_replay import dump
+
+          start = datetime(2026, 11, 5, tzinfo=timezone.utc)
+          end = datetime(2026, 12, 3, 8, tzinfo=timezone.utc)
+          with CTraderClient(env="demo") as client:
+              for pair in ("GBPCAD", "NZDCHF", "GBPUSD"):
+                  rows = client.trendbar_rows(pair, "H1", start, end)
+                  if not rows or rows[-1][0] < end.timestamp() - 7200:
+                      raise ValueError(f"Recent candles missing for {pair}")
+                  dump(Path("exit-evidence") / f"{pair}.json", [list(row[:5]) for row in rows])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-december-exit-candles
+          path: exit-evidence
+          if-no-files-found: error
