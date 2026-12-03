@@ -661,6 +661,10 @@ def _refresh_ranked_tp1(px, order, sell):
     for tf in ("H4", "D"):
         bars = px.bars(tf)
         count = int(np.searchsorted(bars["end"], active, "right"))
+        if tf == "D" and count:
+            day_close = nominal_end(pd.Timestamp(bars["start"][count - 1], tz="UTC"), "D")
+            if day_close.tz_convert(None).to_datetime64() > active:
+                count -= 1
         for i, kind, _, known in pivots(bars["close"][:count], px.cfg["pivot"]):
             if kind != ("L" if sell else "H"):
                 continue
@@ -671,7 +675,10 @@ def _refresh_ranked_tp1(px, order, sell):
                 choices.append((reward, tf, target, bars["end"][known]))
     original = order["tp1"]
     if choices:
-        reward, tf, target, known = min(choices)
+        if px.cfg.get("prefer_daily_liquidity_target", False):
+            reward, tf, target, known = min(choices, key=lambda candidate: (candidate[1] != "D", candidate[0]))
+        else:
+            reward, tf, target, known = min(choices)
         source = f"{tf} unswept swing wick"
     elif swept(original, order.get("level_known_at", active)):
         target = story_target

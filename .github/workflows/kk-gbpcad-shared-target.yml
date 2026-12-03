@@ -1,0 +1,32 @@
+name: KK GBPCAD shared target acceptance
+on:
+  push:
+    branches: [research/kk-full-20261129]
+    paths: [.github/workflows/kk-gbpcad-shared-target.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  acceptance:
+    if: github.ref == 'refs/heads/research/kk-full-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas
+      - uses: actions/download-artifact@v4
+        with:
+          name: kk-december-exit-candles
+          run-id: 47194683345
+          github-token: ${{ github.token }}
+          path: december
+      - run: python -m slk.kk_gbpcad_shared_target
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kk-gbpcad-shared-target
+          path: shared-target/evidence.json
+          if-no-files-found: error
