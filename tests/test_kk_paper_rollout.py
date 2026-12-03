@@ -27,7 +27,7 @@ def test_order_window_is_measured_from_confirmed_activation():
     approved = np.datetime64("2026-11-30T06:00")
     bars = {"close": np.array([99.0]), "start": np.array([start]), "end": np.array([closed])}
     px = SimpleNamespace(bars=lambda tf: bars, P=.01, piv=lambda tf: (),
-                         cfg={**entry.DEFAULT, "paper_order_hours": 2})
+                         cfg={**entry.DEFAULT, **kk_paper.entry_config({"entry_tfs": entry.ENTRY_TFS})})
     order = entry._setup(px, "H4", {"target": 95}, True, 100, 101, 0, approved, {}, {})
     assert order["active"] == approved
     assert order["expires"] == np.datetime64("2026-11-30T08:00")

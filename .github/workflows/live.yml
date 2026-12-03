@@ -12,7 +12,7 @@ on:
       tick: {description: "1 = hourly tick from the Mini App server (/cron/tick): obeys FX hours like a scheduled run", default: "0"}
   push:
     branches: [claude-kevin-king]
-    paths: ["slk/live.py"]
+    paths: ["slk/live.py", "slk/kk_paper.py", "tests/test_kk_paper_rollout.py", ".github/workflows/live.yml"]
 permissions:
   contents: read
 concurrency: {group: slk-live, cancel-in-progress: false}  # shared with backfill.yml (same candle cache)
