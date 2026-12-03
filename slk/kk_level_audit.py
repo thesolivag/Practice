@@ -37,6 +37,24 @@ def linked_rejection_breaks(bars, sell, tolerance, pivot_order):
             yield rejection_pivots[pivot], pivot, known + int(bars_after[0]) + 1
 
 
+def rejection_candle_breaks(bars, sell, tolerance, pivot_order):
+    """Test a separate hypothesis: the rejecting candle breaks an older standing close pivot."""
+    closes = bars["close"]
+    kind = "L" if sell else "H"
+    pivots = entry.pivots(closes, pivot_order)
+    for first in entry._third_candle_rejections(bars, sell, tolerance):
+        j = int(first) + 2
+        for pivot, direction, price, known in reversed(pivots):
+            if direction != kind or known >= j:
+                continue
+            earlier = closes[known + 1:j]
+            crossed = closes[j] < price if sell else closes[j] > price
+            already_broken = np.any(earlier < price) if sell else np.any(earlier > price)
+            if crossed and not already_broken:
+                yield int(first), pivot, j
+                break
+
+
 def scan_levels(bars, tf, sell, start, at, cfg, pip, pivot_order, *, allow_linked_rejection=False):
     """Find broken close pivots and QMs using only closed bars through at."""
     B = {key: values[bars["end"] <= at] for key, values in bars.items()}
@@ -127,7 +145,12 @@ def scl_candidates(px, tf, story, sell, t_bo, t_conf, t_end):
     cfg = px.cfg
     out, why = [], {"wide_stop": 0, "no_room": 0}
     tolerance = cfg["tap_tol_pips"] * px.P
-    for first, pivot, j in linked_rejection_breaks(bars, sell, tolerance, cfg["pivot"]):
+    sequences = [(first, pivot, j, "linked_rejection_breakout")
+                 for first, pivot, j in linked_rejection_breaks(bars, sell, tolerance, cfg["pivot"])]
+    if cfg.get("rejection_candle_break_entries", False):
+        sequences.extend((first, pivot, j, "rejection_candle_breakout")
+                         for first, pivot, j in rejection_candle_breaks(bars, sell, tolerance, cfg["pivot"]))
+    for first, pivot, j, kind in sequences:
         close_at = bars["end"][j]
         active = max(t_conf, close_at)
         if close_at < t_bo or active >= t_end:
@@ -138,10 +161,10 @@ def scl_candidates(px, tf, story, sell, t_bo, t_conf, t_end):
         buffer = cfg["stop_buffer_pips"] * px.P
         stop = float(bars["high"][j] + buffer if sell else bars["low"][j] - buffer)
         candidate = entry._setup(px, tf, story, sell, level, stop, j, t_conf, why, {
-            "model": "continuation", "level_kind": "linked_rejection_breakout",
+            "model": "continuation", "level_kind": kind,
             "stop_at": "breakout_wick", "c1_time": entry._s(bars["start"][first]),
             "rejection_line": float(bars["close"][first]),
-            "rejection_closed_at": entry._s(bars["end"][pivot]),
+            "rejection_closed_at": entry._s(bars["end"][first + 2]),
             "level_break_closed_at": entry._s(close_at),
         })
         if candidate and candidate["active"] < candidate["expires"]:

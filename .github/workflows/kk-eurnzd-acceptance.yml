@@ -1,0 +1,33 @@
+name: KK EURNZD rejection acceptance
+on:
+  push:
+    branches: [research/kk-full-20261129]
+    paths: [.github/workflows/kk-eurnzd-acceptance.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  acceptance:
+    if: github.ref == 'refs/heads/research/kk-full-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests pytest
+      - run: python -m pytest -q tests/test_kk_rejection_candle_break.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: kk-full-inputs
+          run-id: 46328565689
+          github-token: ${{ github.token }}
+          path: inputs
+      - run: python -m slk.kk_eurnzd_acceptance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kk-eurnzd-acceptance
+          path: eurnzd-acceptance/evidence.json
+          if-no-files-found: error
