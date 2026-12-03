@@ -1,5 +1,6 @@
 """Replay the CHFJPY chart using closed candles and read-only broker history."""
 from pathlib import Path
+import os
 
 import numpy as np
 import pandas as pd
@@ -9,12 +10,16 @@ from . import candles, entry, live
 from .kk_full_replay import dump, frame
 
 
-PAIR = "CHFJPY"
+PAIR = os.environ.get("KK_REPLAY_PAIR", "CHFJPY")
 START = pd.Timestamp("2026-11-24", tz="UTC")
 END = pd.Timestamp("2026-12-02 09:00", tz="UTC")
 FILL = pd.Timestamp("2026-12-02 05:00", tz="UTC")
 CHART_ENTRY = 190.586
 CHART_STOP = 190.818
+if PAIR == "GBPUSD":
+    FILL = pd.Timestamp("2026-11-30 13:00", tz="UTC")
+    CHART_ENTRY = 1.31024
+    CHART_STOP = 1.31212
 
 
 def inspect_h4(px, start, now):
@@ -85,6 +90,7 @@ def main():
     ecfg.update(causal_open_horizon=True, enumerate_qm_triggers=True)
     resample = entry.resample
     evidence = []
+    gbpusd = PAIR == "GBPUSD"
     memo = {}
     with candles.market(PAIR):
         for now in history.index + pd.Timedelta(hours=1):
@@ -99,7 +105,7 @@ def main():
             entry.resample = lambda data, tf: resample(live.drop_forming(data, tf, now), tf)
             try:
                 traces = {}
-                for label, options in (
+                variants = (
                     ("baseline_defaults", {}),
                     ("baseline_h1_enabled", {"entry_tfs": {**ecfg["entry_tfs"], "D": ("H4", "H2", "H1")}}),
                     ("h4_then_h2", {"entry_tfs": {**ecfg["entry_tfs"], "D": ("H4", "H2")},
@@ -108,8 +114,14 @@ def main():
                                            "qmr_rejection_ladder": True, "qmr_shoulder_entry": True}),
                     ("carry_h4_shoulder_h1_enabled", {"entry_tfs": {**ecfg["entry_tfs"], "D": ("H4", "H2", "H1")},
                                                       "qmr_rejection_ladder": True, "qmr_shoulder_entry": True}),
-                ):
-                    params = {**ecfg, **options, "entry_models": ("qmr",)}
+                )
+                if gbpusd:
+                    variants = (("baseline_defaults", {}), ("close_line", {
+                        "continuation_break_on_close_line": True,
+                        "qmr_rejection_ladder": True, "qmr_shoulder_entry": True,
+                    }))
+                for label, options in variants:
+                    params = {**ecfg, **options, "entry_models": ("continuation", "qmr") if gbpusd else ("qmr",)}
                     plans = entry.find_entries(PAIR, prefix, eligible, params, cfg, sim=False)
                     stamp = now.tz_convert(None).to_datetime64()
                     raw_cfg = {**entry.DEFAULT, **params, "candidate_active_at": stamp, "min_rr_tp2": 0.0}
@@ -123,10 +135,20 @@ def main():
                         found, _ = entry._qmr_candidates(px, tf, raw_story, True, origin,
                                                          np.datetime64("2262-01-01", "ns"))
                         detections.extend(found)
+                    if gbpusd:
+                        h4 = px.bars("H4")
+                        for pattern in px.pats("H4", True):
+                            if h4["end"][pattern["bo"]] == stamp:
+                                stop, _ = entry._stop(pattern, True, params, px.P)
+                                detections.append({"tf": "H4", "model": "continuation",
+                                                   "entry": pattern["line"], "stop": stop,
+                                                   "c1_time": str(h4["start"][pattern["c1"]])})
+                        if now.hour in (2, 6, 10, 14, 18, 22):
+                            traces[label + "_H4"] = inspect_h4(px, START, now)
                     traces[label] = {"fresh_patterns": detections, "approved_scanner_rows": plans}
             finally:
                 entry.resample = resample
-            if now.hour in (2, 6, 10, 14, 18, 22):
+            if not gbpusd and now.hour in (2, 6, 10, 14, 18, 22):
                 h4_trace = inspect_h4(px, START, now)
                 traces["H4_diagnostic"] = h4_trace
             bias_evidence = [{k: b.get(k) for k in ("story", "status", "side", "tap_time", "confirm_time",
@@ -137,9 +159,10 @@ def main():
                              "confirmed_sell_bias": [b for b in bias_evidence
                                                      if b["side"] == "SELL" and b["status"] == "CONFIRMED"],
                              "comparison": traces})
-    dump(Path("qmr-replay/CHFJPY.json"), {"data_source": "cTrader demo H1 bid", "settings": "code defaults with demo structural stop; H1-enabled diagnostic is hypothetical", "chart_entry": CHART_ENTRY, "chart_stop": CHART_STOP,
+    dump(Path(f"qmr-replay/{PAIR}.json"), {"data_source": "cTrader demo H1 bid", "settings": "code defaults with demo structural stop; H1-enabled diagnostic is hypothetical", "chart_entry": CHART_ENTRY, "chart_stop": CHART_STOP,
                                          "chart_entry_audit": chart_entry_audit(history, evidence),
-                                         "alert_entry": 189.785, "alert_fill_candle_utc": FILL,
+                                         "alert_entry": None if gbpusd else 189.785, "reference_candle_utc": FILL,
+                                         "nov30_h1": {str(t): row.to_dict() for t, row in history.iterrows() if gbpusd and t.date() == FILL.date()},
                                          "evidence": evidence})
 
 

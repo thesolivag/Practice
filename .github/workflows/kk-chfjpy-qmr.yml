@@ -11,9 +11,13 @@ permissions:
 jobs:
   replay:
     if: github.ref == 'refs/heads/research/kk-full-20261129'
+    strategy:
+      matrix:
+        pair: [CHFJPY, GBPUSD]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      KK_REPLAY_PAIR: ${{ matrix.pair }}
       CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
       CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
       CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
@@ -29,6 +33,6 @@ jobs:
       - run: python -m slk.kk_chfjpy_qmr_replay
       - uses: actions/upload-artifact@v4
         with:
-          name: kk-chfjpy-qmr-replay
-          path: qmr-replay/CHFJPY.json
+          name: kk-${{ matrix.pair }}-chart-replay
+          path: qmr-replay/${{ matrix.pair }}.json
           if-no-files-found: error
