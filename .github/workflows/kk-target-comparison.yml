@@ -1,0 +1,44 @@
+name: KK matched exit target comparison
+on:
+  push:
+    branches: [research/kk-full-20261129]
+    paths: [.github/workflows/kk-target-comparison.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/research/kk-full-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests pytest
+      - run: python -m pytest -q tests/test_kk_target_comparison.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: kk-full-inputs
+          run-id: 46328565689
+          github-token: ${{ github.token }}
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kk-holdout-verified-*
+          run-id: 47136045763
+          github-token: ${{ github.token }}
+          path: saved
+      - uses: actions/download-artifact@v4
+        with:
+          name: kk-ranked-vs-legacy-report
+          run-id: 47133421265
+          github-token: ${{ github.token }}
+          path: saved/november
+      - run: python -m slk.kk_target_comparison
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kk-target-comparison
+          path: target-comparison
+          if-no-files-found: error
