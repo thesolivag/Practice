@@ -6,7 +6,8 @@ import pandas as pd
 import requests
 
 PAIRS=('GBPUSD','USDJPY','XAUUSD')
-OWNER=1410229777
+OWNER=int(os.environ.get('TELEGRAM_CHAT_ID') or '1410229777')
+VERIFY=os.environ.get('AI_REVIEW_VERIFY')=='1'
 BASE='https://integrate.api.nvidia.com/v1'
 VISION=('nvidia/nemotron-3.5-super-vl-120b-a12b','google/gemma-3-12b-it')
 SECONDARY=('nvidia/nemotron-3.5-lightning-30b-a3b',)
@@ -36,7 +37,7 @@ def put(k,v):
     from . import db
     db.execute('INSERT INTO ai_review_state (k,v) VALUES (%s,%s) ON DUPLICATE KEY UPDATE v=VALUES(v)',(k,encode(v)))
 
-def notify(text):tg('sendMessage',{'chat_id':OWNER,'text':str(text)[:3900]})
+def notify(text):return tg('sendMessage',{'chat_id':OWNER,'text':str(text)[:3900]})
 
 def commands(now):
     # Never delete an existing webhook or redirect another bot application.
@@ -53,7 +54,7 @@ def commands(now):
         if own and fresh:
             if text in ('/ai_pause','/pause'):put('paused',True);notify('AI review paused. Trading bot unchanged.')
             elif text in ('/ai_resume','/resume'):put('paused',False);force=True;notify('AI shadow review resumed.')
-            elif text in ('/ai_status','/status'):notify('AI shadow review: '+('paused' if get('paused',False) else 'active')+'\nPairs: '+', '.join(PAIRS)+'\nNo order-placement access. Commands are checked on hourly runs.')
+            elif text in ('/ai_status','/status'):notify('AI shadow review: '+('paused' if get('paused',False) else 'active')+'\nPairs: '+', '.join(PAIRS)+'\nCalls today: '+str(get('calls:'+now.strftime('%Y-%m-%d'),0))+'/24; verification: '+str(get('verification_calls:'+now.strftime('%Y-%m-%d'),0))+'/2.\nNo order-placement access. Commands are checked on hourly runs.')
             elif text=='/ai_review':force=True
         offset=max(offset,u['update_id']+1)
     if updates:put('telegram_offset',offset)
@@ -134,12 +135,12 @@ def model_catalog():
     except requests.RequestException:raise RuntimeError('NVIDIA catalog connection failed') from None
 
 def reserve(now):
-    day=now.strftime('%Y-%m-%d');n=get('calls:'+day,0)
-    if n>=24:raise ValueError('daily_24_call_limit')
-    put('calls:'+day,n+1)
+    day=now.strftime('%Y-%m-%d');key=('verification_calls:' if VERIFY else 'calls:')+day
+    n=get(key,0);limit=2 if VERIFY else 24
+    if n>=limit:raise ValueError('daily_call_limit')
+    put(key,n+1)
 
 def ask(model,p,png,vision,now):
-    reserve(now)
     market={**p,'bars':{tf:[{k:(round(v,6) if isinstance(v,float) else v) for k,v in b.items()} for b in rows[-24:]] for tf,rows in p['bars'].items()}}
     text=encode({'sources':sources(),'market':market})
     # Bound cost; all OHLC data remains available in the persisted evidence packet.
@@ -147,12 +148,50 @@ def ask(model,p,png,vision,now):
     content=[{'type':'text','text':text}]
     if vision:content.append({'type':'image_url','image_url':{'url':'data:image/png;base64,'+base64.b64encode(png).decode()}})
     body={'model':model,'messages':[{'role':'system','content':SYSTEM},{'role':'user','content':content if vision else text}],'temperature':.1,'max_tokens':4096,'stream':False,'chat_template_kwargs':{'enable_thinking':False}}
+    reserve(now)
     try:
         r=requests.post(BASE+'/chat/completions',headers={'Authorization':'Bearer '+os.environ['NVIDIA_API_KEY'].strip()},json=body,timeout=100)
         if not r.ok:raise RuntimeError('NVIDIA inference HTTP '+str(r.status_code))
         data=r.json();print('Model response',model,'finish',data['choices'][0].get('finish_reason'),'usage',data.get('usage',{}));result=validate(parse(data['choices'][0]['message']['content']),p)
         return {'model':model,'vision':vision,'decision':result,'usage':data.get('usage',{})}
     except requests.RequestException:raise RuntimeError('NVIDIA inference connection failed') from None
+
+def save_receipt(record_id,record):
+    from . import db
+    db.execute('UPDATE ai_review_runs SET payload=%s WHERE id=%s',(encode(record),record_id))
+
+def deliver(record_id,record):
+    from . import db
+    selected=record.get('primary') or record.get('secondary')
+    if not selected:return False
+    p=record['packet'];pair=p['pair'];now=pd.Timestamp(p['as_of']);d=selected['decision'];second=record.get('secondary');fingerprint=record_id
+    lines=[pair+' · AI SHADOW REVIEW · '+now.strftime('%d %b %H:%M UTC'),d['action']+' | HTF bias: '+d['bias'],'Model: '+selected['model'],
+           'Engine: '+d.get('engine_agreement','UNCLEAR')]
+    if d['action'] in ('BUY','SELL'):lines.append('Entry '+str(d['entry'])+' | SL '+str(d['stop'])+' | TP '+str(d['target']))
+    lines.extend([d['reasoning'][:1000],'Invalidation: '+str(d.get('invalidation',''))[:400],
+                  'Evidence: '+'; '.join(map(str,d['evidence']))[:700]])
+    if second and record.get('primary'):lines.append('Second model: '+second['decision']['action']+' — '+second['decision']['reasoning'][:450])
+    lines.extend(['Validation checks prices/direction only; chart interpretation remains unverified.','No trade placed. Ref '+fingerprint[:10]])
+    if not record.get('primary'):lines.append('Text-only fallback: primary chart model did not produce a validated review.')
+    receipts=record.setdefault('telegram_receipts',{})
+    if 'photo' not in receipts:
+        photo=tg('sendPhoto',{'chat_id':OWNER,'caption':pair+' completed-candle context — shadow review'},files={'photo':(pair+'.png',chart(p),'image/png')})
+        if photo['chat']['id']!=OWNER:raise ValueError('wrong_delivery_recipient')
+        receipts['photo']=photo['message_id'];save_receipt(record_id,record)
+    if 'text' not in receipts:
+        text=notify('\n'.join(lines))
+        if text['chat']['id']!=OWNER:raise ValueError('wrong_delivery_recipient')
+        receipts['text']=text['message_id'];save_receipt(record_id,record)
+    db.execute('UPDATE ai_review_runs SET notified=1 WHERE id=%s',(record_id,))
+    print(pair,'review saved and delivered',selected['model'],'message_ids',receipts)
+    return True
+
+def recover_notifications():
+    from . import db
+    for row in db.query('SELECT id,payload FROM ai_review_runs WHERE notified=0 ORDER BY created_at DESC LIMIT 6'):
+        record=json.loads(row['payload'])
+        if record.get('primary') or record.get('secondary'):deliver(row['id'],record)
+
 
 def run():
     from . import db
@@ -161,7 +200,11 @@ def run():
     if me.get('username','').lower()!='solivag_bot':raise ValueError('wrong_telegram_bot')
     chat=tg('getChat',{'chat_id':OWNER})
     if chat.get('id')!=OWNER or chat.get('type')!='private':raise ValueError('wrong_destination_chat')
-    print('Owner private chat verified');force=commands(now);print('Command check complete')
+    print('Owner private chat verified; destination username:',chat.get('username','(no username)'));force=commands(now) or VERIFY;print('Command check complete')
+    if VERIFY:
+        receipt=notify('Delivery check: Solivag AI shadow reviewer. This is a connection test, not a trade. A GBPUSD chart review will follow if the model returns a valid assessment.')
+        print('Telegram connection-test receipt:',receipt['message_id'],'recipient_match:',receipt['chat']['id']==OWNER)
+    recover_notifications()
     if get('paused',False):print('Reviewer paused');return
     from .store import fx_closed
     if fx_closed(now):print('FX session closed; review skipped');return
@@ -171,10 +214,15 @@ def run():
     if not get('introduced',False):
         notify('Solivag AI reviewer connected — SHADOW ONLY.\nGBPUSD, USDJPY, gold. Four-hour reviews; hourly follow-up for watchlisted pairs. Maximum 24 model calls/day.\nCharts + teaching excerpts; recommendations are experimental. No orders.\n/ai_pause /ai_resume /ai_status /ai_review\nCommands checked hourly when this bot has no existing webhook.');put('introduced',True)
     output=Path('ai-review-output');output.mkdir(exist_ok=True);failed_reviews=0
-    for pair in PAIRS:
+    for pair in (('GBPUSD',) if VERIFY else PAIRS):
         last=get('last:'+pair,{});interval=3600 if last.get('watch') else 14400
         if not force and now.timestamp()-last.get('time',0)<interval:continue
-        if get('calls:'+now.strftime('%Y-%m-%d'),0)>=24:print('Daily call cap reached');break
+        if not VERIFY and get('calls:'+now.strftime('%Y-%m-%d'),0)>=24:
+            print('Daily call cap reached')
+            k='cap_notice:'+now.strftime('%Y-%m-%d')
+            if not get(k,False):
+                notify('AI reviews paused at the daily request limit. Next reset: 00:00 UTC. Trading bot remains separate.');put(k,True)
+            break
         try:
             try:p=packet(pair,now)
             except ValueError as exc:
@@ -182,7 +230,7 @@ def run():
                     print(pair,'skipped:',str(exc));continue
                 raise
             png=chart(p)
-            fingerprint=hashlib.sha256(encode({'pair':pair,'end':p['closed_h1_end']}).encode()).hexdigest()
+            fingerprint=hashlib.sha256(encode({'pair':pair,'end':p['closed_h1_end'],'verification':VERIFY}).encode()).hexdigest()
             if db.query('SELECT id FROM ai_review_runs WHERE id=%s',(fingerprint,)):continue
             put('last:'+pair,{'time':now.timestamp(),'watch':False})  # failed attempts also observe the four-hour cooldown
             first=None;error=None
@@ -200,16 +248,7 @@ def run():
                 failed_reviews+=1
                 notify(pair+' — AI review unavailable; no proposal. Reference '+fingerprint[:10]);continue
             d=selected['decision'];put('last:'+pair,{'time':now.timestamp(),'watch':d['watch']})
-            lines=[pair+' · AI SHADOW REVIEW · '+now.strftime('%d %b %H:%M UTC'),d['action']+' | HTF bias: '+d['bias'],'Model: '+selected['model'],
-                   'Engine: '+d.get('engine_agreement','UNCLEAR')]
-            if d['action'] in ('BUY','SELL'):lines.append('Entry '+str(d['entry'])+' | SL '+str(d['stop'])+' | TP '+str(d['target']))
-            lines.extend([d['reasoning'][:1000],'Invalidation: '+str(d.get('invalidation',''))[:400],
-                          'Evidence: '+'; '.join(map(str,d['evidence']))[:700]])
-            if second:lines.append('Second model: '+second['decision']['action']+' — '+second['decision']['reasoning'][:450])
-            lines.extend(['Validation checks prices/direction only; chart interpretation remains unverified.','No trade placed. Ref '+fingerprint[:10]])
-            tg('sendPhoto',{'chat_id':OWNER,'caption':pair+' completed-candle context — shadow review'},files={'photo':(pair+'.png',png,'image/png')})
-            notify('\n'.join(lines));db.execute('UPDATE ai_review_runs SET notified=1 WHERE id=%s',(fingerprint,))
-            print(pair,'review saved and delivered',selected['model'])
+            deliver(fingerprint,record)
         except Exception as exc:
             # Never emit request URLs/headers or arbitrary provider exception strings.
             print(pair,'review failed:',type(exc).__name__)

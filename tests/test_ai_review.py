@@ -34,3 +34,29 @@ def test_closed_timeframes():
 
 def test_empty_model_content_is_handled():
  with pytest.raises(ValueError,match='empty_model_content'):parse(None)
+
+def test_outbox_retries_text_without_resending_photo(monkeypatch):
+ from slk import ai_review as a,db
+ record={'packet':{'pair':'GBPUSD','as_of':'2026-12-04T08:00Z'},'primary':{'model':'test','decision':decision()},'telegram_receipts':{'photo':11}}
+ sent=[]
+ monkeypatch.setattr(a,'save_receipt',lambda *args:None)
+ monkeypatch.setattr(db,'execute',lambda *args:None)
+ monkeypatch.setattr(a,'tg',lambda *args,**kw:pytest.fail('photo must not resend'))
+ monkeypatch.setattr(a,'notify',lambda text:sent.append(text) or {'message_id':12,'chat':{'id':a.OWNER}})
+ assert a.deliver('abc',record)
+ assert record['telegram_receipts']=={'photo':11,'text':12}
+ assert a.deliver('abc',record)
+ assert len(sent)==1
+
+def test_budget_does_not_reset_regular_calls(monkeypatch):
+ from slk import ai_review as a
+ state={'calls:2026-12-04':24}
+ monkeypatch.setattr(a,'get',lambda k,d=None:state.get(k,d))
+ monkeypatch.setattr(a,'put',lambda k,v:state.__setitem__(k,v))
+ monkeypatch.setattr(a,'VERIFY',True)
+ now=pd.Timestamp('2026-12-04T08:00Z')
+ a.reserve(now);a.reserve(now)
+ with pytest.raises(ValueError):a.reserve(now)
+ assert state['calls:2026-12-04']==24
+ monkeypatch.setattr(a,'VERIFY',False)
+ with pytest.raises(ValueError):a.reserve(now)

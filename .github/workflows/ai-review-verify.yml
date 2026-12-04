@@ -1,0 +1,47 @@
+name: Verify AI review delivery (bounded)
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/ai-review-verify.yml']
+permissions:
+  contents: read
+concurrency:
+  group: solivag-ai-shadow-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      AI_REVIEW_TELEGRAM_BOT_TOKEN: ${{ secrets.AI_REVIEW_TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      AI_REVIEW_VERIFY: '1'
+      SLK_STORE: data/store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas pymysql requests matplotlib pytest
+      - name: Verify review validation and closed-candle handling
+        run: python -m pytest tests/test_ai_review.py -q
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/store
+          key: ai-review-readonly-${{ github.run_id }}
+          restore-keys: |
+            live-candles-v1-
+            candles-v3-
+      - name: Review completed charts and notify owner in shadow mode
+        run: python -u -m slk.ai_review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ai-review-output
+          if-no-files-found: warn
+          retention-days: 30

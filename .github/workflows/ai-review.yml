@@ -6,6 +6,7 @@ on:
       DATABASE_URL: {required: true}
       DATABASE_PASSWORD: {required: false}
       DATABASE_CA: {required: false}
+      TELEGRAM_CHAT_ID: {required: false}
       NVIDIA_API_KEY: {required: true}
       AI_REVIEW_TELEGRAM_BOT_TOKEN: {required: true}
   push:
@@ -26,6 +27,7 @@ jobs:
       DATABASE_CA: ${{ secrets.DATABASE_CA }}
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
       AI_REVIEW_TELEGRAM_BOT_TOKEN: ${{ secrets.AI_REVIEW_TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       SLK_STORE: data/store
     steps:
       - uses: actions/checkout@v4
