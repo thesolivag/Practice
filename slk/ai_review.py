@@ -100,7 +100,7 @@ def sources():
     root=Path(__file__).resolve().parents[1];out=[]
     for name in ('knowledge-base/study/notes_entry.md','knowledge-base/study/notes_structure.md','knowledge-base/study/notes_liquidity_levels.md'):
         path=root/name
-        if path.exists():out.append({'source':name,'excerpt':path.read_text()[:5500]})
+        if path.exists():out.append({'source':name,'excerpt':path.read_text()[:3000]})
     if not out:raise ValueError('missing_teaching_notes')
     return out
 
@@ -140,12 +140,13 @@ def reserve(now):
 
 def ask(model,p,png,vision,now):
     reserve(now)
-    text=encode({'sources':sources(),'market':p})
+    market={**p,'bars':{tf:[{k:(round(v,6) if isinstance(v,float) else v) for k,v in b.items()} for b in rows[-24:]] for tf,rows in p['bars'].items()}}
+    text=encode({'sources':sources(),'market':market})
     # Bound cost; all OHLC data remains available in the persisted evidence packet.
     if len(text)>65000:raise ValueError('input_budget_exceeded')
     content=[{'type':'text','text':text}]
     if vision:content.append({'type':'image_url','image_url':{'url':'data:image/png;base64,'+base64.b64encode(png).decode()}})
-    body={'model':model,'messages':[{'role':'system','content':SYSTEM},{'role':'user','content':content if vision else text}],'temperature':.1,'max_tokens':4096,'stream':False,'chat_template_kwargs':{'enable_thinking':True,'low_effort':True}}
+    body={'model':model,'messages':[{'role':'system','content':SYSTEM},{'role':'user','content':content if vision else text}],'temperature':.1,'max_tokens':4096,'stream':False,'chat_template_kwargs':{'enable_thinking':False}}
     try:
         r=requests.post(BASE+'/chat/completions',headers={'Authorization':'Bearer '+os.environ['NVIDIA_API_KEY'].strip()},json=body,timeout=100)
         if not r.ok:raise RuntimeError('NVIDIA inference HTTP '+str(r.status_code))
@@ -169,7 +170,7 @@ def run():
     if not primary:raise ValueError('no_supported_vision_model_in_catalog')
     if not get('introduced',False):
         notify('Solivag AI reviewer connected — SHADOW ONLY.\nGBPUSD, USDJPY, gold. Four-hour reviews; hourly follow-up for watchlisted pairs. Maximum 24 model calls/day.\nCharts + teaching excerpts; recommendations are experimental. No orders.\n/ai_pause /ai_resume /ai_status /ai_review\nCommands checked hourly when this bot has no existing webhook.');put('introduced',True)
-    output=Path('ai-review-output');output.mkdir(exist_ok=True)
+    output=Path('ai-review-output');output.mkdir(exist_ok=True);failed_reviews=0
     for pair in PAIRS:
         last=get('last:'+pair,{});interval=3600 if last.get('watch') else 14400
         if not force and now.timestamp()-last.get('time',0)<interval:continue
@@ -183,6 +184,7 @@ def run():
             png=chart(p)
             fingerprint=hashlib.sha256(encode({'pair':pair,'end':p['closed_h1_end']}).encode()).hexdigest()
             if db.query('SELECT id FROM ai_review_runs WHERE id=%s',(fingerprint,)):continue
+            put('last:'+pair,{'time':now.timestamp(),'watch':False})  # failed attempts also observe the four-hour cooldown
             first=None;error=None
             try:first=ask(primary,p,png,True,now)
             except (ValueError,RuntimeError,KeyError,json.JSONDecodeError) as exc:error=type(exc).__name__+': '+str(exc)[:120]
@@ -195,6 +197,7 @@ def run():
             (output/(pair+'.json')).write_text(encode(record));(output/(pair+'.png')).write_bytes(png)
             selected=first or second
             if not selected:
+                failed_reviews+=1
                 notify(pair+' — AI review unavailable; no proposal. Reference '+fingerprint[:10]);continue
             d=selected['decision'];put('last:'+pair,{'time':now.timestamp(),'watch':d['watch']})
             lines=[pair+' · AI SHADOW REVIEW · '+now.strftime('%d %b %H:%M UTC'),d['action']+' | HTF bias: '+d['bias'],'Model: '+selected['model'],
@@ -211,6 +214,8 @@ def run():
             # Never emit request URLs/headers or arbitrary provider exception strings.
             print(pair,'review failed:',type(exc).__name__)
             raise RuntimeError(pair+' AI review failed ('+type(exc).__name__+')') from None
+
+    if failed_reviews:raise RuntimeError('NVIDIA reviews failed validation: '+str(failed_reviews))
 
 if __name__=='__main__':
     try:run()
