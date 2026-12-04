@@ -31,3 +31,6 @@ def test_closed_timeframes():
    assert all((pd.Timestamp(t)+pd.Timedelta(hours=1) if tf=='H1' else candles.nominal_end(pd.Timestamp(t),tf))<=now for t in b['start'])
    short=closed_bars(h[h.index+pd.Timedelta(hours=1)<=now],tf,now)
    pd.testing.assert_frame_equal(b,short)
+
+def test_empty_model_content_is_handled():
+ with pytest.raises(ValueError,match='empty_model_content'):parse(None)

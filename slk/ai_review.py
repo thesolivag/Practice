@@ -122,6 +122,7 @@ def validate(result,p):
     return result
 
 def parse(content):
+    if not isinstance(content,str) or not content.strip():raise ValueError('empty_model_content')
     s=content.strip();s=re.sub(r'^```(?:json)?\s*','',s);s=re.sub(r'\s*```$','',s)
     return json.loads(s)
 
@@ -144,11 +145,11 @@ def ask(model,p,png,vision,now):
     if len(text)>65000:raise ValueError('input_budget_exceeded')
     content=[{'type':'text','text':text}]
     if vision:content.append({'type':'image_url','image_url':{'url':'data:image/png;base64,'+base64.b64encode(png).decode()}})
-    body={'model':model,'messages':[{'role':'system','content':SYSTEM},{'role':'user','content':content if vision else text}],'temperature':.1,'max_tokens':1600,'stream':False}
+    body={'model':model,'messages':[{'role':'system','content':SYSTEM},{'role':'user','content':content if vision else text}],'temperature':.1,'max_tokens':4096,'stream':False,'chat_template_kwargs':{'enable_thinking':True,'low_effort':True}}
     try:
         r=requests.post(BASE+'/chat/completions',headers={'Authorization':'Bearer '+os.environ['NVIDIA_API_KEY'].strip()},json=body,timeout=100)
         if not r.ok:raise RuntimeError('NVIDIA inference HTTP '+str(r.status_code))
-        data=r.json();result=validate(parse(data['choices'][0]['message']['content']),p)
+        data=r.json();print('Model response',model,'finish',data['choices'][0].get('finish_reason'),'usage',data.get('usage',{}));result=validate(parse(data['choices'][0]['message']['content']),p)
         return {'model':model,'vision':vision,'decision':result,'usage':data.get('usage',{})}
     except requests.RequestException:raise RuntimeError('NVIDIA inference connection failed') from None
 
