@@ -199,3 +199,14 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+
+  ai-shadow-review:
+    needs: live
+    if: ${{ needs.live.result == 'success' }}
+    uses: ./.github/workflows/ai-review.yml
+    secrets:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      AI_REVIEW_TELEGRAM_BOT_TOKEN: ${{ secrets.AI_REVIEW_TELEGRAM_BOT_TOKEN }}

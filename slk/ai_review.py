@@ -162,6 +162,8 @@ def run():
     if chat.get('id')!=OWNER or chat.get('type')!='private':raise ValueError('wrong_destination_chat')
     print('Owner private chat verified');force=commands(now);print('Command check complete')
     if get('paused',False):print('Reviewer paused');return
+    from .store import fx_closed
+    if fx_closed(now):print('FX session closed; review skipped');return
     catalog=model_catalog();print('NVIDIA catalog verified:',len(catalog),'models')
     primary=next((m for m in VISION if m in catalog),None);secondary=next((m for m in SECONDARY if m in catalog),None)
     if not primary:raise ValueError('no_supported_vision_model_in_catalog')
@@ -173,7 +175,12 @@ def run():
         if not force and now.timestamp()-last.get('time',0)<interval:continue
         if get('calls:'+now.strftime('%Y-%m-%d'),0)>=24:print('Daily call cap reached');break
         try:
-            p=packet(pair,now);png=chart(p)
+            try:p=packet(pair,now)
+            except ValueError as exc:
+                if str(exc).startswith(('stale_or_missing','insufficient_')):
+                    print(pair,'skipped:',str(exc));continue
+                raise
+            png=chart(p)
             fingerprint=hashlib.sha256(encode({'pair':pair,'end':p['closed_h1_end']}).encode()).hexdigest()
             if db.query('SELECT id FROM ai_review_runs WHERE id=%s',(fingerprint,)):continue
             first=None;error=None
