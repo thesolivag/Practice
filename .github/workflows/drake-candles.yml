@@ -1,0 +1,46 @@
+name: Drake study - export cTrader candles (read-only)
+# Runs on push to this branch only. Uses the live bot's cTrader client from
+# claude-kevin-king and the same DB-backed tokens (so a token refresh is stored
+# for the bot). History requests only; no orders.
+on:
+  push:
+    branches: [claude/adoring-planck-pxd372]
+    paths: [".github/workflows/drake-candles.yml", "tools/drake_fetch_ctrader.py"]
+permissions:
+  contents: write
+concurrency: {group: slk-live, cancel-in-progress: false}  # never race the live bot's token refresh
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_ENV: demo
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: self}
+      - uses: actions/checkout@v4
+        with: {ref: claude-kevin-king, path: kk}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q "protobuf>=3.20" pandas requests pymysql
+      - name: Export M1 candles
+        working-directory: kk
+        run: PYTHONPATH=. python ../self/tools/drake_fetch_ctrader.py --out ../self/data/drake-candles
+      - name: Commit to this branch
+        working-directory: self
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/drake-candles
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -m "data: cTrader M1 candles for Drake study"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
