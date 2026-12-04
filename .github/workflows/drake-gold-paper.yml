@@ -1,0 +1,49 @@
+name: Drake gold paper signals (Telegram, alerts only)
+# Paper alerts for gold: the 07:00 filter rule and Drake's method. No orders, no broker or cTrader
+# login, no database: public Deriv gold feed + Telegram sendMessage with the existing bot secret.
+# Code lives on branch claude/adoring-planck-pxd372 (drake_paper/); sent-alert state and the
+# ledger are committed back to that branch, never to main.
+# Two sessions per weekday (a GitHub job is capped at 6 h):
+#   06:40 -> 12:25 UTC   morning read (07:00 UTC = 08:00 chart) and the entry window
+#   12:15 -> 16:10 UTC   re-entries until 17:00 chart and the day summary
+on:
+  schedule:
+    - cron: '40 6 * * 1-5'
+    - cron: '15 12 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      mode: {description: "selftest or live", default: "selftest"}
+      until: {description: "live: UTC stop time HH:MM", default: "16:10"}
+  push:
+    branches: [main]
+    paths: ['.github/workflows/drake-gold-paper.yml']
+permissions:
+  contents: write
+concurrency: {group: drake-gold-paper, cancel-in-progress: false}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '1410229777' }}
+      PAPER_BRANCH: claude/adoring-planck-pxd372
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 'claude/adoring-planck-pxd372'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas numpy websocket-client
+      - name: Paper signals
+        working-directory: drake_paper
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "40 6 * * 1-5" ]; then U=12:25; else U=16:10; fi
+            python paper/gold_signals.py --until "$U" --push
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.mode }}" = "live" ]; then
+            python paper/gold_signals.py --until "${{ inputs.until }}" --push
+          else
+            python paper/gold_signals.py --selftest
+          fi
