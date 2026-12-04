@@ -26,6 +26,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", default=JOBS_DEFAULT, help="SYMBOL:from:to,... (UTC dates, to exclusive)")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--tf", default="M1", help="trendbar period, e.g. M1, H1")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -35,15 +36,15 @@ def main():
         for job in a.jobs.split(","):
             sym, f, t = job.strip().split(":")
             try:
-                rows = c.trendbar_rows(sym, "M1", d(f), d(t))
+                rows = c.trendbar_rows(sym, a.tf, d(f), d(t))
             except Exception as e:  # report and continue with the other jobs
                 print(f"::warning::{sym} {f}..{t} failed: {type(e).__name__}: {str(e)[:200]}")
                 rc = 1
                 continue
-            print(f"{sym} {f}..{t}: {len(rows)} M1 bars")
+            print(f"{sym} {f}..{t}: {len(rows)} {a.tf} bars")
             rows_by_sym.setdefault(sym, {}).update({int(r[0]): r for r in rows})
     for sym, m in rows_by_sym.items():
-        p = out / f"{sym}_M1.csv.gz"
+        p = out / f"{sym}_{a.tf}.csv.gz"
         with gzip.open(p, "wt") as fh:
             fh.write("time,open,high,low,close,spread,ticks\n")
             for ts in sorted(m):

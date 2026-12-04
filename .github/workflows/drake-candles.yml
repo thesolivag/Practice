@@ -34,22 +34,21 @@ jobs:
       - name: Export M1 candles
         working-directory: kk
         run: PYTHONPATH=. python ../self/tools/drake_fetch_ctrader.py --out ../self/data/drake-candles
-      - name: Cross-market test of the frozen gold rule (results only are committed)
-        working-directory: self
+      - name: Export H1 candles, long history (2015-2026)
+        working-directory: kk
         run: |
-          pip install -q numpy
-          mkdir -p work/data/candles work/tools
-          cp data/drake-candles/*.csv.gz work/data/candles/
-          cp tools/drake/*.py work/tools/
-          cd work && python tools/crossmarket.py | tee ../crossmarket.log
-          mkdir -p ../findings-drake && cp findings/crossmarket_* ../findings-drake/ && cp ../crossmarket.log ../findings-drake/
+          J=""
+          for S in XAUUSD XAGUSD EURUSD GBPUSD USDJPY AUDUSD USDCAD USDCHF NZDUSD US500 USTEC US30 DE40 UK100 JP225 XTIUSD; do
+            J="$J${J:+,}$S:2015-01-01:2026-12-05"
+          done
+          PYTHONPATH=. python ../self/tools/drake_fetch_ctrader.py --tf H1 --jobs "$J" --out ../self/data/drake-candles || true
       - name: Commit results to this branch
         working-directory: self
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add findings-drake
+          git add data/drake-candles
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
-          git commit -m "Drake study: cross-market results"
+          git commit -m "Drake study: candle export (M1 2y, H1 since 2015)"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
