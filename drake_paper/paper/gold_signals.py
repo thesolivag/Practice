@@ -242,7 +242,7 @@ def save_state(st, push):
     json.dump(st, open(STATE, "w"), indent=0)
     if not push:
         return
-    files = [f for f in ("paper/state.json", "paper/ledger.csv", "paper/dips_state.json", "paper/dips_ledger.csv")
+    files = [f for f in ("paper/state.json", "paper/ledger.csv")
              if os.path.exists(os.path.join(ROOT, f))]
     cmds = [["git", "add"] + files,
             ["git", "commit", "-qm", "paper: gold signal state"],
@@ -262,12 +262,6 @@ def build(df):
 def live(until_utc, push):
     hh, mm = map(int, until_utc.split(":"))
     st = load_state()
-    if until_utc == "12:25":  # morning session: daily index dip-buying check (index_dips.py)
-        try:
-            import index_dips
-            index_dips.run()
-        except Exception as e:
-            print(f"index dips error: {type(e).__name__}: {e}", flush=True)
     feed = Feed()
     print(f"history: {len(feed.df)} M1 bars {feed.df.time.min()} .. {feed.df.time.max()}", flush=True)
     while True:
@@ -317,11 +311,6 @@ def replay(day, step):
 
 
 def selftest():
-    try:
-        import index_dips
-        index_dips.run(dry=True)
-    except Exception as e:
-        print(f"index dips selftest error: {type(e).__name__}: {e}", flush=True)
     feed = Feed()
     df = feed.df
     print(f"feed ok: {len(df)} bars, last {df.time.max()} close {df.close.iloc[-1]:.2f}")
@@ -340,16 +329,10 @@ if __name__ == "__main__":
     ap.add_argument("--replay")
     ap.add_argument("--step", type=int, default=1)
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--dips", action="store_true", help="run the index dip check once and exit")
     ap.add_argument("--push", action="store_true", help="commit state/ledger to main (CI)")
     a = ap.parse_args()
     if a.replay:
         replay(a.replay, a.step)
-    elif a.dips:
-        sys.path.insert(0, HERE)
-        import index_dips
-        index_dips.run()
-        save_state(load_state(), a.push)
     elif a.selftest:
         selftest()
     else:
