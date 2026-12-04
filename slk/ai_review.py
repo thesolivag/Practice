@@ -154,14 +154,14 @@ def ask(model,p,png,vision,now):
 
 def run():
     from . import db
-    now=pd.Timestamp.now(tz='UTC');init_db()
-    me=tg('getMe')
+    now=pd.Timestamp.now(tz='UTC');init_db();print('Review database ready')
+    me=tg('getMe');print('Telegram bot identity received')
     if me.get('username','').lower()!='solivag_bot':raise ValueError('wrong_telegram_bot')
     chat=tg('getChat',{'chat_id':OWNER})
     if chat.get('id')!=OWNER or chat.get('type')!='private':raise ValueError('wrong_destination_chat')
-    force=commands(now)
+    print('Owner private chat verified');force=commands(now);print('Command check complete')
     if get('paused',False):print('Reviewer paused');return
-    catalog=model_catalog()
+    catalog=model_catalog();print('NVIDIA catalog verified:',len(catalog),'models')
     primary=next((m for m in VISION if m in catalog),None);secondary=next((m for m in SECONDARY if m in catalog),None)
     if not primary:raise ValueError('no_supported_vision_model_in_catalog')
     if not get('introduced',False):
@@ -208,5 +208,7 @@ if __name__=='__main__':
     try:run()
     except Exception as exc:
         print('AI reviewer stopped:',type(exc).__name__)
+        import traceback
+        for f in traceback.extract_tb(exc.__traceback__): print(Path(f.filename).name, f.lineno, f.name)
         if isinstance(exc,(ValueError,RuntimeError)) and str(exc).startswith(('wrong_','no_supported_','NVIDIA ','Telegram ','GBPUSD AI','USDJPY AI','XAUUSD AI')): print(str(exc)[:160])
         raise SystemExit(1)
