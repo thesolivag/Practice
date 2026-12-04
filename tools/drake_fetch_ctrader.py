@@ -15,7 +15,7 @@ from pathlib import Path
 
 from ctrader import CTraderClient
 
-JOBS_DEFAULT = "XAUUSD:2025-06-01:2026-12-05,GBPUSD:2025-07-01:2025-09-01,GBPUSD:2026-08-25:2026-12-05"
+JOBS_DEFAULT = "XAUUSD:2024-12-01:2026-12-05"
 
 
 def d(s):
