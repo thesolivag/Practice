@@ -34,13 +34,9 @@ jobs:
       - name: Export M1 candles
         working-directory: kk
         run: PYTHONPATH=. python ../self/tools/drake_fetch_ctrader.py --out ../self/data/drake-candles
-      - name: Commit to this branch
-        working-directory: self
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/drake-candles
-          git diff --cached --quiet && { echo "nothing new"; exit 0; }
-          git commit -m "data: cTrader M1 candles for Drake study"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+      - name: Upload candles (not committed, to keep the repo small)
+        uses: actions/upload-artifact@v4
+        with:
+          name: drake-candles
+          path: self/data/drake-candles/*.csv.gz
+          retention-days: 3
