@@ -5,14 +5,14 @@ name: Drake study - export cTrader candles (read-only)
 on:
   push:
     branches: [claude/adoring-planck-pxd372]
-    paths: [".github/workflows/drake-candles.yml", "tools/drake_fetch_ctrader.py"]
+    paths: [".github/workflows/drake-candles.yml", "tools/drake_fetch_ctrader.py", "tools/drake/**"]
 permissions:
   contents: write
 concurrency: {group: slk-live, cancel-in-progress: false}  # never race the live bot's token refresh
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     env:
       CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
       CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
@@ -34,9 +34,22 @@ jobs:
       - name: Export M1 candles
         working-directory: kk
         run: PYTHONPATH=. python ../self/tools/drake_fetch_ctrader.py --out ../self/data/drake-candles
-      - name: Upload candles (not committed, to keep the repo small)
-        uses: actions/upload-artifact@v4
-        with:
-          name: drake-candles
-          path: self/data/drake-candles/*.csv.gz
-          retention-days: 3
+      - name: Cross-market test of the frozen gold rule (results only are committed)
+        working-directory: self
+        run: |
+          pip install -q numpy
+          mkdir -p work/data/candles work/tools
+          cp data/drake-candles/*.csv.gz work/data/candles/
+          cp tools/drake/*.py work/tools/
+          cd work && python tools/crossmarket.py | tee ../crossmarket.log
+          mkdir -p ../findings-drake && cp findings/crossmarket_* ../findings-drake/ && cp ../crossmarket.log ../findings-drake/
+      - name: Commit results to this branch
+        working-directory: self
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add findings-drake
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -m "Drake study: cross-market results"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
