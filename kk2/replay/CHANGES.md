@@ -135,3 +135,17 @@ Full findings: `VERIFICATION.md`. Branch claude/cool-turing-kmlmlq. `kk2/engine/
 | V1 | `cancel_gap_beyond_stop` default False -> True. A limit whose bar opens at/beyond the stop is cancelled; the legacy path filled at the open and booked a "stop" at the stop price = phantom +1.00R | fixture (long and short) + 4 phantom wins in the 186 baseline trades; same defect reported in PROFITABILITY.md but default never flipped | trades 186 -> 184, mean R +0.2559 -> +0.2261 (CADCHF 56/-0.320 -> 56/-0.355, EURUSD 45/+0.883 -> 43/+0.878, GBPAUD 37/+1.327 -> 37/+1.273, USDJPY unchanged 48/-0.486) |
 
 No other engine or parameter change. Reports/caches produced before this entry used the legacy default.
+
+
+---
+
+# Component validation (kk2/replay/VALIDATION.md): opt-in engine changes, defaults bit-identical
+
+Truth set 85 items, 50/50 split A (43) / B (42). Both changes default OFF; `python3 -m pytest kk2/engine/tests` 95 pass (11 new in `test_component_validation.py`).
+
+| id | change | evidence | before -> after (component scores, all items) | decision |
+|---|---|---|---|---|
+| C6 | `Params.oc_gap_atr` (0 = off; `CT_FIX` preset uses 0.12): OC pair tolerance = max(pct, k x ATR14) | gaps of 0.09-0.12 ATR14 in three drawings (AUDJPY 2025-04-04, CADJPY 2025-10-01, EURGBP 2026-01-07) | level recall 15/17 -> 17/17 (A 7/9 -> 9/9; B 8/8 -> 8/8); engine levels 530 -> 589; level precision lift 14.5x -> 12.6x; tap/bias/swing unchanged | opt-in, not default (replay not re-run) |
+| C7 | `Params.dir_protected` (False = off): an opposite break flips direction only past the protected swing, else CHOCH | sticky weekly/monthly bias (EURGBP W, USDCAD M) | bias k2 21/23 -> 19/23 (A 10/12 -> 9/12; B 11/11 -> 10/11) | rejected; flag kept, not in `CT_FIX` |
+
+Engine defaults and replay hold-out are untouched.

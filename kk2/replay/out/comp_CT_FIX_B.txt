@@ -1,0 +1,36 @@
+swing[k1] native-close                     {'n': 8, 'hits': 6, 'recall': 0.75, 'ci95': [np.float64(0.409), np.float64(0.929)], 'chance': 0.0099, 'lift': 75.6, 'lift_ci_lo': np.float64(41.3)}
+swing[k1] close-or-wick                    {'n': 8, 'hits': 7, 'recall': 0.875, 'ci95': [np.float64(0.529), np.float64(0.978)], 'chance': 0.0176, 'lift': 49.8, 'lift_ci_lo': np.float64(30.1)}
+swing[k1] bar-only                         {'n': 8, 'hits': 7, 'recall': 0.875, 'ci95': [np.float64(0.529), np.float64(0.978)], 'chance': 0.0176, 'lift': 49.8, 'lift_ci_lo': np.float64(30.1)}
+swing[k2] native-close                     {'n': 8, 'hits': 4, 'recall': 0.5, 'ci95': [np.float64(0.215), np.float64(0.785)], 'chance': 0.0099, 'lift': 50.4, 'lift_ci_lo': np.float64(21.7)}
+swing[k2] close-or-wick                    {'n': 8, 'hits': 5, 'recall': 0.625, 'ci95': [np.float64(0.306), np.float64(0.863)], 'chance': 0.0176, 'lift': 35.5, 'lift_ci_lo': np.float64(17.4)}
+swing[k2] bar-only                         {'n': 8, 'hits': 5, 'recall': 0.625, 'ci95': [np.float64(0.306), np.float64(0.863)], 'chance': 0.0176, 'lift': 35.5, 'lift_ci_lo': np.float64(17.4)}
+swing[k1raw] native-close                  {'n': 8, 'hits': 6, 'recall': 0.75, 'ci95': [np.float64(0.409), np.float64(0.929)], 'chance': 0.0099, 'lift': 75.6, 'lift_ci_lo': np.float64(41.3)}
+swing[k1raw] close-or-wick                 {'n': 8, 'hits': 7, 'recall': 0.875, 'ci95': [np.float64(0.529), np.float64(0.978)], 'chance': 0.0176, 'lift': 49.8, 'lift_ci_lo': np.float64(30.1)}
+swing[k1raw] bar-only                      {'n': 8, 'hits': 7, 'recall': 0.875, 'ci95': [np.float64(0.529), np.float64(0.978)], 'chance': 0.0176, 'lift': 49.8, 'lift_ci_lo': np.float64(30.1)}
+bos[k1] native                             {'n': 4, 'hits': 4, 'recall': 1.0, 'ci95': [np.float64(0.51), 1], 'chance': 0.019, 'lift': 52.6, 'lift_ci_lo': np.float64(26.8)}
+bos[k1] bar-only                           {'n': 4, 'hits': 4, 'recall': 1.0, 'ci95': [np.float64(0.51), 1], 'chance': 0.019, 'lift': 52.6, 'lift_ci_lo': np.float64(26.8)}
+bos[k2] native                             {'n': 4, 'hits': 3, 'recall': 0.75, 'ci95': [np.float64(0.301), np.float64(0.954)], 'chance': 0.0182, 'lift': 41.3, 'lift_ci_lo': np.float64(16.5)}
+bos[k2] bar-only                           {'n': 4, 'hits': 3, 'recall': 0.75, 'ci95': [np.float64(0.301), np.float64(0.954)], 'chance': 0.0182, 'lift': 41.3, 'lift_ci_lo': np.float64(16.5)}
+level strict(kind+price+time)              {'n': 8, 'hits': 8, 'recall': 1.0, 'ci95': [np.float64(0.676), 1], 'chance': 0.0342, 'lift': 29.2, 'lift_ci_lo': np.float64(19.7)}
+level any-kind                             {'n': 8, 'hits': 8, 'recall': 1.0, 'ci95': [np.float64(0.676), 1], 'chance': 0.0342, 'lift': 29.2, 'lift_ci_lo': np.float64(19.7)}
+tap strict(price)                          {'n': 3, 'hits': 3, 'recall': 1.0, 'ci95': [np.float64(0.438), 1], 'chance': 0.0459, 'lift': 21.8, 'lift_ci_lo': np.float64(9.6)}
+tap side-only(bar)                         {'n': 3, 'hits': 3, 'recall': 1.0, 'ci95': [np.float64(0.438), 1], 'chance': 0.0459, 'lift': 21.8, 'lift_ci_lo': np.float64(9.6)}
+swing_prec[k1]                             {'n_engine': 63, 'matched': 6, 'precision': 0.095, 'precision_any': 0.111, 'chance': np.float64(0.0033), 'lift': np.float64(28.8)}
+swing_prec[k2]                             {'n_engine': 34, 'matched': 4, 'precision': 0.118, 'precision_any': 0.147, 'chance': np.float64(0.0033), 'lift': np.float64(35.9)}
+bos_prec[k1]                               {'n_engine': 6, 'matched': 4, 'precision': 0.667, 'precision_any': 0.667, 'chance': np.float64(0.0136), 'lift': np.float64(49.2)}
+bos_prec[k2]                               {'n_engine': 5, 'matched': 3, 'precision': 0.6, 'precision_any': 0.6, 'chance': np.float64(0.0159), 'lift': np.float64(37.8)}
+level_prec[None]                           {'n_engine': 292, 'matched': 9, 'precision': 0.031, 'precision_any': 0.031, 'chance': np.float64(0.0022), 'lift': np.float64(14.2)}
+tap_prec[None]                             {'n_engine': 24, 'matched': 3, 'precision': 0.125, 'precision_any': 0.125, 'chance': np.float64(0.0142), 'lift': np.float64(8.8)}
+fresh (state correct | all items)          {'n': 5, 'hits': 4, 'found_level': 5}
+fresh (state correct | level found)        {'n': 5, 'hits': 4}
+bref R-price ok (native|wick)              {'n': 1, 'hits': 1, 'chance': 0.067}
+bref R-price native close                  {'n': 1, 'hits': 1}
+bref break-time ok                         {'n': 1, 'hits': 0, 'chance': 0.333}
+bref engine machine (integrated)           {'n': 2, 'hits': 2}
+bias[k2]                                   {'n': 11, 'hits': 11, 'acc': 1.0, 'ci95': [np.float64(0.741), 1], 'chance': 0.5, 'lift': 2.0}
+bias[k1]                                   {'n': 11, 'hits': 11, 'acc': 1.0, 'ci95': [np.float64(0.741), 1], 'chance': 0.5, 'lift': 2.0}
+bias[mom]                                  {'n': 11, 'hits': 10, 'acc': 0.909, 'ci95': [np.float64(0.623), np.float64(0.984)], 'chance': 0.5, 'lift': 1.82}
+bias[k2] TF=M                              {'n': 1, 'hits': 1, 'k1_hits': 1}
+bias[k2] TF=W                              {'n': 5, 'hits': 5, 'k1_hits': 5}
+bias[k2] TF=D                              {'n': 4, 'hits': 4, 'k1_hits': 4}
+bias[k2] TF=4H                             {'n': 1, 'hits': 1, 'k1_hits': 1}

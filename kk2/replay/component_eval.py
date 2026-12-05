@@ -17,13 +17,13 @@ import numpy as np
 import pandas as pd
 from kk2.engine.bars import load_h1
 from kk2.engine.engine import Engine
-from kk2.engine.params import DEFAULT, LEGACY
+from kk2.engine.params import DEFAULT, LEGACY, CT_FIX
 from kk2.engine.levels import LevelBook, reaction_level, FRESH_STATES, SELL, BUY
 from kk2.engine.structure import LineStructure, breakout_reference
 
 PRICES = os.environ.get("KK2_PRICES", "/tmp/claude-0/s/439278906345/scratchpad/prices")
 HERE = os.path.dirname(__file__)
-LOOKBACK = {"M": 36, "W": 80, "D": 120, "4H": 150}
+LOOKBACK = {"M": 36, "W": 80, "D": 120, "4H": 150, "1H": 200}
 rng = np.random.default_rng(20261205)
 _h1 = {}
 
@@ -181,6 +181,9 @@ def score_items(items, params):
         if comp == "bias":
             for it in g:
                 rows.append(score_bias(e, it, params))
+            continue
+        if comp == "bref":
+            rows += score_bref(e, g, None, None, None, None, params)
             continue
         i0, n = window(e, g[0], g)
         lo, hi = price_range(e, g[0], i0)
@@ -392,13 +395,13 @@ def score_bref(e, g, i0, n, lo, hi, params):
                     break
             r["R"] = round(float(R.price), 5)
             r["R_wick"] = round(float(R.wick), 5)
-            r["same_candle"] = ref["same_candle"]
+            r["same_candle"] = bool(ref["same_candle"])
             r["break_end"] = str(Lb.end[brk])[:16] if brk is not None else None
-            r["time_ok"] = bool(brk is not None and T(it["t_lo"]) <= Lb.end[brk] - np.timedelta64(1, "h") * 0 <= T(it["t_hi"]) + np.timedelta64(4, "h"))
+            r["time_ok"] = None if it.get("t_lo") is None else bool(brk is not None and T(it["t_lo"]) <= Lb.end[brk] <= T(it["t_hi"]) + np.timedelta64(4, "h"))
             if it.get("price") is not None:
                 tol = _tol(it)
-                r["price_ok"] = abs(R.price - it["price"]) <= tol or abs(R.wick - it["price"]) <= tol
-                r["price_native"] = abs(R.price - it["price"]) <= tol
+                r["price_ok"] = bool(abs(R.price - it["price"]) <= tol or abs(R.wick - it["price"]) <= tol)
+                r["price_native"] = bool(abs(R.price - it["price"]) <= tol)
             else:
                 r["price_ok"] = None
                 r["price_native"] = None
@@ -411,11 +414,16 @@ def score_bref(e, g, i0, n, lo, hi, params):
                 r["chance_price"] = sum(1 for p in cand if abs(p.price - it["price"]) <= _tol(it)) / len(cand)
             # chance on time: a random L bar in [tap, as_of] falls in the break window
             span = max(1, Lb.n - tap_idx)
-            nbw = int(np.searchsorted(Lb.end, T(it["t_hi"]) + np.timedelta64(4, "h")) - np.searchsorted(Lb.end, T(it["t_lo"])))
-            r["chance_time"] = min(1.0, max(1, nbw) / span)
+            if it.get("t_lo") is not None:
+                nbw = int(np.searchsorted(Lb.end, T(it["t_hi"]) + np.timedelta64(4, "h")) - np.searchsorted(Lb.end, T(it["t_lo"])))
+                r["chance_time"] = min(1.0, max(1, nbw) / span)
         # integrated: did the engine's own storyline machine produce this breakout?
-        r["machine"] = [(m.id, m.state, round(float(m.R.price), 5), str(m.confirm_end)[:16]) for m in e.story.machines
-                        if m.L == Ltf and m.dir == d and m.confirm_end is not None and T(it["t_lo"]) - np.timedelta64(1, "D") <= np.datetime64(m.confirm_end) <= T(it["t_hi"]) + np.timedelta64(6, "h")]
+        if it.get("t_lo") is not None:
+            r["machine"] = [(m.id, m.state, round(float(m.R.price), 5), str(m.confirm_end)[:16]) for m in e.story.machines
+                            if m.L == Ltf and m.dir == d and m.confirm_end is not None and T(it["t_lo"]) - np.timedelta64(1, "D") <= np.datetime64(m.confirm_end) <= T(it["t_hi"]) + np.timedelta64(6, "h")]
+        else:
+            r["machine"] = [(m.id, m.state, round(float(m.R.price), 5), str(m.K.price)) for m in e.story.machines
+                            if m.L == Ltf and m.dir == d and m.R is not None and abs(m.R.price - it["price"]) <= _tol(it)]
         out.append(r)
     return out
 
@@ -484,7 +492,8 @@ def summarise(rows):
     S["bref R-price ok (native|wick)"] = {"n": sum(1 for r in br if r.get("price_ok") is not None), "hits": sum(1 for r in br if r.get("price_ok")),
                                           "chance": round(float(np.mean([r["chance_price"] for r in br if r.get("chance_price") is not None])), 3) if any("chance_price" in r for r in br) else None}
     S["bref R-price native close"] = {"n": sum(1 for r in br if r.get("price_native") is not None), "hits": sum(1 for r in br if r.get("price_native"))}
-    S["bref break-time ok"] = {"n": len(br), "hits": sum(1 for r in br if r.get("time_ok")), "chance": round(float(np.mean([r.get("chance_time", 0) for r in br])), 3) if br else None}
+    bt = [r for r in br if r.get("time_ok") is not None]
+    S["bref break-time ok"] = {"n": len(bt), "hits": sum(1 for r in bt if r.get("time_ok")), "chance": round(float(np.mean([r.get("chance_time", 0) for r in bt])), 3) if bt else None}
     S["bref engine machine (integrated)"] = {"n": len(br), "hits": sum(1 for r in br if r.get("machine"))}
     bi = [r for r in rows if r["comp"] == "bias"]
     for k in ("k2", "k1", "mom"):
@@ -508,7 +517,7 @@ def main(argv=None):
     ap.add_argument("--out", default=os.path.join(HERE, "component_eval.json"))
     ap.add_argument("--subset", default="all", help="all | A | B (items split in component_split.json)")
     a = ap.parse_args(argv)
-    params = {"DEFAULT": DEFAULT, "LEGACY": LEGACY}[a.params]
+    params = {"DEFAULT": DEFAULT, "LEGACY": LEGACY, "CT_FIX": CT_FIX}[a.params]
     T_ = json.load(open(a.items))["items"]
     for it in T_:
         TRUTH_BY_ID[it["id"]] = it
@@ -520,7 +529,10 @@ def main(argv=None):
             if it["comp"] == "bref":
                 TRUTH_BY_ID[it["k_tap"]] = TRUTH_BY_ID[it["k_tap"]]
     rows = score_items(items, params)
-    S = summarise(rows)
+    for r in rows:
+        if r["id"] in TRUTH_BY_ID:
+            r["conf"] = TRUTH_BY_ID[r["id"]]["conf"]
+    S = summarise([r for r in rows if r.get("conf", "H") in ("H", "M") or r["comp"].endswith("_prec")])
     json.dump({"params": a.params, "subset": a.subset, "summary": S, "rows": rows}, open(a.out, "w"), indent=1, default=str)
     for k, v in S.items():
         print(f"{k:42s} {v}")

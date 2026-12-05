@@ -113,10 +113,8 @@ add("CT029", "EURCHF", "M", "bias", "Monthly bearish ('monthly last break down')
 add("CT030", "EURCHF", "W", "bias", "Weekly bearish ('weekly last break down')", A3, dict(S3, quote="E2 bearish"), "H", dir=-1)
 add("CT031", "CHFJPY", "M", "bias", "Monthly very bullish, no sells", A3, dict(S3, quote="G1 bullish"), "H", dir=1)
 add("CT032", "CHFJPY", "W", "bias", "Weekly bullish", A3, dict(S3, quote="G2 bullish"), "H", dir=1)
-add("CT033", "NZDUSD", "M", "bias", "Monthly bearish (breakout to the downside), M/W/D all bearish", "2026-01-29T21:00:00Z", dict(video="asm-video1162557611", quote="3-TF bearish, no buys"), "L", dir=-1)
-add("CT034", "NZDUSD", "D", "bias", "Daily bearish", "2026-01-29T21:00:00Z", dict(video="asm-video1162557611", quote="3-TF bearish"), "L", dir=-1)
-add("CT035", "GBPAUD", "D", "bias", "Daily bullish (uptrend to ~1.97)", "2026-01-29T21:00:00Z", dict(video="asm-video1162557611", quote="M/W/D bullish"), "L", dir=1)
-add("CT036", "GBPAUD", "W", "bias", "Weekly bullish", "2026-01-29T21:00:00Z", dict(video="asm-video1162557611", quote="M/W/D bullish"), "L", dir=1)
+# NZDUSD/GBPAUD 'M/W/D bias' items of asm-video1162557611 were DROPPED: the recording date is inferred only from a toolbar price and the
+# GBPAUD data on that date (28 Jan 2026) is in a clear downtrend, so pair+date are not identifiable.
 
 # ------------------------------------------------------------------------------------------------ USDCAD  (asm-day-4 / price-intention / how-to-find)
 A4 = "2026-03-26T22:00:00Z"
@@ -225,6 +223,25 @@ add("CT081", "GBPCAD", "4H", "swing", "4H top line 1.8500 (wick high 1.84985 of 
     side="H", price=1.8500, tol_pips=4, anchor="wick", t_lo="2026-03-25T05:00:00Z", t_hi="2026-03-25T05:00:00Z")
 add("CT082", "GBPCAD", "4H", "bias", "4H bearish after the 26 Mar bearish breakout (counter-trend sell)", "2026-03-27T20:00:00Z", dict(S14, quote="4H breakout bearish Thu 26 Mar"), "M", dir=-1)
 
+# ------------------------------------------------------------------------------------------------ added after the first scoring pass (more BOS / swing / bref / bias coverage)
+add("CT083", "CHFJPY", "W", "swing", "Weekly line 198.26 drawn at the close vertex of the 21 Dec week (candle chart; close 198.246, wick 198.481)", "2026-02-27T22:00:00Z",
+    dict(video="asm-weekly-recap-2", frame="f_00540", quote="W lines 198.4/197 (y-pixel read-out 198.26 / 196.83)"), "M", side="H", price=198.26, tol_pips=8, anchor="close",
+    t_lo="2025-12-21T22:00:00Z", t_hi="2025-12-21T22:00:00Z")
+add("CT084", "CHFJPY", "W", "swing", "Weekly line 196.83 drawn at the close vertex of the 12 Jan week (close 196.837, wick low 196.766)", "2026-02-27T22:00:00Z",
+    dict(video="asm-weekly-recap-2", frame="f_00540", quote="W lines 198.4/197"), "M", side="L", price=196.83, tol_pips=8, anchor="close",
+    t_lo="2026-01-11T22:00:00Z", t_hi="2026-01-11T22:00:00Z")
+add("CT085", "CHFJPY", "W", "bos", "Weekly BOS up through the 198.26 line by the weekly close of ~19-23 Jan (199.538)", "2026-02-27T22:00:00Z",
+    dict(video="asm-weekly-recap-2", quote="weekly bullish"), "M", dir=1, price=198.26, tol_pips=8, anchor="close", t_lo="2026-01-20T00:00:00Z", t_hi="2026-01-24T00:00:00Z", kind="BOS",
+    note="break time derived from close-through; price from frame 540")
+A8 = "2025-11-04T19:30:00Z"
+add("CT086", "EURGBP", "W", "bias", "Weekly uptrend (full-body weekly close above the wick); his counter-trend sell lost", A8, dict(video="asm-things-to-note", quote="D/W trend up"), "M", dir=1)
+add("CT087", "EURGBP", "D", "bias", "Daily uptrend (loss post-mortem: price kept rising through 0.87937)", A8, dict(video="asm-things-to-note", quote="D/W trend up"), "M", dir=1)
+add("CT088", "USDCAD", "4H", "bref", "4H V low 1.36653 = breakout reference for the sell from the daily KL ~1.3719 (not yet broken on 13 May)", "2026-05-13T12:00:00Z",
+    dict(S6, frame="f_01788", quote="line at 1.36653 from Mon 11 May 18:00; upper level ~1.3719"), "M",
+    dir=-1, price=1.36653, tol_pips=3, k_tap="CT089", t_lo=None, t_hi=None, note="no break yet: only the reference price is scored")
+add("CT089", "USDCAD", "D", "tap", "Daily wick into the upper daily KL ~1.3719 (high 1.37245 on the 12 May bar) and close back below (1.36962)", "2026-05-13T12:00:00Z",
+    dict(S6, quote="upper level ~1.3719 (daily KL)"), "M", side="SELL", price=1.3719, tol_pips=5, t_lo="2026-05-11T21:00:00Z", t_hi="2026-05-11T21:00:00Z")
+
 
 def pips(pair, x):
     return x / pip(pair)
@@ -293,15 +310,30 @@ def verify(it):
                 found.append((r.end.isoformat(), r.close, prev))
         return {"ok": bool(found), "detail": found}
     if c == "bref":
-        lo, hi = t(it["t_lo"]), t(it["t_hi"])
         if it.get("price") is None:
             return {"ok": None, "detail": "date-only"}
+        if it.get("t_lo") is None:
+            return {"ok": None, "detail": "price-only (reference line, no break yet)"}
+        lo, hi = t(it["t_lo"]), t(it["t_hi"])
         m = df[(df.start >= lo) & (df.start <= hi)]
         tol = it["tol_pips"] * pz
         found = [(r.start.isoformat(), r.close) for _, r in m.iterrows() if (it["dir"] > 0 and r.close > it["price"] - tol and r.close <= it["price"] + 40 * tol)
                  or (it["dir"] < 0 and r.close < it["price"] + tol)]
         return {"ok": bool(found), "detail": found[:3]}
     return {"ok": None, "detail": "n/a"}
+
+
+def split():
+    """50/50 split by CLUSTER (video, pair) so that two drawings of the same chart never sit on both sides; greedy balance on item count,
+    then on bias/non-bias so each half has a similar component mix.  A = tuning half, B = held-out half."""
+    cl = {}
+    for it in I:
+        cl.setdefault((it["src"]["video"], it["pair"]), []).append(it["id"])
+    # keep linked bref/tap items together (same cluster by construction: same pair & video)
+    A, B = [], []
+    for k, ids in sorted(cl.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        (A if len(A) <= len(B) else B).extend(ids)
+    return {"A": sorted(A), "B": sorted(B), "note": "cluster = (video, pair); greedy balance; A = tuning, B = held-out (score once)"}
 
 
 def main():
@@ -311,6 +343,11 @@ def main():
     n_ok = sum(1 for it in I if it["verify"]["ok"])
     n_bad = [it["id"] for it in I if it["verify"]["ok"] is False]
     json.dump({"n": len(I), "note": __doc__, "items": I}, open(OUT, "w"), indent=1, default=str)
+    sp = split()
+    json.dump(sp, open(os.path.join(os.path.dirname(__file__), "component_split.json"), "w"), indent=1)
+    from collections import Counter
+    for h in "AB":
+        print("split", h, len(sp[h]), dict(Counter(it["comp"] for it in I if it["id"] in set(sp[h]))))
     print(len(I), "items; verified in data:", n_ok, "; statement-only/date-only:", sum(1 for it in I if it["verify"]["ok"] is None), "; FAILED:", n_bad)
     for it in I:
         if it["verify"]["ok"] is False:

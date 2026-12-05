@@ -86,8 +86,10 @@ def label_pivots(pivots):
 class LineStructure:
     """Incremental structure for one TF.  `update` takes one CLOSED bar."""
 
-    def __init__(self, tf, k=1, eps=0.0):
+    def __init__(self, tf, k=1, eps=0.0, protected=False):
         self.tf, self.k, self.eps = tf, k, eps
+        self.protected = protected         # CHANGES.md C7: direction flips only when the protected swing is closed through
+        self.prot = None                   # protected swing price of the current direction (low for UP, high for DOWN)
         self.o, self.h, self.l, self.c, self.end = [], [], [], [], []
         self.raw: List[Pivot] = []
         self.pivots: List[Pivot] = []      # collapsed (alternating)
@@ -130,7 +132,19 @@ class LineStructure:
                 if not swept:
                     self.unswept.append(p)
         if new_breaks:
-            self.direction = new_breaks[-1].dir
+            if not self.protected:
+                self.direction = new_breaks[-1].dir
+            else:
+                for b in new_breaks:
+                    opp = lo if b.dir > 0 else hi          # most recent opposite-type pivot at the time of the break = the swing that launched this leg
+                    if self.direction in (0, b.dir):
+                        self.direction = b.dir
+                        self.prot = opp.price if opp is not None else self.prot
+                    elif self.prot is None or (b.dir < 0 and c < self.prot - self.eps) or (b.dir > 0 and c > self.prot + self.eps):
+                        self.direction = b.dir             # protected swing closed through: structural flip (BMS)
+                        self.prot = opp.price if opp is not None else None
+                    else:
+                        b.kind = "CHOCH"                   # minor opposite break inside the leg: direction unchanged
         return new_breaks
 
     @staticmethod

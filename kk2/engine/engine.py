@@ -28,7 +28,7 @@ class Engine:
         tfs = ["1H", "4H", "D", "W", "M"] + (["3D"] if params.use_3d else []) + (["2H"] if params.use_2h else [])
         self.mtf = build_mtf(h1.reset_index(drop=True), tfs)
         self.structs = {tf: LineStructure(tf, params.swing_n, params.break_eps) for tf in tfs}
-        self.mrb = {tf: LineStructure(tf, params.mrb_swing_n, params.break_eps) for tf in tfs if tf not in ("1H", "2H")}
+        self.mrb = {tf: LineStructure(tf, params.mrb_swing_n, params.break_eps, params.dir_protected) for tf in tfs if tf not in ("1H", "2H")}
         self.books = {tf: LevelBook(tf, params) for tf in tfs if tf not in ("1H", "2H")}
         self.story = StoryEngine(params, self.mtf, self.books, self.structs)
         self.entry = EntryEngine(pair, params, self.mtf, self.structs, self.books)

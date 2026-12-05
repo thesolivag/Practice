@@ -17,6 +17,7 @@ class Params:
     # ---- structure (spec/01 s9)
     k_pivot: int = 1                   # K_PIVOT
     mrb_swing_n: int = 2               # spec/03 s8 MRB_SWING_N (direction/alignment swings)
+    dir_protected: bool = False        # CHANGES.md C7 (component validation): TF direction flips only when the PROTECTED swing (low that launched the last BOS, mirrored) is closed through; a minor opposite break is a CHOCH, not a flip
     swing_n: int = 1                   # spec/03 s8 SWING_N (breakout reference R)
     break_eps: float = 0.0             # BREAK_EPS (strict inequality, settled S1)
     n_sweep_bars: int = 1              # N_SWEEP_BARS
@@ -25,6 +26,7 @@ class Params:
     stack: Tuple[str, ...] = ("M", "W", "D", "4H")   # spec/01 s7 alignment stack (3D inserted if use_3d)
     # ---- levels (spec/02 s8)
     tol_overlap_frac: float = 1e-4     # P1 TOL_OVERLAP = 0.010% of price (also used as "same price" for OC pairs)
+    oc_gap_atr: float = 0.0            # CHANGES.md C6 (component validation): open-close "same price" = |c2.open - c1.close| <= oc_gap_atr * ATR14(TF) (0 = off: only tol_overlap_frac).  His 3 drawn OC lines with a visible gap sit at 0.09-0.12 ATR
     anchor: str = "c1.close"           # P2
     brk_buf: float = 0.0               # P3 BRK_BUF
     level_max_age_bars: int = 200      # P4 (none for M/W)
@@ -109,6 +111,7 @@ class Params:
 
 
 DEFAULT = Params()
+CT_FIX = replace(DEFAULT, oc_gap_atr=0.12)     # component-validation proposals (CHANGES.md C6: oc_gap_atr; C7 dir_protected rejected, not in preset); opt-in, replay results of DEFAULT unchanged
 LEGACY = replace(DEFAULT, n6_exclude_rej_range=False, entry_target_books="BL", stop_buffer_min_pips=5.0, stop_buffer_zone_frac=0.5, stop_min_total_pips=0.0,
                  min_rr=4.0, zone_gate_htf_levels=False)     # the pre-diagnosis defaults (kk2/replay/CHANGES.md); kept for before/after runs
 
@@ -124,6 +127,8 @@ PARAM_SOURCES: Dict[str, tuple] = {
     "idm_lookback_bars": (20, "spec/01 s9 (IDM pick)", "window value is an implementation choice"),
     "tol_overlap_frac": (1e-4, "spec/02 P1", "0.010% of price; 03 s8 alternative 0.05*ATR14 not implemented"),
     "anchor": ("c1.close", "spec/02 P2", ""),
+    "oc_gap_atr": (0.0, "component validation C6 (CT005/CT071/CT072)", "opt-in; 0.12*ATR14 reproduces his 3 gap-OC lines (0.09-0.12 ATR)"),
+    "dir_protected": (False, "component validation C7 (CT004/CT048; all-in-1 s7, price-intention s9)", "opt-in; flip only on the protected swing"),
     "brk_buf": (0.0, "spec/02 P3", ""),
     "level_max_age_bars": (200, "spec/02 P4", "none for M/W"),
     "flip_tf": ("own", "spec/02 P5", "variant own-or-4H not implemented"),

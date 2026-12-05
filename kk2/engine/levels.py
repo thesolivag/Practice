@@ -37,8 +37,9 @@ class Level:
         return s
 
 
-def detect_pair(c1, c2, tf, idx, tol_frac, min_body=0.0) -> Optional[Level]:
-    """c = (o,h,l,c,end).  02 s2: anchor = c1.close (body junction), wicks ignored (2.1, P2)."""
+def detect_pair(c1, c2, tf, idx, tol_frac, min_body=0.0, oc_tol_abs=0.0) -> Optional[Level]:
+    """c = (o,h,l,c,end).  02 s2: anchor = c1.close (body junction), wicks ignored (2.1, P2).
+    `oc_tol_abs` (price units, 0 = off): open-close pairs also pass when |c2.open - c1.close| <= oc_tol_abs (ATR-scaled, see Params.oc_gap_atr)."""
     d1 = int(c1[3] > c1[0]) - int(c1[3] < c1[0])
     d2 = int(c2[3] > c2[0]) - int(c2[3] < c2[0])
     if d1 == 0 or d2 == 0 or abs(c1[3] - c1[0]) <= min_body or abs(c2[3] - c2[0]) <= min_body:
@@ -50,11 +51,11 @@ def detect_pair(c1, c2, tf, idx, tol_frac, min_body=0.0) -> Optional[Level]:
         kind, role, origin = "V", BUY, +1
     elif d1 < 0 and d2 < 0:
         kind, role, origin = "OC_BEAR", SELL, -1
-        if abs(c2[0] - c1[3]) > tol_frac * price:
+        if abs(c2[0] - c1[3]) > max(tol_frac * price, oc_tol_abs):
             return None
     else:
         kind, role, origin = "OC_BULL", BUY, +1
-        if abs(c2[0] - c1[3]) > tol_frac * price:
+        if abs(c2[0] - c1[3]) > max(tol_frac * price, oc_tol_abs):
             return None
     lv = Level(tf, kind, price, idx, c2[4], role, origin)
     lv.events.append((c2[4], FRESH))
@@ -87,6 +88,7 @@ class LevelBook:
         self.tf, self.p = tf, params
         self.prev = None
         self.i = -1
+        self._tr = []                    # true ranges of the last 14 closed bars (ATR14, no lookahead)
         self.active: List[Level] = []
         self.all: List[Level] = []
 
@@ -114,7 +116,11 @@ class LevelBook:
         self.active = keep
         cur = (o, h, l, c, end)
         if self.prev is not None:
-            lv = detect_pair(self.prev, cur, self.tf, i, self.p.tol_overlap_frac, self.p.min_body)
+            self._tr.append(max(h - l, abs(h - self.prev[3]), abs(l - self.prev[3])))
+            self._tr = self._tr[-14:]
+        oc_abs = self.p.oc_gap_atr * (sum(self._tr) / len(self._tr)) if (self.p.oc_gap_atr and len(self._tr) >= 14) else 0.0
+        if self.prev is not None:
+            lv = detect_pair(self.prev, cur, self.tf, i, self.p.tol_overlap_frac, self.p.min_body, oc_abs)
             if lv:
                 self.active.append(lv)
                 self.all.append(lv)
