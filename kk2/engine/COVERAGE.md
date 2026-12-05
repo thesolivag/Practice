@@ -1,0 +1,33 @@
+# Spec coverage (kk2/engine)
+
+Status: I = implemented, P = partial, D = deferred, S = skipped. Spec ids cited in code comments.
+Bars: 17:00 America/New_York roll verified on data (week opens Sun 21:00/22:00 UTC, last Fri bar 20:00/21:00 UTC); M/W/D/4H/1H (+3D optional).
+
+## 01 structure
+- SW1 pivots on closes, confirmed after k closes, ties earliest: I (structure.py)
+- SW2 alternation collapse: I; the "HL only if it made a HH" skip rule: D (labels only)
+- SW3 swing price = close (wick kept for liquidity): I. Trend state: I. RG1/RG2 range + close-based loss: I (helpers, not a gate)
+- RG3 counter-aligned trading range: P (counter_trend flag, grade -1, no TP cap)
+- Sec 3 BOS/BMS strict close breaks, BREAK_EPS=0: I. CHoCH/EXB-vs-internal distinction: P (CHoCH only via same-candle rule)
+- Sec 4 HTF-tap breakout reference, same-candle CHoCH -> R2, lookback 60, next-day grade, nesting: I (structure.breakout_reference, story.py). "Remove tapping candle"/15m fallback: S (no sub-1H data)
+- Sec 5 sweeps (wick, close back): I. Inducement flag: I (grade only). Engineered liquidity: S (optional)
+- Sec 6 AMS A/B/C state machine: D (not needed by entry rules; fractal ABC)
+- Sec 7 MR1 most-recent-break direction, alignment stack, 3D optional: I. Most-recent-zone rule: I for entry zones. Re-entry "wait for another break": P
+## 02 levels
+- Detection A/V/OC, anchor c1.close, doji skipped, OC shared-price tolerance: I. 2.5/6.5 LTF mirror search (P8): D
+- Role table, close-based break, lifecycle FRESH/USED/FLIPPED_*, MAX_FLIPS retire, age P4: I
+- 5.1 reaction credit (fresh before tap, deepest, newest): I. 5.2-5.4 selection: P (highest-B in bias). 5.5 aggressive entry at last level: D
+- 6 overlap/groups: I (flag, collapse W/M->L(B), TP at overlap). 6.2 D/4H overlap "skipped_tf": D
+- 7 IRL/ERL naming: S (operational only); 7.2-7.3 untapped target: I; 7.5 ladder: P (t2_advance param unused); 7.7 single-candle liquidity: S (optional, off)
+- 7.8/4.3 hard block vs fresh opposing level: D (fresh is a grade bonus only)
+## 03 storyline
+- Machine T1-T8 (rejection on B close, R anchored at first tap, CHOCH_ONLY, grades LOW/HIGH/MEDIUM, flags, invalidation incl. monthly weekly-close rule, supersede, target-tagged abandon): I
+- Early (same-period) break buffering: I (retro scan at B close). pre_close_attempt flag: S
+- 2.3 overlap collapse: I; OVERLAP_NO_BO: S (False). 5.2 MRB per TF (k=2): I. 5.3 gate W+D+4H(+M non-contradicting): I; N5 HTF opposition, N7, N8, N10: D/S
+- 5.4 counter-monthly: P (flag + grade penalty only). Sec 7 targets T1 R, T2 un-swept, T3 next B-TF level, DONE on final: I
+## 04 entry/risk
+- 2.1 CM limit at origin body near edge, used-zone skip, newest zone wins, HTF-zone gate, trigger only if target not tagged first: I. "Clean/accumulation" check: S
+- 2.2 third candle: subsumed in 2.1. 2.3 lower-TF breakout entry: D. 2.4 fully engulfing: I (off by default). 2.6 refinement: P (4H and 1H both tried, 1H alt when 4H stop too wide; 2H/30m/15m not derivable from H1)
+- S1-S3 stop beyond far edge + buffer, pair-class cap: I. Targets T1 un-swept/overlap, MIN_RR 4: I. Grades A+/A/B: I (thresholds are mine). Day/setup limits, daily win/loss stop: I. Risk sizing, consistency cap: S (R-multiples only). S5 manual exit, BE/trail: S
+## Known gaps
+Spec ambiguities resolved by me (documented in params.py): R2 geometry, zone gate, grade score weights, same-bar stop priority, entry fill model (limit at near edge, gap fills at open). No calibration against replay/ground_truth.json was done.
