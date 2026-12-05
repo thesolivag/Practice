@@ -14,6 +14,7 @@ from .structure import LineStructure
 from .levels import LevelBook
 from .story import StoryEngine, LADDER, CONFIRMED
 from .entry import EntryEngine, pip_size
+from .ladders import ct_bias, EngulfBias, RetestBOS
 
 
 class Result:
@@ -24,28 +25,31 @@ class Result:
 class Engine:
     def __init__(self, pair, h1, params=DEFAULT):
         self.pair, self.p = pair, params
-        tfs = ["1H", "4H", "D", "W", "M"] + (["3D"] if params.use_3d else [])
+        tfs = ["1H", "4H", "D", "W", "M"] + (["3D"] if params.use_3d else []) + (["2H"] if params.use_2h else [])
         self.mtf = build_mtf(h1.reset_index(drop=True), tfs)
         self.structs = {tf: LineStructure(tf, params.swing_n, params.break_eps) for tf in tfs}
-        self.mrb = {tf: LineStructure(tf, params.mrb_swing_n, params.break_eps) for tf in tfs if tf != "1H"}
-        self.books = {tf: LevelBook(tf, params) for tf in tfs if tf != "1H"}
+        self.mrb = {tf: LineStructure(tf, params.mrb_swing_n, params.break_eps) for tf in tfs if tf not in ("1H", "2H")}
+        self.books = {tf: LevelBook(tf, params) for tf in tfs if tf not in ("1H", "2H")}
         self.story = StoryEngine(params, self.mtf, self.books, self.structs)
         self.entry = EntryEngine(pair, params, self.mtf, self.structs, self.books)
         self.ptr = {tf: 0 for tf in tfs}
         self.orders, self.pend, self.pos, self.trades = [], [], [], []
-        self.day = {}            # D index -> dict(setups=set(), win=False, loss_r=0.0)
+        self.day = {}            # (ladder, D index) -> dict(setups=set(), win=False, loss_r=0.0): daily limits are per ladder so WT stats never depend on CT/EB/RB
         self.story_entries = {}
+        self.ladder_machines = {}    # synthetic EB / RB machines (spec/05 C, D)
+        self.eb = EngulfBias(self) if params.engulf_bias else None
+        self.rb = RetestBOS(self) if params.retest_bos else None
 
     # ------------------------------------------------------------------
     def dirs(self):
         return {tf: s.direction for tf, s in self.mrb.items()}
 
-    def _day(self, t64):
+    def _day(self, t64, ladder="WT"):
         d = int(np.searchsorted(self.mtf["D"].end, t64, side="left"))
-        return d, self.day.setdefault(d, {"setups": set(), "win": False, "loss_r": 0.0})
+        return d, self.day.setdefault((ladder, d), {"setups": set(), "win": False, "loss_r": 0.0})
 
     def _allowed(self, o, t64):
-        d, st = self._day(t64)
+        d, st = self._day(t64, o.ladder)
         if self.story_entries.get(o.story_id, 0) >= self.p.max_entries_per_setup:
             return False
         if o.story_id not in st["setups"] and len(st["setups"]) >= self.p.max_setups_per_day:
@@ -57,7 +61,7 @@ class Engine:
         return True
 
     def _open(self, o, price, t64, t_label):
-        d, st = self._day(t64)
+        d, st = self._day(t64, o.ladder)
         st["setups"].add(o.story_id)
         self.story_entries[o.story_id] = self.story_entries.get(o.story_id, 0) + 1
         o.state = "FILLED"
@@ -115,7 +119,8 @@ class Engine:
             return False
         risk = abs(ps["entry"] - o.stop)
         r = ((px - ps["entry"]) if long else (ps["entry"] - px)) / risk
-        d, st = self._day(t64)
+        ps["ambiguous"] = bool(hit_stop and hit_tp)             # stop and target both inside the exit bar (resolved stop-first)
+        d, st = self._day(t64, o.ladder)
         if r > 0:
             st["win"] = True
         else:
@@ -129,13 +134,53 @@ class Engine:
                 "dir": o.dir, "signal_time": pd.Timestamp(o.created_end, tz="UTC"),
                 "entry_time": pd.Timestamp(ps["t_entry"], tz="UTC"), "entry": ps["entry"], "stop": o.stop,
                 "target": o.target, "exit_time": pd.Timestamp(tl, tz="UTC"), "exit": px, "reason": reason, "r": r,
-                "planned_rr": o.rr, "grade": o.grade, "score": o.score, **{f"f_{k}": v for k, v in o.flags.items()}}
+                "planned_rr": o.rr, "grade": o.grade, "score": o.score, "ladder": o.ladder, "ambiguous": ps.get("ambiguous", False), **{f"f_{k}": v for k, v in o.flags.items()}}
 
     def _machine(self, sid):
+        if sid in self.ladder_machines:
+            return self.ladder_machines[sid]
         for m in self.story.machines:
             if m.id == sid:
                 return m
         return None
+
+    # ------------------------------------------------------------------ ladders (spec/05)
+    def _ladder_hooks(self, events, n):
+        """per H1 close, after all higher-TF events of this close were applied."""
+        if self.eb is not None:
+            for _, _, tf, i in events:
+                if tf == "4H":
+                    self.eb.on_4h_close(i)
+        if self.rb is not None:
+            for _, _, tf, i in events:
+                if tf == "D":
+                    self.rb.on_d_close(i)
+            self.rb.on_h1_close(n, self.dirs())
+
+    def _biases(self, dirs, t64):
+        """with-trend bias first (unchanged), then the separate ladders.  Each carries `ladder`."""
+        out = []
+        b = self.story.bias(dirs)
+        if b is not None:
+            b["ladder"] = "WT"
+            b["ct_flag"] = False
+            out.append(b)
+        if self.p.gate_mode == "counter_trend":
+            c = ct_bias(self.story, dirs, t64, self.p)
+            if c is not None:
+                out.append(c)
+        if self.eb is not None:
+            out += self.eb.biases(dirs)
+        if self.rb is not None:
+            out += self.rb.biases(dirs, t64)
+        return out
+
+    def _entry_stage(self, entry_ev, dirs, n, t64):
+        for bias in self._biases(dirs, t64):
+            for tf, i in entry_ev:
+                o = self.entry.on_tf_close(tf, i, bias)
+                if o is not None:
+                    self._place(o, n)
 
     # ------------------------------------------------------------------
     def run(self):
@@ -162,15 +207,11 @@ class Engine:
                     self.books[tf].on_bar(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
                     self.mrb[tf].update(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
                 self.structs[tf].update(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
-                if tf in ("4H", "1H"):
+                if tf in ("4H", "2H", "1H"):
                     entry_ev.append((tf, i))
+            self._ladder_hooks(events, n)
             if entry_ev:
-                bias = self.story.bias(self.dirs())
-                if bias is not None:
-                    for tf, i in entry_ev:
-                        o = self.entry.on_tf_close(tf, i, bias)
-                        if o is not None:
-                            self._place(o, n)
+                self._entry_stage(entry_ev, self.dirs(), n, t64)
         return self._result()
 
     def _place(self, o, n):
@@ -191,7 +232,7 @@ class Engine:
         sig = pd.DataFrame([{"time": pd.Timestamp(o.created_end, tz="UTC"), "pair": o.pair, "order": o.id,
                              "story": o.story_id, "tf_e": o.tf_e, "model": o.model, "dir": o.dir, "entry": o.entry,
                              "stop": o.stop, "target": o.target, "rr": o.rr, "grade": o.grade, "score": o.score,
-                             "status": o.state, **{f"f_{k}": v for k, v in o.flags.items()}} for o in self.orders])
+                             "status": o.state, "ladder": o.ladder, **{f"f_{k}": v for k, v in o.flags.items()}} for o in self.orders])
         tr = pd.DataFrame(self.trades)
         return Result(sig, tr, dict(self.entry.rejects), self.story.machines)
 

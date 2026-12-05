@@ -6,7 +6,7 @@ from .levels import next_target
 from .structure import find_inducement
 
 
-HTF_OF = {"1H": "4H", "4H": "D"}          # next-higher TF whose key level the entry zone should sit on (04 s2.6)
+HTF_OF = {"1H": "4H", "2H": "4H", "4H": "D"}          # next-higher TF whose key level the entry zone should sit on (04 s2.6)
 
 
 def pip_size(pair):
@@ -37,6 +37,7 @@ class Order:
     immediate: bool = False
     state: str = "PENDING"
     bars_pending: int = 0
+    ladder: str = "WT"          # WT with-trend | CT counter-trend (spec/05 A) | EB engulf bias (C) | RB retest of BOS (D)
 
 
 def zone_used_before_break(lows, highs, p, brk_i, near, long):
@@ -78,7 +79,7 @@ class EntryEngine:
 
     def on_tf_close(self, tf_e, i, bias):
         m = bias["machine"]
-        if tf_e not in self.p.entry_tfs_for(m.B):
+        if tf_e not in (bias.get("entry_tfs") or self.p.entry_tfs_for(m.B)):
             return None
         bars = self.mtf[tf_e]
         if bars.end[i] < m.confirm_end:                       # breakout must already be confirmed (E0)
@@ -144,7 +145,9 @@ class EntryEngine:
         if p.stop_min_total_pips > 0 and abs(entry - stop) < p.stop_min_total_pips * pip:   # S2 variant: 5 pips is the stop LENGTH
             stop = entry - p.stop_min_total_pips * pip if long else entry + p.stop_min_total_pips * pip
         risk = abs(entry - stop)
-        if risk / pip > stop_cap_pips(self.pair, p):                                     # S3: refine or skip
+        ladder = bias.get("ladder", "WT")
+        cap = (p.ct_stop_cap_jpy_pips if "JPY" in self.pair else p.ct_stop_cap_fx_pips) if ladder == "CT" else stop_cap_pips(self.pair, p)
+        if risk / pip > cap:                                                             # S3: refine or skip (CT: ~15 pips, spec/05 A3)
             self._rej("stop_cap"); return None
         books = [b for b in (self.books.get(m.B), None if p.entry_target_books == "B" else self.books.get(m.L)) if b is not None]
         structs = [self.structs[t] for t in (m.B, m.L) if t in self.structs]
@@ -152,24 +155,28 @@ class EntryEngine:
         if tgt is None:
             self._rej("no_target"); return None
         rr = abs(tgt - entry) / risk
-        if rr < p.min_rr:
+        if rr < (p.ct_min_rr if ladder == "CT" else p.min_rr):
             self._rej("min_rr"); return None
         s = self.structs[tf_e]
         idm = find_inducement(s, m.dir, pv.idx if pv else i, p.idm_lookback_bars) is not None
-        higher = {"1H": "4H", "4H": "D"}.get(tf_e)
+        higher = HTF_OF.get(tf_e)
         on_htf_kl = False
         if higher in self.books:
             on_htf_kl = any(abs(lv.price - entry) <= p.tol_overlap_frac * entry for lv in self.books[higher].active)
-        flags = dict(bias["flags"], inducement=idm, entry_on_htf_kl=on_htf_kl, a_plus_alignment=bias["a_plus_alignment"],
+        if ladder == "CT" and p.ct_require_zone_kl and not on_htf_kl:                    # spec/05 A4 optional filter
+            self._rej("ct_zone_not_on_kl"); return None
+        flags = dict(bias["flags"], counter_trend=bool(bias.get("ct_flag", False)), ladder=ladder, inducement=idm, entry_on_htf_kl=on_htf_kl, a_plus_alignment=bias["a_plus_alignment"],
                      visible_target=True, story_grade=bias["grade"], model=model)
         score = {"LOW": 1, "MEDIUM": 2, "HIGH": 3}[bias["grade"]] + (2 if bias["a_plus_alignment"] else 0) \
             + (1 if idm else 0) + (1 if on_htf_kl else 0) + (1 if flags.get("overlap") else 0) \
             + (p.fresh_bonus if not flags.get("not_fresh") else 0) + 1 \
-            - (1 if bias["counter_trend"] else 0)
+            - (p.ct_grade_penalty if ladder == "CT" else (1 if bias["counter_trend"] else 0))
         grade = "A+" if score >= p.grade_a_plus_min else "A" if score >= p.grade_a_min else "B"
+        if ladder == "CT" and grade == "A+" and p.ct_max_grade == "A":
+            grade = "A"
         self.n += 1
         o = Order(f"O{self.n}", m.id, self.pair, tf_e, m.dir, model, entry, stop, tgt, rr, self.mtf[tf_e].end[i],
-                  zone, flags, grade, score, immediate)
+                  zone, flags, grade, score, immediate, ladder=ladder)
         if not immediate:
             pass                                            # engine replaces older pending zone (newest wins, 04 2.1.4)
         return o

@@ -13,6 +13,7 @@ class Params:
     roll_tz: str = "America/New_York"
     roll_hour_local: int = 17          # FX day rolls 17:00 NY (verified on H1 data: 21:00 UTC summer, 22:00 UTC winter)
     use_3d: bool = False               # spec/01 s7 "3D optional"
+    use_2h: bool = False               # spec/05 B: build 2H bars and allow 2H entries (default off)
     # ---- structure (spec/01 s9)
     k_pivot: int = 1                   # K_PIVOT
     mrb_swing_n: int = 2               # spec/03 s8 MRB_SWING_N (direction/alignment swings)
@@ -36,7 +37,7 @@ class Params:
     allow_h4_origin: bool = False
     grade_high_max_periods: int = 2    # GRADE_NEXT_PERIOD_BARS 1-2 HIGH, >=3 MEDIUM, 0 LOW
     pending_max_b_bars: Optional[int] = None   # PENDING_MAX_B_BARS (none)
-    gate_mode: str = "WD4"             # WD4 | WD | 2of3 | none  (spec/03 s5.3; diagnostic variants)
+    gate_mode: str = "WD4"             # WD4 | WD | 2of3 | none | HTF | HTFM | counter_trend  (spec/03 s5.3; counter_trend = WD4 with-trend ladder PLUS the separate CT ladder, spec/05 A)
     t8_done: bool = True               # T8: CONFIRMED -> DONE when the final storyline target is tagged (False: stays CONFIRMED until invalidated/superseded)
     gate_h4_required: bool = True      # GATE_H4_REQUIRED
     overlap_no_bo: bool = False        # OVERLAP_NO_BO (not implemented: always False, see COVERAGE)
@@ -63,6 +64,26 @@ class Params:
     max_entries_per_setup: int = 2
     daily_loss_cap_r: float = 1.0
     stop_after_daily_win: bool = True
+    # ---- counter-trend ladder (spec/05 A; only active when gate_mode == "counter_trend")
+    ct_build_tfs: Tuple[str, ...] = ("D", "W")
+    ct_require_fresh: bool = True      # spec/05 A4 (day-5 588-594): only a fresh level
+    ct_max_age_hours: float = 96.0     # UNDETERMINED (how-to-find 890-911: breakout next day or next two days); hours since the lower-TF breakout
+    ct_require_next_period: bool = False   # A4: next-day breakout only (course: best, not mandatory)
+    ct_require_zone_kl: bool = False   # A4: entry zone must sit on a KL of the next-higher TF
+    ct_stop_cap_fx_pips: float = 15.0  # A3 (day-5 1126-1140)
+    ct_stop_cap_jpy_pips: float = 23.0
+    ct_min_rr: float = 3.5
+    ct_grade_penalty: int = 2          # A4: counter trade is lower grade
+    ct_max_grade: str = "A"            # never A+
+    # ---- engulf-bias path (spec/05 C) and retest-of-BOS lifecycle (spec/05 D): separate modules, default off
+    engulf_bias: bool = False
+    eb_max_age_4h: int = 12
+    eb_require_fresh: bool = True      # the key level must be fresh before the engulf candle
+    eb_require_d_level: bool = True    # the level is a daily level, or a 4H level within eb_d_prox_frac of one (trade-review: 4H 92.400 / daily 92.434)
+    eb_d_prox_frac: float = 1e-3
+    retest_bos: bool = False
+    rb_max_age_d: int = 5
+    rb_life_hours: float = 24.0
     entry_tfs: Tuple[Tuple[str, Tuple[str, ...]], ...] = (("M", ("4H",)), ("W", ("4H", "1H")), ("D", ("4H", "1H")))
     enable_engulf_model: bool = False  # 04 s2.4 (confidence), off by default
     engulf_strict_sweep: bool = True   # c2.low < c1.low strictly
@@ -72,7 +93,10 @@ class Params:
     grade_a_min: int = 5
 
     def entry_tfs_for(self, b: str):
-        return dict(self.entry_tfs).get(b, ("1H",) if b == "4H" else ())      # 4H-origin stories (allow_h4_origin) enter on 1H
+        t = tuple(dict(self.entry_tfs).get(b, ("1H",) if b == "4H" else ()))      # 4H-origin stories (allow_h4_origin) enter on 1H
+        if self.use_2h and "4H" in t and "2H" not in t:                          # spec/05 B: refinement chain 4H -> 2H -> 1H
+            t = t[:t.index("4H") + 1] + ("2H",) + t[t.index("4H") + 1:]
+        return t
 
     def stack_tfs(self):
         if self.use_3d:
@@ -129,4 +153,12 @@ PARAM_SOURCES: Dict[str, tuple] = {
     "stop_after_daily_win": (True, "spec/04 s7", ""),
     "enable_engulf_model": (False, "spec/04 s2.4", ""),
     "same_bar_priority": ("stop", "engine choice", "conservative; not in spec"),
+    "use_2h": (False, "spec/05 B", "2H bars + 2H entries (4H -> 2H -> 1H refinement); default off"),
+    "gate_mode=counter_trend": ("off", "spec/05 A", "with-trend WD4 ladder unchanged + separate CT ladder (ladder='CT', f_counter_trend=True)"),
+    "ct_max_age_hours": (96.0, "spec/05 A4 (how-to-find 890-911), UNDETERMINED", "L confidence"),
+    "ct_stop_cap_fx_pips/jpy": (15.0, "spec/05 A3 (day-5 1126-1140)", "JPY 23 = same 1.5x ratio as 04 S3"),
+    "ct_grade_penalty/max_grade": (2, "spec/05 A4", "counter trade is lower grade; never A+"),
+    "ct_require_fresh/next_period/zone_kl": (True, "spec/05 A4", "fresh is on; next-period and zone-on-KL are optional filters, default off"),
+    "engulf_bias/eb_*": (False, "spec/05 C (asm-trade-review 960-1180, 1830-1945)", "separate module, default off"),
+    "retest_bos/rb_*": (False, "spec/05 D (asm-weekly-recap 736-770)", "separate module, default off"),
 }

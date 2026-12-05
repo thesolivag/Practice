@@ -18,8 +18,8 @@ import pandas as pd
 NY = "America/New_York"
 SHIFT = pd.Timedelta(hours=7)
 H1 = pd.Timedelta(hours=1)
-TFS = ("1H", "4H", "D", "3D", "W", "M")
-TF_ORDER = {"M": 0, "W": 1, "3D": 2, "D": 3, "4H": 4, "1H": 5}   # higher TF first at equal close time
+TFS = ("1H", "2H", "4H", "D", "3D", "W", "M")
+TF_ORDER = {"M": 0, "W": 1, "3D": 2, "D": 3, "4H": 4, "2H": 5, "1H": 6}   # higher TF first at equal close time
 
 
 def load_h1(path) -> pd.DataFrame:
@@ -56,6 +56,9 @@ def resample(h1: pd.DataFrame, tf: str) -> pd.DataFrame:
     if tf == "4H":
         key = S.dt.floor("4h")
         end_s = key + pd.Timedelta(hours=4)
+    elif tf == "2H":                                         # spec/05 B: two 2H bars per 4H bar, same shifted clock
+        key = S.dt.floor("2h")
+        end_s = key + pd.Timedelta(hours=2)
     elif tf == "D":
         key = day
         end_s = key + pd.Timedelta(days=1)

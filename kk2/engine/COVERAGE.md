@@ -31,3 +31,9 @@ Bars: 17:00 America/New_York roll verified on data (week opens Sun 21:00/22:00 U
 - S1-S3 stop beyond far edge + buffer, pair-class cap: I. Targets T1 un-swept/overlap, MIN_RR 4: I. Grades A+/A/B: I (thresholds are mine). Day/setup limits, daily win/loss stop: I. Risk sizing, consistency cap: S (R-multiples only). S5 manual exit, BE/trail: S
 ## Known gaps
 Spec ambiguities resolved by me (documented in params.py): R2 geometry, zone gate, grade score weights, same-bar stop priority, entry fill model (limit at near edge, gap fills at open). No calibration against replay/ground_truth.json was done.
+
+## 05 counter-trend / 2H / engulf-bias / retest-of-BOS (all default OFF; ladders.py)
+- A CT ladder: I (`gate_mode="counter_trend"`; storylines B in D/W that FAIL the WD4 gate, fresh, <= ct_max_age_hours; stop cap 15 pips, grade -2 and <= A, flag `counter_trend`, `ladder="CT"`, daily limits kept per ladder). A2 target advance only on a 4H close: D (engine uses nearest un-swept target). A4 fresh-opposing-level block: D. M origin: S.
+- B 2H: I (`use_2h`; 2H bars on the 4H clock, CM/engulf entry models on 2H, HTF zone check against the 4H book).
+- C engulf bias: I (`engulf_bias`, ladder `EB`, entries on 2H/1H only). Thresholds (fresh D level or 4H level within 0.1% of a D level, 12 4H bars life) are mine.
+- D retest of BOS: I (`retest_bos`, ladder `RB`, with-trend; arms on the first H1 retest inside the forming D candle).
