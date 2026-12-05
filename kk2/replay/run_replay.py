@@ -38,6 +38,19 @@ class SnapEngine(Engine):
     def run(self):
         b1 = self.mtf["1H"]
         snaps = []
+        self.rej_log = []
+        _orig_rej = self.entry._rej
+        cur_t = {}
+
+        def _rej(why, _o=_orig_rej, _c=cur_t, _log=self.rej_log):
+            _log.append((pd.Timestamp(_c["t"], tz="UTC"), why)); _o(why)
+        self.entry._rej = _rej
+        _orig_on = self.entry.on_tf_close
+
+        def _on(tf, i, bias, _o=_orig_on, _c=cur_t, _m=self.mtf):
+            _c["t"] = _m[tf].end[i]
+            return _o(tf, i, bias)
+        self.entry.on_tf_close = _on
         last = None
         for n in range(b1.n):
             t64 = b1.end[n]
@@ -85,7 +98,7 @@ class SnapEngine(Engine):
         machines = [(m.id, m.B, m.dir, m.state, m.grade, pd.Timestamp(m.confirm_end, tz="UTC") if m.confirm_end is not None else None,
                      pd.Timestamp(m.t_formed, tz="UTC")) for m in self.story.machines]
         return {"sig": res.signals, "trades": res.trades, "rejects": res.rejects, "snaps": snaps, "levels": levels,
-                "machines": machines}
+                "machines": machines, "rej_log": self.rej_log}
 
 
 def params_key(p):
@@ -181,6 +194,20 @@ def level_tf(name):
 
 
 # ----------------------------------------------------------------------------------------------- scoring
+def window_diag(rec, res, d):
+    a, b = ts(rec["date_window"]["start_utc"]), ts(rec["date_window"]["end_utc"])
+    sn = [x for x in res["snaps"] if a <= x[0] <= b]
+    n = len(sn)
+    out = {"bias_frac_dir": (sum(1 for x in sn if x[2] and x[2][0] == d) / n) if n and d else None,
+           "bias_frac_any": (sum(1 for x in sn if x[2]) / n) if n else None}
+    rc = {}
+    for t, w in res.get("rej_log", []):
+        if a - TOL_T <= t <= b + TOL_T:
+            rc[w] = rc.get(w, 0) + 1
+    out["rejects_in_window"] = rc
+    return out
+
+
 def score_trade(rec, res, ot):
     a = ts(rec["date_window"]["start_utc"]) - TOL_T
     b = ts(rec["date_window"]["end_utc"]) + TOL_T
@@ -196,6 +223,7 @@ def score_trade(rec, res, ot):
     out["bias_dir_start"] = None if s0 is None or s0[2] is None else s0[2][0]
     out["bias_dir_end"] = None if s1 is None or s1[2] is None else s1[2][0]
     out["dir_match_dir"] = bool(len(cand) > 0)
+    out.update(window_diag(rec, res, d))
     e = rec.get("entry")
     if e:
         tol = TOL_ENTRY * e
@@ -232,7 +260,7 @@ def score_no_trade(rec, res, ot):
     d = DIRMAP.get(rec["direction"])
     anyc = candidates(ot, rec, a, b, None)
     same = candidates(ot, rec, a, b, d) if d else anyc
-    return {"scored": True, "n_any": int(len(anyc)), "n_same_dir": int(len(same)), "pass_any": len(anyc) == 0,
+    return {**window_diag(rec, res, d), "scored": True, "n_any": int(len(anyc)), "n_same_dir": int(len(same)), "pass_any": len(anyc) == 0,
             "pass_same": len(same) == 0,
             "orders": [] if len(anyc) == 0 else [{"dir": int(r["dir"]), "entry": float(r["entry"]), "created": str(r["time"]),
                                                   "status": r["status"]} for _, r in anyc.head(5).iterrows()]}

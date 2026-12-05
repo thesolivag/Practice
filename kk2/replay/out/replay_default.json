@@ -214,6 +214,14 @@
    "bias_dir_start": -1,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.7662337662337663,
+   "bias_frac_any": 0.7662337662337663,
+   "rejects_in_window": {
+    "stop_cap": 12,
+    "zone_used": 4,
+    "min_rr": 1,
+    "outside_htf_zone": 1
+   },
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -255,6 +263,14 @@
    "bias_dir_start": -1,
    "bias_dir_end": -1,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.7619047619047619,
+   "bias_frac_any": 0.7619047619047619,
+   "rejects_in_window": {
+    "min_rr": 2,
+    "stop_cap": 12,
+    "zone_used": 4,
+    "outside_htf_zone": 1
+   },
    "entry_scored": false,
    "levels_supp": {
     "prices": [
@@ -363,6 +379,11 @@
    "bias_dir_start": null,
    "bias_dir_end": -1,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.3157894736842105,
+   "bias_frac_any": 0.3157894736842105,
+   "rejects_in_window": {
+    "stop_cap": 1
+   },
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -492,6 +513,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -740,6 +764,12 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {
+    "min_rr": 1,
+    "stop_cap": 1
+   },
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -773,6 +803,12 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.05555555555555555,
+   "bias_frac_any": 0.05555555555555555,
+   "rejects_in_window": {
+    "min_rr": 1,
+    "stop_cap": 1
+   },
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -795,6 +831,12 @@
    "bias_dir_start": 1,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.8085106382978723,
+   "bias_frac_any": 0.8085106382978723,
+   "rejects_in_window": {
+    "zone_used": 1,
+    "outside_htf_zone": 1
+   },
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -903,6 +945,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": false,
    "levels_supp": {
     "prices": [
@@ -945,6 +990,9 @@
    "signal_tf": "M",
    "entry_tf": "4H",
    "dir": "sell",
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "scored": true,
    "n_any": 0,
    "n_same_dir": 0,
@@ -1030,6 +1078,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1173,6 +1224,9 @@
    "signal_tf": "4H",
    "entry_tf": "4H",
    "dir": "buy",
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "scored": true,
    "n_any": 0,
    "n_same_dir": 0,
@@ -1193,6 +1247,11 @@
    "signal_tf": "D",
    "entry_tf": "4H",
    "dir": "sell",
+   "bias_frac_dir": 0.4631578947368421,
+   "bias_frac_any": 0.4631578947368421,
+   "rejects_in_window": {
+    "outside_htf_zone": 3
+   },
    "scored": true,
    "n_any": 0,
    "n_same_dir": 0,
@@ -1266,6 +1325,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1307,6 +1369,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1329,6 +1394,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1351,6 +1419,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1385,6 +1456,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": false,
    "levels_supp": {
     "prices": [
@@ -1425,6 +1499,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": false,
    "levels_supp": {
     "prices": [
@@ -1457,6 +1534,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1490,6 +1570,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1525,6 +1608,9 @@
    "signal_tf": "D",
    "entry_tf": "1H",
    "dir": "unknown",
+   "bias_frac_dir": null,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "scored": true,
    "n_any": 0,
    "n_same_dir": 0,
@@ -1551,6 +1637,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1592,6 +1681,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": false,
    "levels_supp": {
     "scored": false,
@@ -1613,6 +1705,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1648,6 +1743,9 @@
    "signal_tf": "D",
    "entry_tf": "1H",
    "dir": "unknown",
+   "bias_frac_dir": null,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "scored": true,
    "n_any": 0,
    "n_same_dir": 0,
@@ -1799,6 +1897,11 @@
    "bias_dir_start": -1,
    "bias_dir_end": -1,
    "dir_match_dir": false,
+   "bias_frac_dir": 1.0,
+   "bias_frac_any": 1.0,
+   "rejects_in_window": {
+    "min_rr": 4
+   },
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1832,6 +1935,11 @@
    "bias_dir_start": -1,
    "bias_dir_end": -1,
    "dir_match_dir": false,
+   "bias_frac_dir": 1.0,
+   "bias_frac_any": 1.0,
+   "rejects_in_window": {
+    "min_rr": 4
+   },
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1854,6 +1962,12 @@
    "bias_dir_start": null,
    "bias_dir_end": 1,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.06074766355140187,
+   "bias_frac_any": 0.06074766355140187,
+   "rejects_in_window": {
+    "zone_used": 1,
+    "min_rr": 1
+   },
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -1913,6 +2027,9 @@
    "signal_tf": "D",
    "entry_tf": "4H",
    "dir": "sell",
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "scored": true,
    "n_any": 0,
    "n_same_dir": 0,
@@ -1976,6 +2093,9 @@
    "signal_tf": "4H",
    "entry_tf": "2H",
    "dir": "buy",
+   "bias_frac_dir": 0.03333333333333333,
+   "bias_frac_any": 0.03333333333333333,
+   "rejects_in_window": {},
    "scored": true,
    "n_any": 1,
    "n_same_dir": 1,
@@ -2036,6 +2156,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -2109,6 +2232,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -2131,6 +2257,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -2153,6 +2282,12 @@
    "bias_dir_start": null,
    "bias_dir_end": 1,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.035211267605633804,
+   "bias_frac_any": 0.035211267605633804,
+   "rejects_in_window": {
+    "zone_used": 1,
+    "min_rr": 1
+   },
    "entry_scored": false,
    "levels_supp": {
     "prices": [
@@ -2201,6 +2336,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -2378,6 +2516,12 @@
    "bias_dir_start": -1,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.31666666666666665,
+   "rejects_in_window": {
+    "min_rr": 6,
+    "outside_htf_zone": 1
+   },
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -2519,6 +2663,9 @@
    "bias_dir_start": null,
    "bias_dir_end": 1,
    "dir_match_dir": true,
+   "bias_frac_dir": 0.019083969465648856,
+   "bias_frac_any": 0.019083969465648856,
+   "rejects_in_window": {},
    "entry_scored": false,
    "levels_supp": {
     "prices": [
@@ -2575,6 +2722,11 @@
    "bias_dir_start": -1,
    "bias_dir_end": -1,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.625,
+   "bias_frac_any": 0.625,
+   "rejects_in_window": {
+    "outside_htf_zone": 19
+   },
    "entry_scored": false,
    "levels_supp": {
     "prices": [
@@ -2617,6 +2769,12 @@
    "signal_tf": "4H",
    "entry_tf": "D",
    "dir": "unknown",
+   "bias_frac_dir": null,
+   "bias_frac_any": 0.375,
+   "rejects_in_window": {
+    "min_rr": 1,
+    "zone_used": 1
+   },
    "scored": true,
    "n_any": 0,
    "n_same_dir": 0,
@@ -2662,6 +2820,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": false,
    "levels_supp": {
     "prices": [
@@ -2883,6 +3044,9 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.0,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -2916,6 +3080,11 @@
    "bias_dir_start": null,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.027777777777777776,
+   "bias_frac_any": 0.027777777777777776,
+   "rejects_in_window": {
+    "stop_cap": 1
+   },
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -3031,6 +3200,9 @@
    "bias_dir_start": null,
    "bias_dir_end": 1,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0041841004184100415,
+   "bias_frac_any": 0.0041841004184100415,
+   "rejects_in_window": {},
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -3064,6 +3236,11 @@
    "bias_dir_start": null,
    "bias_dir_end": 1,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.3472222222222222,
+   "bias_frac_any": 0.3472222222222222,
+   "rejects_in_window": {
+    "outside_htf_zone": 2
+   },
    "entry_scored": true,
    "match_full": false,
    "levels_supp": {
@@ -3086,6 +3263,9 @@
    "bias_dir_start": -1,
    "bias_dir_end": null,
    "dir_match_dir": false,
+   "bias_frac_dir": 0.0,
+   "bias_frac_any": 0.125,
+   "rejects_in_window": {},
    "entry_scored": false,
    "levels_supp": {
     "scored": false,
