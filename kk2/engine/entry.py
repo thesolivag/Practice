@@ -146,7 +146,7 @@ class EntryEngine:
         risk = abs(entry - stop)
         if risk / pip > stop_cap_pips(self.pair, p):                                     # S3: refine or skip
             self._rej("stop_cap"); return None
-        books = [b for b in (self.books.get(m.B), self.books.get(m.L)) if b is not None]
+        books = [b for b in (self.books.get(m.B), None if p.entry_target_books == "B" else self.books.get(m.L)) if b is not None]
         structs = [self.structs[t] for t in (m.B, m.L) if t in self.structs]
         tgt = next_target(entry, m.dir, books, structs, p.tol_overlap_frac)
         if tgt is None:

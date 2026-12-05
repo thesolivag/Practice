@@ -86,7 +86,8 @@ class Engine:
             if m is None or m.state != CONFIRMED:
                 o.state = "CANCELLED_STORY"; continue
             long = o.dir > 0
-            if (long and h >= o.target) or (not long and l <= o.target):
+            tag_hi, tag_lo = (b.c[n], b.c[n]) if self.p.target_first_on_close else (h, l)     # wick vs close tag of T1
+            if self.p.cancel_target_first and ((long and tag_hi >= o.target) or (not long and tag_lo <= o.target)):
                 if not ((long and l <= o.entry) or (not long and h >= o.entry)):
                     o.state = "CANCELLED_TARGET_FIRST"; continue
             if (long and l <= o.entry) or (not long and h >= o.entry):

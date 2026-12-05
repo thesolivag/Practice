@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from kk2.engine.bars import TFBars
 from kk2.engine.entry import EntryEngine
 from kk2.engine.levels import Level, LevelBook, BUY, SELL, FRESH
-from kk2.engine.params import DEFAULT
+from kk2.engine.params import DEFAULT, LEGACY
 from kk2.engine.story import StoryEngine, CONFIRMED, IDLE, PENDING
 from kk2.engine.structure import LineStructure, Pivot, pivots_before, pivots_from_closes
 from .helpers import BASE
@@ -26,8 +26,7 @@ def _level(tf, price, role, origin, idx=2):
 # evidence: asm-trade-review 1766-1779s ("price already tap, so we cannot consider this as the liquidity");
 #           asm-building-a-bias 2822-2862s (the "target made" rule is about price running to the target AFTER a breakout).
 def test_n6_target_inside_rejection_candle_is_ignored_when_flag_on():
-    p_on = replace(DEFAULT, n6_exclude_rej_range=True)
-    for flag, params in ((False, DEFAULT), (True, p_on)):
+    for flag, params in ((False, LEGACY), (True, DEFAULT)):
         se, D, W = build([1.079], params=params)
         se.books["W"].active.append(_level("W", 1.090, BUY, +1))          # inside the rejecting weekly range 1.07-1.1005
         se.books["W"].active.append(_level("W", 1.050, BUY, +1))          # beyond the candle: a real target
@@ -43,28 +42,29 @@ def test_n6_target_inside_rejection_candle_is_ignored_when_flag_on():
 
 # ---- C2: stop = origin wick + ~1 pip on 4H zones; 5 pips is the stop LENGTH floor (asm-day-3 421-433s; frame f_00372; D3-3/D4-1/TR-A2d)
 def test_stop_buffer_and_min_total_length():
-    p = replace(DEFAULT, stop_buffer_min_pips=1.0, stop_buffer_zone_frac=0.0, stop_min_total_pips=5.0)
+    p = DEFAULT
+    assert (p.stop_buffer_min_pips, p.stop_buffer_zone_frac, p.stop_min_total_pips) == (1.0, 0.0, 5.0)
     e, bias, i = setup(params=p)
     o = e.on_tf_close("4H", i, bias)                                       # zone body 1.1000-1.1008, wick low 1.0996
     assert abs(o.stop - (1.0996 - 0.0001)) < 1e-9                          # wick minus 1 pip, no 5-pip buffer
     e2, bias2, i2 = setup(params=p)
     ob = e2._make("4H", i2, bias2["machine"], bias2, "CM", 1.1008, 1.1006, 0.0002, (1.1006, 1.1008), True)
     assert abs(ob.stop - (1.1008 - 0.0005)) < 1e-9                         # tiny zone: stop length floored at 5 pips (CADCHF 1H 5.3p)
-    e3, bias3, i3 = setup()                                                # default params unchanged
+    e3, bias3, i3 = setup(params=LEGACY)                                   # pre-diagnosis behaviour: 5-pip buffer beyond the wick
     assert abs(e3.on_tf_close("4H", i3, bias3).stop - (1.0996 - 0.0005)) < 1e-9
 
 
 # ---- C3: HTF-zone test accepts a zone sitting on a key level of the next-higher TF (asm-how-to-find-good-setup 972-1031s; spec 04 2.6)
 def test_zone_on_next_higher_tf_level_passes_gate_when_flag_on():
     far_rej = (1.20, 1.30)                                                 # weekly rejection candle long left behind
-    e, bias, i = setup(rej=far_rej)
+    e, bias, i = setup(rej=far_rej, params=LEGACY)
     assert e.on_tf_close("4H", i, bias) is None and e.rejects.get("outside_htf_zone") == 1
     book = LevelBook("D", DEFAULT)
     book.active.append(_level("D", 1.1004, BUY, +1))
-    e, bias, i = setup(rej=far_rej, params=replace(DEFAULT, zone_gate_htf_levels=True))
+    e, bias, i = setup(rej=far_rej, params=DEFAULT)
     e.books = {"D": book}
     assert e.on_tf_close("4H", i, bias) is not None
-    e, bias, i = setup(rej=far_rej, params=replace(DEFAULT, zone_gate_htf_levels=True))
+    e, bias, i = setup(rej=far_rej, params=DEFAULT)
     far = LevelBook("D", DEFAULT)
     far.active.append(_level("D", 1.2000, BUY, +1))                        # level not at the zone: still rejected
     e.books = {"D": far}
@@ -99,3 +99,16 @@ def test_pivots_before_matches_full_computation_near_the_end():
         full = [(p.idx, p.kind, p.price) for p in pivots_from_closes(c[:end], 1) if p.idx >= end - 120]
         win = [(p.idx, p.kind, p.price) for p in pivots_before(c, end, 1) if p.idx >= end - 120]
         assert full == win
+
+
+# ---- C5: entry target T1 searches the storyline-TF (B) key levels, not the dense breakout-TF levels (spec/03 s7 T3; spec/04 s5.1)
+def test_entry_target_uses_storyline_tf_levels_only():
+    d_book = LevelBook("D", DEFAULT)
+    d_book.active.append(_level("D", 1.1020, SELL, -1))                      # breakout-TF (L=D) level 12 pips above the entry
+    w_book = LevelBook("W", DEFAULT)
+    w_book.active.append(_level("W", 1.1150, SELL, -1))                      # storyline-TF (B=W) level
+    for params, want in ((LEGACY, 1.1020), (DEFAULT, 1.1100)):               # 1.1100 = unswept D swing wick (structure liquidity kept)
+        e, bias, i = setup(target_wick=1.1100, params=replace(params, min_rr=0.0))
+        e.books = {"W": w_book, "D": d_book}
+        o = e.on_tf_close("4H", i, bias)
+        assert o is not None and abs(o.target - want) < 1e-9

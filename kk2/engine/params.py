@@ -3,7 +3,7 @@
 Source tags: spec/01 = 01_structure.md, spec/02 = 02_levels.md, spec/03 = 03_storyline.md,
 spec/04 = 04_entry_risk.md.  `PARAM_SOURCES[name] = (default, source, note)`.
 """
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from typing import Optional, Tuple, Dict
 
 
@@ -40,20 +40,23 @@ class Params:
     gate_h4_required: bool = True      # GATE_H4_REQUIRED
     overlap_no_bo: bool = False        # OVERLAP_NO_BO (not implemented: always False, see COVERAGE)
     overlap_collapse: bool = True      # spec/03 s2.3: W/M level coinciding with L(B) level -> B' = L(B)
-    n6_exclude_rej_range: bool = False  # T6 'target tagged before breakout': ignore targets inside the rejection candle's own range
+    n6_exclude_rej_range: bool = True   # T6 'target tagged before breakout': ignore targets inside the rejection candle's own range
     use_single_candle_liq: bool = False  # settled S3 / C3 optional
     monthly_inval_price: str = "wick"  # spec/03 s6
     # ---- entry / risk (spec/04 s7)
     zone_cluster: int = 1              # origin candle cluster size (body range of pivot candle)
-    zone_gate_htf_levels: bool = False  # also accept a zone sitting on a key level of the next-higher TF (04 s2.6), not only inside the rejection candle
+    zone_gate_htf_levels: bool = True   # also accept a zone sitting on a key level of the next-higher TF (04 s2.6), not only inside the rejection candle
     zone_htf_level_tol_frac: float = 5e-4  # 0.05% of price margin around the zone for that test
     zone_htf_gate: bool = True         # zone must lie inside HTF rejection candle range (04 s2.1 step 4)
-    stop_buffer_min_pips: float = 5.0
-    stop_buffer_zone_frac: float = 0.5
-    stop_min_total_pips: float = 0.0   # >0: minimum stop LENGTH in pips (S2 variant); 0 = off
+    stop_buffer_min_pips: float = 1.0
+    stop_buffer_zone_frac: float = 0.0
+    stop_min_total_pips: float = 5.0   # minimum stop LENGTH in pips (S2: '5 pips stop', asm-day-3 421-433s); 0 = off
     stop_cap_fx_pips: float = 20.0
     stop_cap_jpy_pips: float = 30.0
-    min_rr: float = 4.0                # spec/04 s7 (spec/03 says advisory 3; entry section owns: 4.0)
+    entry_target_books: str = "B"        # key-level books searched for the entry target T1: B (storyline TF only; spec/03 s7 T3) | BL (also the dense breakout-TF levels)
+    cancel_target_first: bool = True   # 04 s2.1.5 / BB 2822-2862s: cancel a pending order once T1 was tagged before the entry touch
+    target_first_on_close: bool = False  # pending order is cancelled when T1 is tagged before the entry: by a wick (False) or by a close (True)
+    min_rr: float = 3.5                # spec/04 s7 (spec/03 says advisory 3; entry section owns: 4.0)
     t2_advance: bool = False           # default single target T1
     max_setups_per_day: int = 1
     max_entries_per_setup: int = 2
@@ -79,6 +82,8 @@ class Params:
 
 
 DEFAULT = Params()
+LEGACY = replace(DEFAULT, n6_exclude_rej_range=False, entry_target_books="BL", stop_buffer_min_pips=5.0, stop_buffer_zone_frac=0.5, stop_min_total_pips=0.0,
+                 min_rr=4.0, zone_gate_htf_levels=False)     # the pre-diagnosis defaults (kk2/replay/CHANGES.md); kept for before/after runs
 
 PARAM_SOURCES: Dict[str, tuple] = {
     "roll_tz/roll_hour_local": ("America/New_York 17:00", "spec/03 s0.2, spec/01 s9", "verified from H1 data: week opens Sun 21:00 UTC (DST) / 22:00 UTC, last Fri bar 20:00/21:00 UTC"),
@@ -105,11 +110,18 @@ PARAM_SOURCES: Dict[str, tuple] = {
     "overlap_collapse": (True, "spec/03 s2.3 (A1, H)", ""),
     "zone_cluster": (1, "spec/04 s7 zone geometry", "body of origin candle"),
     "zone_htf_gate": (True, "spec/04 s2.1.4", ""),
-    "stop_buffer_min_pips": (5.0, "spec/04 s7", ""),
-    "stop_buffer_zone_frac": (0.5, "spec/04 s7", ""),
+    "stop_buffer_min_pips": (1.0, "spec/04 s4 S1 + frames (CHANGES.md C2)", "was 5.0; Kevin's 4H stops sit at the origin wick +-1.5 pip"),
+    "stop_buffer_zone_frac": (0.0, "CHANGES.md C2", "was 0.5"),
+    "stop_min_total_pips": (5.0, "spec/04 s4 S2, asm-day-3 421-433s", "5 pips is the stop LENGTH floor, not a buffer"),
+    "n6_exclude_rej_range": (True, "spec/03 T6/N6; asm-trade-review 1766-1779s (CHANGES.md C1)", "target must lie beyond the rejection candle's own range"),
+    "zone_gate_htf_levels": (True, "spec/04 s2.6; asm-how-to-find-good-setup 972-1031s (CHANGES.md C4)", "zone on a next-higher-TF KL also passes"),
+    "entry_target_books": ("B", "spec/03 s7 T3, spec/04 s5.1; asm-day-4 weekly KL 1.39172 (CHANGES.md C5)", "was BL: breakout-TF levels are dense and made T1 sit 0-3 pips from the entry"),
+    "cancel_target_first": (True, "spec/04 s2.1.5", "False tested and rejected (CHANGES.md)"),
+    "target_first_on_close": (False, "diagnostic", "tested, no effect"),
+    "gate_mode": ("WD4", "spec/03 s5.3", "WD | 2of3 | none are diagnostic variants, rejected (CHANGES.md)"),
     "stop_cap_fx_pips": (20.0, "spec/04 s4 S3/s7", ""),
     "stop_cap_jpy_pips": (30.0, "spec/04 s4/s7", ""),
-    "min_rr": (4.0, "spec/04 s7", "03 s8 says 3 advisory"),
+    "min_rr": (3.5, "spec/04 s5.2 (3.81 shown, D3-3 3.91) (CHANGES.md C3)", "was 4.0; 03 s8 says 3 advisory"),
     "max_setups_per_day": (1, "spec/04 s7", ""),
     "max_entries_per_setup": (2, "spec/04 s7", ""),
     "daily_loss_cap_r": (1.0, "spec/04 s7", ""),

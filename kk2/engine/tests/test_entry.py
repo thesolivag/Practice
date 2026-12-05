@@ -29,8 +29,7 @@ def test_continuation_entry_stop_target_geometry():              # 04 2.1 / S1 /
     o = e.on_tf_close("4H", i, bias)
     assert o is not None and o.model == "CM"
     assert abs(o.entry - 1.1008) < 1e-9                           # near edge of origin body
-    buf = max(5 * 1e-4, 0.5 * (1.1008 - 1.1000))
-    assert abs(o.stop - (1.0996 - buf)) < 1e-9                    # far edge (wick) minus buffer
+    assert abs(o.stop - (1.0996 - 1e-4)) < 1e-9                   # far edge (wick) minus 1 pip (CHANGES.md C2; was 5 pips)
     assert abs(o.target - 1.1100) < 1e-9
     assert abs(o.rr - (1.1100 - 1.1008) / (1.1008 - o.stop)) < 1e-9 and o.rr >= DEFAULT.min_rr
 
