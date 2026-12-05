@@ -2,8 +2,10 @@ import pytest
 import pandas as pd
 from slk.ai_review import validate,parse,closed_bars
 
-def packet():return {'bars':{'H1':[{'low':90,'high':120}]}}
-def decision():return dict(action='BUY',bias='BUY',entry=100,stop=95,target=110,evidence=['H4 close'],reasoning='Test',invalidation='Close below 95',watch=True)
+def packet():return {'as_of':'2026-12-04T08:00Z','bars':{'H1':[
+ {'start':'2026-12-04T06:00Z','end':'2026-12-04T07:00Z','open':100,'close':102,'low':95,'high':108},
+ {'start':'2026-12-04T07:00Z','end':'2026-12-04T08:00Z','open':102,'close':110,'low':90,'high':120}]}}
+def decision():return dict(action='BUY',bias='BUY',entry=100,stop=95,target=110,evidence=['H4 close'],reasoning='Test',invalidation='Close below 95',watch=True,assessment='SETUP_CANDIDATE',claims=[{'kind':'sweep_low_reclaim','tf':'H1','candle_start':'2026-12-04T07:00Z','reference_start':'2026-12-04T06:00Z'}])
 def test_valid_proposal():assert validate(decision(),packet())['action']=='BUY'
 def test_wrong_side_rejected():
  d=decision();d['bias']='SELL'
@@ -18,7 +20,7 @@ def test_nonfinite_rejected():
  d=decision();d['stop']=float('nan')
  with pytest.raises(ValueError):validate(d,packet())
 def test_no_evidence_rejected():
- d=decision();d['evidence']=[]
+ d=decision();d['claims']=None
  with pytest.raises(ValueError):validate(d,packet())
 def test_fenced_json():assert parse('```json\n{"action":"WAIT"}\n```')['action']=='WAIT'
 def test_closed_timeframes():
@@ -37,7 +39,7 @@ def test_empty_model_content_is_handled():
 
 def test_outbox_retries_text_without_resending_photo(monkeypatch):
  from slk import ai_review as a,db
- record={'packet':{'pair':'GBPUSD','as_of':'2026-12-04T08:00Z'},'primary':{'model':'test','decision':decision()},'telegram_receipts':{'photo':11}}
+ record={'packet':{**packet(),'pair':'GBPUSD'},'primary':{'model':'test','decision':decision()},'telegram_receipts':{'photo':11}}
  sent=[]
  monkeypatch.setattr(a,'save_receipt',lambda *args:None)
  monkeypatch.setattr(db,'execute',lambda *args:None)
@@ -60,3 +62,33 @@ def test_budget_does_not_reset_regular_calls(monkeypatch):
  assert state['calls:2026-12-04']==24
  monkeypatch.setattr(a,'VERIFY',False)
  with pytest.raises(ValueError):a.reserve(now)
+
+def test_reported_false_reclaim_is_rejected():
+ p=packet();p['bars']['H1'][0]['low']=1.29927
+ p['bars']['H1'][1].update(low=1.29566,close=1.29651)
+ d=decision()
+ with pytest.raises(ValueError,match='contradicts'):validate(d,p)
+
+def test_completed_story_cannot_prove_current_agreement():
+ p=packet();p['engine_bias']=[{'story':'D','side':'BUY','status':'TARGET_HIT'}]
+ d=decision();d['engine_agreement']='AGREE'
+ assert validate(d,p)['engine_agreement']=='UNCLEAR'
+
+def test_active_engine_direction_is_computed():
+ p=packet();p['engine_active_bias']=[{'story':'D','side':'BUY','status':'CONFIRMED','no_trade':False}]
+ assert validate(decision(),p)['engine_agreement']=='AGREE'
+ p['engine_active_bias'][0]['no_trade']=True
+ assert validate(decision(),p)['engine_agreement']=='UNCLEAR'
+
+def test_future_reference_rejected():
+ d=decision();d['claims'][0]['reference_start']='2026-12-04T07:00Z'
+ with pytest.raises(ValueError,match='prior'):validate(d,packet())
+
+def test_break_cannot_use_wick_threshold():
+ d=decision();d['claims'][0].update(kind='close_above',reference_field='high')
+ with pytest.raises(ValueError,match='body_reference'):validate(d,packet())
+
+def test_false_free_text_is_not_published_as_evidence():
+ d=decision();d['reasoning']='The candle closed above 99999';d['evidence']=['made up']
+ v=validate(d,packet())
+ assert '99999' not in v['reasoning'] and 'made up' not in str(v['evidence'])
