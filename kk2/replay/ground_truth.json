@@ -196,6 +196,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2026-02-18 03:00:00+00:00",
    "resolved_at": "2026-02-22 22:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-02-18 03:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -240,7 +242,9 @@
    "window_data_range": [
     1.66185,
     1.68083
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -382,6 +386,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2026-02-20 12:00:00+00:00",
    "resolved_at": "2026-02-20 21:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-02-20 12:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -406,7 +412,9 @@
    "window_data_range": [
     1.9024,
     1.92438
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -600,6 +608,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2026-02-26 11:00:00+00:00",
    "resolved_at": "2026-02-27 13:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-02-26 11:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -652,7 +662,9 @@
    "window_data_range": [
     0.90177,
     0.91509
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -901,6 +913,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2026-02-23 12:00:00+00:00",
    "resolved_at": "2026-03-01 22:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-02-23 12:00:00+00:00",
    "resolved_inside_window": false,
    "episodes": [
     {
@@ -932,7 +946,9 @@
    "window_data_range": [
     199.296,
     202.506
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -964,6 +980,8 @@
    "observed_outcome": "stop",
    "observed_outcome_episode_start": "2026-02-24 10:00:00+00:00",
    "resolved_at": "2026-02-24 15:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-02-26 10:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -1002,7 +1020,9 @@
    "window_data_range": [
     199.296,
     204.012
-   ]
+   ],
+   "agrees_with_stated": "yes_but_later_episode",
+   "stated_result": "win"
   }
  },
  {
@@ -1036,6 +1056,8 @@
    "observed_outcome": "stop",
    "observed_outcome_episode_start": "2026-02-27 13:00:00+00:00",
    "resolved_at": "2026-03-01 22:00:00+00:00",
+   "any_target_episode": false,
+   "first_target_episode": null,
    "resolved_inside_window": false,
    "episodes": [
     {
@@ -1054,7 +1076,9 @@
    "window_data_range": [
     0.53789,
     0.55177
-   ]
+   ],
+   "agrees_with_stated": "NO",
+   "stated_result": "win"
   }
  },
  {
@@ -1353,6 +1377,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-11-04 00:00:00+00:00",
    "resolved_at": "2025-11-04 05:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-11-04 00:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -1416,7 +1442,9 @@
    "window_data_range": [
     175.703,
     177.974
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -1498,6 +1526,8 @@
    "observed_outcome": "open_no_stop_or_target_hit",
    "observed_outcome_episode_start": "2025-11-03 01:00:00+00:00",
    "resolved_at": null,
+   "any_target_episode": false,
+   "first_target_episode": null,
    "resolved_inside_window": false,
    "episodes": [
     {
@@ -1725,6 +1755,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-05-08 13:00:00+00:00",
    "resolved_at": "2025-05-08 16:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-05-08 13:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -1754,7 +1786,9 @@
    "window_data_range": [
     3274.84,
     3434.72
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -1789,6 +1823,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-05-07 18:00:00+00:00",
    "resolved_at": "2025-05-08 15:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-05-07 18:00:00+00:00",
    "resolved_inside_window": false,
    "episodes": [
     {
@@ -1845,6 +1881,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-05-07 18:00:00+00:00",
    "resolved_at": "2025-05-08 15:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-05-07 18:00:00+00:00",
    "resolved_inside_window": false,
    "episodes": [
     {
@@ -1894,8 +1932,8 @@
     92.733,
     93.031
    ],
-   "entry_first_touch_wider_search": "2025-05-06 07:00:00+00:00",
-   "observed_outcome_wider": "stop@2025-05-06 08:00:00+00:00",
+   "nearest_entry_touch_outside_window": "2025-05-08 06:00:00+00:00",
+   "observed_outcome_wider": "open_no_stop_or_target_hit@None",
    "observed_outcome": "entry_not_reached",
    "mismatch": "entry 92.505 not touched in stated window (window range [92.733, 93.031])",
    "levels_touched": [],
@@ -1935,6 +1973,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-05-08 11:00:00+00:00",
    "resolved_at": "2025-05-08 15:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-05-08 11:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -1953,7 +1993,9 @@
    "window_data_range": [
     92.114,
     93.548
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -2022,6 +2064,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-05-07 00:00:00+00:00",
    "resolved_at": "2025-05-08 17:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-05-07 00:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -2071,7 +2115,9 @@
    "window_data_range": [
     3237.44,
     3434.72
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -2224,6 +2270,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-03-28 15:00:00+00:00",
    "resolved_at": "2025-03-28 20:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-03-28 15:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -2243,7 +2291,9 @@
    "window_data_range": [
     104.524,
     105.863
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -2278,6 +2328,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-03-27 06:00:00+00:00",
    "resolved_at": "2025-03-27 15:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-03-27 06:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -2302,7 +2354,9 @@
    "window_data_range": [
     1.28709,
     1.29921
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -2368,6 +2422,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-03-26 15:00:00+00:00",
    "resolved_at": "2025-03-30 22:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-03-26 15:00:00+00:00",
    "resolved_inside_window": false,
    "episodes": [
     {
@@ -2462,6 +2518,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-03-27 08:00:00+00:00",
    "resolved_at": "2025-03-27 15:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-03-27 08:00:00+00:00",
    "resolved_inside_window": false,
    "episodes": [
     {
@@ -2486,7 +2544,9 @@
    "window_data_range": [
     161.373,
     163.364
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -2657,6 +2717,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2026-03-24 13:00:00+00:00",
    "resolved_at": "2026-03-24 21:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-03-24 13:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -2676,7 +2738,9 @@
    "window_data_range": [
     0.57155,
     0.57747
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -2708,6 +2772,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2026-03-24 13:00:00+00:00",
    "resolved_at": "2026-03-24 22:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-03-24 13:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -2721,7 +2787,9 @@
    "window_data_range": [
     0.57155,
     0.57747
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -2763,6 +2831,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2026-03-24 07:00:00+00:00",
    "resolved_at": "2026-03-30 08:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-03-24 07:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -2807,7 +2877,9 @@
    "window_data_range": [
     1.36702,
     1.39667
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -2968,6 +3040,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2026-03-26 14:00:00+00:00",
    "resolved_at": "2026-03-27 11:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-03-26 14:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -3022,7 +3096,9 @@
    "window_data_range": [
     1.82297,
     1.85153
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -3054,6 +3130,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2026-03-26 20:00:00+00:00",
    "resolved_at": "2026-03-27 11:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-03-26 20:00:00+00:00",
    "resolved_inside_window": false,
    "episodes": [
     {
@@ -3072,7 +3150,9 @@
    "window_data_range": [
     1.83742,
     1.85153
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -3104,6 +3184,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2026-03-26 11:00:00+00:00",
    "resolved_at": "2026-03-27 17:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-03-26 11:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -3221,6 +3303,8 @@
    "observed_outcome": "stop",
    "observed_outcome_episode_start": "2026-03-26 00:00:00+00:00",
    "resolved_at": "2026-03-26 01:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-03-26 20:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -3272,7 +3356,9 @@
    "window_data_range": [
     1.14431,
     1.16396
-   ]
+   ],
+   "agrees_with_stated": "yes_but_later_episode",
+   "stated_result": "win"
   }
  },
  {
@@ -3430,6 +3516,8 @@
    "observed_outcome": "open_no_stop_or_target_hit",
    "observed_outcome_episode_start": "2026-01-14 03:00:00+00:00",
    "resolved_at": null,
+   "any_target_episode": false,
+   "first_target_episode": null,
    "resolved_inside_window": false,
    "episodes": [
     {
@@ -3474,7 +3562,9 @@
    "window_data_range": [
     0.86517,
     0.87456
-   ]
+   ],
+   "agrees_with_stated": "NO",
+   "stated_result": "win"
   }
  },
  {
@@ -4072,6 +4162,8 @@
    "observed_outcome": "stop",
    "observed_outcome_episode_start": "2026-01-29 03:00:00+00:00",
    "resolved_at": "2026-01-29 04:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2026-01-29 07:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -4150,6 +4242,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-01-08 19:00:00+00:00",
    "resolved_at": "2025-01-13 03:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-01-08 19:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -4174,7 +4268,9 @@
    "window_data_range": [
     1.20995,
     1.25757
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -4320,6 +4416,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-02-03 00:00:00+00:00",
    "resolved_at": "2025-02-05 10:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-02-03 00:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -4346,7 +4444,9 @@
    "window_data_range": [
     1.22496,
     1.26305
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {
@@ -4378,6 +4478,8 @@
    "observed_outcome": "target",
    "observed_outcome_episode_start": "2025-02-11 02:00:00+00:00",
    "resolved_at": "2025-02-13 20:00:00+00:00",
+   "any_target_episode": true,
+   "first_target_episode": "2025-02-11 02:00:00+00:00",
    "resolved_inside_window": true,
    "episodes": [
     {
@@ -4396,7 +4498,9 @@
    "window_data_range": [
     1.23327,
     1.26387
-   ]
+   ],
+   "agrees_with_stated": "yes",
+   "stated_result": "win"
   }
  },
  {

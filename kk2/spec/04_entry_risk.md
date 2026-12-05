@@ -142,7 +142,7 @@ Minimum RR gate (L): never stated explicitly beyond the ~1:4 floor implied by th
 - No correlation filter ("if buy USDCHF and sell USDCAD I'll take both") [asm-weekly-recap-2 r16]; rollover: spread widens ~"11 o'clock" broker time, have trade in profit before close or (large equity) remove SL; no session/time-of-day filter anywhere [asm-weekly-recap-2 r17, M].
 
 ### 5.4 Timing / "wait for HTF close"
-- Daily reject must finish before it counts: "when we get daily reject daily we need that day to end before we confirm" [asm-how-to-find-good-setup r3, H]; also "wait for the daily to close before switching to H4" [asm-building-a-bias r12, H]. Counter-evidence: Valentine-day live "I don't even need the daily to close" (rejection read live) [asm-live-session r4, L-M, ASR]. Default: daily must have closed.
+- Daily reject must finish before it counts: "when we get daily reject daily we need that day to end before we confirm" [asm-how-to-find-good-setup r3, H]; also "wait for the daily to close before switching to H4" [asm-building-a-bias r12, H]. Counter-evidence: 14 Feb 2025 live class "I don't even need the daily to close" (rejection read live) [asm-live-session r4, L-M, ASR]. Default: daily must have closed.
 - 4H breakout is judged on the 4H close; a 4H break can print before the daily close and then be invalidated by the daily close [asm-building-a-bias r12]. A break already present before the bar closes is "the breakout" only after close (L).
 - Next-day = GRADE (settled): best = breakout on the day after the daily rejection (or within the next two days); same-day 4H breakout allowed but lower grade (often stopped at EOD) [asm-how-to-find-good-setup r5-6, H]. No filter.
 - Valid 4H breakout excludes the case where the same candle formed the V-shape and tapped the HTF level; that break is only a CHoCH; move to the next break [asm-how-to-find-good-setup r10-11, H].
@@ -204,7 +204,7 @@ Entry/stop/target as read from his TradingView position-tool labels (frames) unl
 | 32 | NZDUSD/USDCAD | S | 4H/1H/30m breakouts (price-intention) | 30 Apr 2026 | ~1.3675, ~1.3645 | n/r | - | lower weekly/monthly ~1.3600 | "over R10" (ASR) | price ~1.3591 |
 
 Calibration summary (rows 1-3, 8-16, 21-31 with numbers): median stop non-JPY ~13 pips, JPY ~16, RR median 6.7; entry on 4H directly: RR 3.8-8.4; entry refined to 1H/30m/15m: 4.2-10.3.
-Replay conclusion: 12 of 12 checkable entries filled in the supplied H1 data and none hit its stop before TP/near-TP (AUDCHF within 0.2 pip), consistent with a curated sample; typical MAE was < 50% of the stop (CADCHF 6, GBPCAD 4/9, EURUSD 1, AUDUSD 1.7 pips). So his stops sit just outside noise, i.e. ~entry-zone far edge + buffer.
+Replay conclusion: all ~12 checkable entries (rows 1-3, 8-12, 14, 16, 26, 28) filled in the supplied H1 data and none hit its stop before TP or near-TP (AUDCHF within 0.2 pip; AUDUSD 15m fell ~35 pips without tagging the 38.4-pip target within the window), consistent with a curated sample; typical MAE was < 50% of the stop (CADCHF 6, GBPCAD 4/9, EURUSD 1, AUDUSD 1.7 pips). So his stops sit just outside noise, i.e. ~entry-zone far edge + buffer.
 
 ---
 
