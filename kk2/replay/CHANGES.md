@@ -93,3 +93,25 @@ ran to the target on the next H1 bar and only returned to the zone the next day,
 
 ## Hold-out aggregate (single run, `--tag final`)
 trade dir 3/13, full 2/9, no-trade 2/4, bias 2/6, FP 0.93 unmatched orders/pair-week (TRAIN: 5/24, 3/18, 4/4, 6/10, 0.32).
+
+
+---
+
+# WHY_NOT_ALIGNED session (TRAIN validation, no behavioural change adopted)
+
+See `WHY_NOT_ALIGNED.md` (qualitative study of all trade records, train + hold-out read) and `SETUP_MATCH.md` (tier-2 definition, frozen before scoring).
+Added (default OFF, behaviour of DEFAULT unchanged, 55 tests pass): `Params.t8_done` (False = CONFIRMED storyline is not set DONE by a final-target tag),
+`gate_mode` `HTF` / `HTFM` (W agrees and M does not oppose; D/4H free), `kk2/replay/setup_score.py` (tier 1 / tier 2 / tier 2b scorer),
+`kk2/engine/tests/test_why_not_aligned.py`. TRAIN only (hold-out not run again), 15.67 pair-weeks, baseline = C5:
+
+| variant | trade dir /24 | full /18 | tier 2b /24 | no-trade /4 | bias /10 | FP unmatched orders / pair-wk | decision |
+|---|---|---|---|---|---|---|---|
+| baseline (C5) | 5 | 3 | 4 | 4/4 | 6/10 | 0.32 | keep |
+| gate_mode HTF | 7 | 4 | 4 | 4/4 | 4/10 | 0.70 | rejected: bias worse, FP x2 |
+| t8_done False | 5 | 2 | 4 | 4/4 | 7/10 | 0.70 | rejected: loses a full match, FP x2 |
+| HTF + t8 off | 7 | 3 | 5 | 4/4 | 5/10 | 1.02 | rejected |
+| mrb_swing_n 1 | 6 | 2 | 6 | 3/4 | 5/10 | 0.77 | rejected: no-trade check fails |
+| mrb 1 + HTF | 6 | 3 | 4 | 3/4 | 6/10 | 1.08 | rejected |
+
+Setup-level scoring (final engine): TRAIN tier1 3/24, tier2 3/24, tier2b 4/24; HOLD-OUT aggregate (re-score of existing output) 2/13, 2/13, 3/13.
+No fix met the "course-backed and TRAIN-validated without precision loss" bar, so the engine defaults are unchanged.

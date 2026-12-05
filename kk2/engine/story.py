@@ -152,7 +152,7 @@ class StoryEngine:
         if m.state == CONFIRMED:
             if m.B == "M" and ((m.dir > 0 and c < m.inval_price) or (m.dir < 0 and c > m.inval_price)):
                 m.state = INVALIDATED                                     # 6: weekly close beyond monthly extreme
-            elif m.targets and ((m.dir > 0 and h >= m.targets[-1]) or (m.dir < 0 and l <= m.targets[-1])):
+            elif self.p.t8_done and m.targets and ((m.dir > 0 and h >= m.targets[-1]) or (m.dir < 0 and l <= m.targets[-1])):
                 m.state = DONE                                            # T8 final target tagged
 
     def _confirm(self, m, j, ref):
@@ -199,6 +199,10 @@ class StoryEngine:
             return True
         if mode == "2of3":
             return (w + dd + h4) >= 2
+        if mode == "HTF":                      # why-not-aligned: only the HTF trend (W agrees, M does not oppose) gates; D/4H are what the storyline itself resolves
+            return w and dirs.get("M", 0) in (0, d)
+        if mode == "HTFM":                     # W agrees or (W flat and M agrees)
+            return (w and dirs.get("M", 0) in (0, d)) or (dirs.get("W", 0) == 0 and dirs.get("M", 0) == d)
         return w and dd and (h4 or not self.p.gate_h4_required or mode == "WD")
 
     def bias(self, dirs):

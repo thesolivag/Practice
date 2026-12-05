@@ -37,6 +37,7 @@ class Params:
     grade_high_max_periods: int = 2    # GRADE_NEXT_PERIOD_BARS 1-2 HIGH, >=3 MEDIUM, 0 LOW
     pending_max_b_bars: Optional[int] = None   # PENDING_MAX_B_BARS (none)
     gate_mode: str = "WD4"             # WD4 | WD | 2of3 | none  (spec/03 s5.3; diagnostic variants)
+    t8_done: bool = True               # T8: CONFIRMED -> DONE when the final storyline target is tagged (False: stays CONFIRMED until invalidated/superseded)
     gate_h4_required: bool = True      # GATE_H4_REQUIRED
     overlap_no_bo: bool = False        # OVERLAP_NO_BO (not implemented: always False, see COVERAGE)
     overlap_collapse: bool = True      # spec/03 s2.3: W/M level coinciding with L(B) level -> B' = L(B)
