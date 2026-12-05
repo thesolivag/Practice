@@ -32,3 +32,61 @@ spec/03 s8 says 3. See REPORT recommendations.
 
 Replay-code-only change after the first default run: added per-window diagnostics (reject log, bias fraction) and an M/W/D-only level metric to
 `run_replay.py`; default-params summary was re-run and is bit-identical to the first run (verified).
+
+
+---
+
+# Diagnosis session (TRAIN only): engine changes
+
+Branch claude/cool-turing-kmlmlq. Full analysis: `DIAGNOSIS.md`. Everything below is measured on the 45-record TRAIN split only
+(`exp.py` = `run_replay --only train`; hold-out records are never scored or read; the single hold-out aggregate run is recorded at the end of
+`DIAGNOSIS.md`). Metrics as above: trade dir (n=24), trade full = + entry within 0.1% (n=18), no-trade pass (n=4), bias (n=10), FP = unmatched
+engine orders per pair-week inside TRAIN sample windows (15.67 pair-weeks). "legacy" = defaults before this session (`params.LEGACY`).
+`kk2/engine/tests`: 45 -> 51 tests, all pass (`test_diagnosis_fixes.py`).
+
+## Adopted (cumulative, each with course evidence + a regression test)
+
+| id | change (param) | course evidence | trade dir | trade full | no-trade | bias | FP orders (unmatched) / pair-wk |
+|---|---|---|---|---|---|---|---|
+| 0 | legacy defaults | - | 0/24 | 0/18 | 4/4 | 4/10 | 0 (0) / 0.00 |
+| C1 | T6/N6 "target tagged before breakout" ignores targets inside the rejection candle's own range (`n6_exclude_rej_range`=True). **Engine bug**: `target_ref` was the nearest fresh level, often 3-5 pips from K and inside the rejection candle, so 48% of D / 49% of W / 44% of M machines died IDLE at creation. | asm-trade-review [1766-1779s] "price already tap, so we cannot consider this as the liquidity"; asm-building-a-bias [2822-2862s] (the "target made" rule is post-breakout, not the rejection candle's own wick); regression `test_n6_target_inside_rejection_candle...` | 0/24 | 0/18 | 4/4 | **6/10** | 2 (2) / 0.13 |
+| C2 | stop = origin-candle wick + 1 pip (was +max(5 pips, 0.5 x zone)), and 5 pips is a stop-LENGTH floor (`stop_buffer_min_pips`=1, `stop_buffer_zone_frac`=0, `stop_min_total_pips`=5) | asm-day-3 [421-433s] ("three pips... too small... keep it at five pips stop", a refined 1H stop length); frame asm-day-3/f_00372.jpg (4H box: stop at the origin wick); stop-vs-wick offsets of 4H zones D3-3 +1.4p, D4-1 -1.5p, TR-A2d +1.3p; `test_stop_buffer_and_min_total_length` | 0/24 | 0/18 | 4/4 | 6/10 | 2 (2) / 0.13 |
+| C3 | `min_rr` 4.0 -> 3.5 (spec/04 s7 vs its own s5.2: 3.81 shown, D3-3 3.91; spec/03 s8 says 3). H1 data reproduces D3-3 at RR 3.58 (entry/stop 1.7-1.9 pip off the chart), so 4.0 cannot admit the one H-confidence shown trade | asm-day-3 [364-376s] "one ratio three points nine which is almost one ratio four" | **1/24** (D3-3) | **1/18** | 4/4 | 6/10 | 2 (2) / 0.13 |
+| C4 | HTF-zone gate also passes a zone sitting on a key level of the NEXT-HIGHER TF (+-0.05%) (`zone_gate_htf_levels`=True), not only inside the B rejection candle (left far behind on W stories: HF-B2 rejected 14x `outside_htf_zone`) | asm-how-to-find-good-setup [972-1031s] "this entry of your four hours... is inside a daily open close... switch to the next time frame and see if it aligns with any key level"; spec/04 s2.6; `test_zone_on_next_higher_tf_level...` | 1/24 | 1/18 | 4/4 | 6/10 | 2 (2) / 0.13 |
+| C5 | entry target T1 searched in the storyline-TF (B) key-level book only; breakout-TF (L) key levels (dense) no longer count, structure liquidity of B and L still does (`entry_target_books`="B"; was "BL" -> T1 0-3 pips from entry, RR 0.01-0.9) | spec/03 s7 T3 ("next key level of the storyline's B TF"), spec/04 s5.1; asm-day-4 weekly KL 1.39172 as TP; `test_entry_target_uses_storyline_tf_levels_only` | **5/24** (D3-3, D4-1, D5-7, D6-1, WR-A5) | **3/18** (D3-3, D4-1, D6-1) | 4/4 | 6/10 | 8 (5) / 0.32 |
+
+Final = row C5: TRAIN trade dir 0/24 -> 5/24, full 0/18 -> 3/18, no-trade 4/4 -> 4/4, bias 4/10 -> 6/10, FP 0 -> 0.32 orders/pair-week
+(5 unmatched, 2 of them filled = 0.13/pair-wk) in the 15.67 TRAIN sample pair-weeks. Over the full history of the 19 TRAIN pairs (3,887 pair-weeks, aggregate only):
+engine orders/pair-week 0.062 (fills 0.031) legacy -> 0.322 (0.127) after C1-C4 -> 0.793 (0.259) after C5 (about 5 fills a week over 19 pairs;
+Kevin's own cadence is ~1 trade/day, so the engine is still sparse, not noisy). Machines ever CONFIRMED (19 pairs): D 6,446 -> 11,177,
+W 665 -> 1,203, M 152 -> 247.
+
+D6-1 (EURUSD sell, A+ 8.4R): final engine order entry 1.15578 (Kevin 1.1558, derived), filled 26 Mar 20:00 UTC (same hour as the replay in spec/04 s6 row 10), +10.5R.
+D3-3: engine entry 0.57524/stop 0.57615/target 0.57198 vs Kevin 0.57507/0.57586/0.57198 (target identical; the order is cancelled because price
+ran to the target on the next H1 bar and only returned to the zone the next day, which Kevin traded anyway: see DIAGNOSIS s5).
+
+## Tested and rejected (TRAIN, on top of C1-C3 unless stated; none adopted)
+
+| tag | variant | trade dir | full | no-trade | bias | FP orders (unmatched) / pair-wk | decision |
+|---|---|---|---|---|---|---|---|
+| dx_b | `allow_h4_origin` (4H-origin stories, 1H breakout) | 2/24 | 1/18 | 4/4 | 6/10 | 3 (3) / 0.19 | rejected: the extra "match" (D4-1) is a 31 Mar 1H order 190 pips from Kevin's entry (window is 10 days) |
+| dx_c | dx_b + `gate_h4_required`=False | 3/24 | 1/18 | 4/4 | 6/10 | 8 (7) / 0.45 | rejected |
+| dx_d | `enable_engulf_model` | 1/24 | 1/18 | 4/4 | 6/10 | 2 (2) / 0.13 | rejected: no gain (the bias gate still applies; the AUDJPY engulf trades need their own bias path) |
+| dx_e | `zone_htf_gate`=False | 1/24 | 1/18 | 4/4 | 6/10 | 2 (2) / 0.13 | rejected: no gain |
+| dx_f | h4-origin + gate `2of3` (>=2 of W,D,4H) | 7/24 | 1/18 | 2/4 | 8/10 | 15 (13) / 0.83 | rejected: FP x6, no-trade check fails |
+| dx_g | h4-origin + gate `none` (storyline only) | 12/24 | 3/18 | 1/4 | 8/10 | 28 (25) / 1.60 | rejected: diagnostic ceiling of the alignment gate |
+| dx_h | dx_g + zone-KL gate + engulf | 13/24 | 3/18 | 1/4 | 8/10 | 32 (29) / 1.85 | rejected |
+| dx_i | dx_g + zone gate off, min_rr 2, caps 40/60 | 16/24 | 5/18 | 1/4 | 8/10 | 57 (49) / 3.13 | rejected: "everything relaxed" ceiling |
+| dx_m | (after C5) `cancel_target_first`=False | 5/24 | 3/18 | 4/4 | 6/10 | 8 (5) / 0.32 | rejected: D3-3 still unfilled (daily-limit cancel), global fills +5% |
+| dx_l | (after C5) T1-tag on CLOSE instead of wick | 5/24 | 3/18 | 4/4 | 6/10 | 8 (5) / 0.32 | rejected: no effect |
+
+(dx_b-dx_i were run before C5; the ranking by recall/precision is what matters.) Raw per-run TRAIN summaries are regenerated by
+`python3 -m kk2.replay.exp TAG 'JSON'`; `out/*dx_*` scratch files were deleted.
+
+## Non-behavioural changes
+
+- `StoryEngine.live`: loops iterate non-terminal machines only; `pivots_before()` windows the pivot scan to the last 300 L-TF closes.
+  Verified bit-identical orders/trades/machine states/direction logs on EURGBP, CADCHF, USDCAD, EURUSD against the previous engine; 20x faster (full pair 30s -> 2s).
+- `allow_h4_origin` used to crash (`KeyError: '1H'`, no 1H level book) and had no entry TF; fixed (4H stories enter on 1H). Still default off.
+- `diagnose_trace.py` (append-only debug trace, `verify_same()` asserts identical orders/trades/rejects), `diagnose.py`, `diagnose_table.py`, `zone_find.py`,
+  `bars_view.py`, `exp.py`, `fp_global.py`: analysis tooling, no engine effect.
