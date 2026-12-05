@@ -73,20 +73,20 @@ parameters were frozen and changed nothing.
 
 Counts from `make_tables.py` (rule-based heuristic on where the pipeline stopped):
 
-1. **No aligned storyline bias in the engine during the window**: 21 trade records, incl. most Kevin 1H/15m/30m scalps and several H-confidence ones (D5-3, TRS1-K).
+1. **No aligned storyline bias in the engine during the window**: 21 trade records (plus 2 where the engine's bias was opposite to Kevin's), incl. most Kevin 1H/15m/30m scalps and several H-confidence ones (D5-3, TRS1-K).
    In these windows the engine's W/D/4H most-recent-break directions are mixed or the CONFIRMED storyline is missing/DONE. The bias is "present" in only ~8-15% of H1 bars per pair.
    Category: spec ambiguity (spec/03 s9 #5 alignment-gate scope; s9 #1 R anchor; s9 #3 vertex size) combined with Kevin discretion (he trades lower-TF stories the machine would
    not confirm). The signal-TF direction alone (reading (b)) matches 87%, so the structure module is broadly consistent with Kevin's directional read; the storyline machine + gate is what removes the signals.
-2. **Bias present but entry rejected** (11 trade records; e.g. WR-A4, WR-A5: `stop_cap` x12 each; D3-3, D3-4: `min_rr`; HF-B2: `outside_htf_zone` x19; WR2-H1, D4-1: `zone_used`).
+2. **Bias present but entry rejected / no qualifying break** (12 + 1 trade records; e.g. WR-A4, WR-A5: `stop_cap` x12 each; D3-3, D3-4: `min_rr`; HF-B2: `outside_htf_zone` x19; WR2-H1, D4-1: `zone_used`).
    Category: spec ambiguity in zone geometry (body of the pivot candle, 04 s7), stop buffer/cap, and the MIN_RR floor.
    Worked example D3-3 (CADCHF, H): engine bias matches (monthly sell), engine target 0.57198 equals Kevin's, but the engine's zone/entry (0.57425, break confirmed 17:00-20:00 UTC) differs from Kevin's earlier 4H
    break/zone (0.57507) and the resulting RR is below 4.0 (spec/04 s7 default) although Kevin's own RR was 3.91 and the spec's evidence says "floor 3.8 shown" - an internal spec inconsistency.
-3. **Data limits**: Kevin's entry TF is 30m/15m/2H/H4 for 14 trade records (not derivable from H1); 5 XAUUSD records have no price file; WR2-G1/WR2-E1 bias windows start before the H1 data (2022-12).
+3. **Data limits**: Kevin's entry TF is 30m/15m/2H/H4 for 16 non-matched trade records (not derivable from H1; a secondary cause there); 5 XAUUSD records (3 trades) have no price file; WR2-G1/WR2-E1 bias windows start before the H1 data (2022-12).
 4. **Ground-truth issues**: records flagged `mismatch` by the GT verification (WR2-H1, WR2-G5, D6-1, TR-A2c, ...) have uncertain entry dates/prices; they are in the non-match table with that tag. TN2-X2 is `no_trade` with direction `buy` but its outcome says "no sells" (direction semantics ambiguous; engine passes anyway).
 5. **Engine bugs**: none found that contradict a cited spec id; no engine code changed.
 6. **Kevin discretion**: D4-3 (hold-out no_trade): engine placed/filled a buy where Kevin judged the setup "not clean" - a rule the spec cannot encode ("clean/accumulation check", COVERAGE: S).
 
-The complete per-record non-match list with cause is in `out/tables_default.md` (generated; 63 of 81 records appear as scored/not scored there).
+The complete per-record non-match list with cause is in `out/tables_default.md` (generated; lists every non-match and not-scored record, then every match).
 
 ## Other findings
 
