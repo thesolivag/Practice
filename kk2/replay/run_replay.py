@@ -75,20 +75,24 @@ class SnapEngine(Engine):
                     self.books[tf].on_bar(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
                     self.mrb[tf].update(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
                 self.structs[tf].update(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
-                if tf in ("4H", "1H"):
+                if tf in ("4H", "2H", "1H"):
                     entry_ev.append((tf, i))
+            self._ladder_hooks(events, n)
             if events:
                 dirs = self.dirs()
-                bias = self.story.bias(dirs)
-                if bias is not None:
-                    for tf, i in entry_ev:
-                        o = self.entry.on_tf_close(tf, i, bias)
-                        if o is not None:
-                            self._place(o, n)
+                biases = self._biases(dirs, t64)
+                bias = next((b for b in biases if b["ladder"] == "WT"), None)
+                if entry_ev:
+                    for b_ in biases:
+                        for tf, i in entry_ev:
+                            o = self.entry.on_tf_close(tf, i, b_)
+                            if o is not None:
+                                self._place(o, n)
                 last = (pd.Timestamp(t64, tz="UTC"), {k: int(v) for k, v in dirs.items()},
                         None if bias is None else (bias["dir"], bias["driving_tf"], bias["grade"], bool(bias["counter_trend"]),
                                                    bias["machine"].id),
-                        tuple(sorted((m.B, m.dir) for m in self.story.machines if m.state == "CONFIRMED")))
+                        tuple(sorted((m.B, m.dir) for m in self.story.machines if m.state == "CONFIRMED")),
+                        {b_["ladder"]: b_["dir"] for b_ in biases if b_["ladder"] != "WT"})
                 snaps.append(last)
         res = self._result()
         levels = []
@@ -97,12 +101,24 @@ class SnapEngine(Engine):
                 levels.append((tf, float(lv.price), pd.Timestamp(lv.t_form, tz="UTC"), lv.kind, lv.n_flips))
         machines = [(m.id, m.B, m.dir, m.state, m.grade, pd.Timestamp(m.confirm_end, tz="UTC") if m.confirm_end is not None else None,
                      pd.Timestamp(m.t_formed, tz="UTC")) for m in self.story.machines]
+        mK = {m.id: float(m.K.price) for m in self.story.machines}
+        mK.update({k: float(m.K.price) for k, m in self.ladder_machines.items()})
         return {"sig": res.signals, "trades": res.trades, "rejects": res.rejects, "snaps": snaps, "levels": levels,
-                "machines": machines, "rej_log": self.rej_log}
+                "machines": machines, "rej_log": self.rej_log, "mK": mK}
 
 
-def params_key(p):
-    return hashlib.sha1(repr(p).encode()).hexdigest()[:10]
+def _engine_hash():
+    d = os.path.join(os.path.dirname(HERE), "engine")
+    h = hashlib.sha1()
+    for f in sorted(os.listdir(d)):
+        if f.endswith(".py"):
+            h.update(open(os.path.join(d, f), "rb").read())
+    h.update(open(os.path.abspath(__file__), "rb").read())
+    return h.hexdigest()
+
+
+def params_key(p):                      # includes the engine source hash: a code change can never reuse a stale cache pickle
+    return hashlib.sha1((repr(p) + _engine_hash()).encode()).hexdigest()[:10]
 
 
 def run_pair(args):

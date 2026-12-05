@@ -50,7 +50,7 @@ class Engine:
 
     def _allowed(self, o, t64):
         d, st = self._day(t64, o.ladder)
-        if self.story_entries.get(o.story_id, 0) >= self.p.max_entries_per_setup:
+        if self.story_entries.get((o.ladder, o.story_id), 0) >= self.p.max_entries_per_setup:
             return False
         if o.story_id not in st["setups"] and len(st["setups"]) >= self.p.max_setups_per_day:
             return False
@@ -63,11 +63,11 @@ class Engine:
     def _open(self, o, price, t64, t_label):
         d, st = self._day(t64, o.ladder)
         st["setups"].add(o.story_id)
-        self.story_entries[o.story_id] = self.story_entries.get(o.story_id, 0) + 1
+        self.story_entries[(o.ladder, o.story_id)] = self.story_entries.get((o.ladder, o.story_id), 0) + 1
         o.state = "FILLED"
         self.pos.append({"o": o, "entry": price, "t_entry": t_label})
         for q in self.pend:                                    # one idea, one fill: cancel siblings of the story
-            if q is not o and q.story_id == o.story_id and q.state == "PENDING":
+            if q is not o and q.story_id == o.story_id and q.ladder == o.ladder and q.state == "PENDING":
                 q.state = "CANCELLED_SIBLING"
         self.pend = [q for q in self.pend if q.state == "PENDING"]
 
@@ -224,7 +224,7 @@ class Engine:
                 o.state = "CANCELLED_LIMITS"
             return
         for q in self.pend:                                    # newest zone wins per (story, tf, model)
-            if (q.story_id, q.tf_e, q.model) == (o.story_id, o.tf_e, o.model):
+            if (q.story_id, q.tf_e, q.model, q.ladder) == (o.story_id, o.tf_e, o.model, o.ladder):
                 q.state = "REPLACED"
         self.pend = [q for q in self.pend if q.state == "PENDING"] + [o]
 

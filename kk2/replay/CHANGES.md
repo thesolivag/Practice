@@ -115,3 +115,10 @@ Added (default OFF, behaviour of DEFAULT unchanged, 55 tests pass): `Params.t8_d
 
 Setup-level scoring (final engine): TRAIN tier1 3/24, tier2 3/24, tier2b 4/24; HOLD-OUT aggregate (re-score of existing output) 2/13, 2/13, 3/13.
 No fix met the "course-backed and TRAIN-validated without precision loss" bar, so the engine defaults are unchanged.
+
+
+---
+
+# COUNTER_TREND session (spec/05; all additions default OFF, defaults bit-identical)
+
+See `COUNTER_TREND_REPORT.md`. Added `gate_mode="counter_trend"` (separate CT ladder, `ladder` / `f_counter_trend` on every order and trade, per-ladder daily limits and setup bookkeeping), `use_2h` (2H bars and entries), `engulf_bias` (EB) and `retest_bos` (RB) modules (`kk2/engine/ladders.py`), trade flag `ambiguous` (same-bar stop+target), `ct_eval.py`, 22 new tests (77 pass). Result: no ladder is adopted (TRAIN recall gains cost 3-4x false positives and the no-trade check; no edge over with-trend on 26 pairs; HOLD-OUT contaminated). Engine defaults unchanged.
