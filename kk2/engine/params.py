@@ -88,7 +88,7 @@ class Params:
     enable_engulf_model: bool = False  # 04 s2.4 (confidence), off by default
     engulf_strict_sweep: bool = True   # c2.low < c1.low strictly
     pending_max_bars: Optional[int] = None  # none stated (04 s2.1 step 5)
-    cancel_gap_beyond_stop: bool = False  # False (legacy default) = a limit whose bar OPENS beyond the stop is still filled at the open and then 'stopped' at the stop price = +1R (defect found in profit_eval.py). True = cancel the order.
+    cancel_gap_beyond_stop: bool = True   # VERIFICATION V1: a limit whose bar OPENS at/beyond the stop is cancelled (no valid fill). False = legacy defect: filled at the open, then 'stopped' at the stop price = phantom +1R.
     fill_through_pips: float = 0.0     # limit fill rule: 0 = fills when the bar's low/high TOUCHES the limit (<=); x>0 = needs to trade x pips beyond it (profit_eval.py test)
     same_bar_priority: str = "stop"    # conservative: if stop and target both inside one bar, stop first
     grade_a_plus_min: int = 8

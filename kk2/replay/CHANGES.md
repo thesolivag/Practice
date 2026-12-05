@@ -122,3 +122,16 @@ No fix met the "course-backed and TRAIN-validated without precision loss" bar, s
 # COUNTER_TREND session (spec/05; all additions default OFF, defaults bit-identical)
 
 See `COUNTER_TREND_REPORT.md`. Added `gate_mode="counter_trend"` (separate CT ladder, `ladder` / `f_counter_trend` on every order and trade, per-ladder daily limits and setup bookkeeping), `use_2h` (2H bars and entries), `engulf_bias` (EB) and `retest_bos` (RB) modules (`kk2/engine/ladders.py`), trade flag `ambiguous` (same-bar stop+target), `ct_eval.py`, 22 new tests (77 pass). Result: no ladder is adopted (TRAIN recall gains cost 3-4x false positives and the no-trade check; no edge over with-trend on 26 pairs; HOLD-OUT contaminated). Engine defaults unchanged.
+
+
+---
+
+# Verification audit (spec vs code): engine change
+
+Full findings: `VERIFICATION.md`. Branch claude/cool-turing-kmlmlq. `kk2/engine/tests`: 77 -> 84 tests (`test_verification.py`), all pass.
+
+| id | change | evidence | effect (default engine, 4 pairs CADCHF/EURUSD/GBPAUD/USDJPY) |
+|---|---|---|---|
+| V1 | `cancel_gap_beyond_stop` default False -> True. A limit whose bar opens at/beyond the stop is cancelled; the legacy path filled at the open and booked a "stop" at the stop price = phantom +1.00R | fixture (long and short) + 4 phantom wins in the 186 baseline trades; same defect reported in PROFITABILITY.md but default never flipped | trades 186 -> 184, mean R +0.2559 -> +0.2261 (CADCHF 56/-0.320 -> 56/-0.355, EURUSD 45/+0.883 -> 43/+0.878, GBPAUD 37/+1.327 -> 37/+1.273, USDJPY unchanged 48/-0.486) |
+
+No other engine or parameter change. Reports/caches produced before this entry used the legacy default.
