@@ -72,3 +72,15 @@ FP stays below one unmatched order per two pair-weeks; flagged honestly as a lar
 ## 5. Residual blockers
 
 Alignment gate (17), sub-H1 entry timeframes (11), differing bias model (6), D4-1's match is weak (a 1H order, not Kevin's 4H entry). The rejected experiments and their numbers are in CHANGES.md.
+
+## 6. Hold-out aggregate (run once, recorded as-is; per-record outcomes not read)
+
+| metric | TRAIN | HOLD-OUT |
+|---|---|---|
+| trade dir | 5/24 | 3/13 (23%) |
+| trade full entry | 3/18 | 2/9 (22%) |
+| no-trade pass | 4/4 | 2/4 (50%) |
+| bias (engine storyline dir) | 6/10 | 2/6 (33%) |
+| FP unmatched orders / pair-week | 0.32 | 0.93 (9 unmatched of 11; 0.1 filled) |
+
+Hold-out trade recall (23%) is similar to TRAIN (21%), so the C1-C5 gains do not look overfit on recall; the no-trade pass (50%) and FP rate (0.93) are worse than TRAIN, a precision weakness to address next.

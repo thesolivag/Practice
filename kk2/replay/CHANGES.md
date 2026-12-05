@@ -90,3 +90,6 @@ ran to the target on the next H1 bar and only returned to the zone the next day,
 - `allow_h4_origin` used to crash (`KeyError: '1H'`, no 1H level book) and had no entry TF; fixed (4H stories enter on 1H). Still default off.
 - `diagnose_trace.py` (append-only debug trace, `verify_same()` asserts identical orders/trades/rejects), `diagnose.py`, `diagnose_table.py`, `zone_find.py`,
   `bars_view.py`, `exp.py`, `fp_global.py`: analysis tooling, no engine effect.
+
+## Hold-out aggregate (single run, `--tag final`)
+trade dir 3/13, full 2/9, no-trade 2/4, bias 2/6, FP 0.93 unmatched orders/pair-week (TRAIN: 5/24, 3/18, 4/4, 6/10, 0.32).
