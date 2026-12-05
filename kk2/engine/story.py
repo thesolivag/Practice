@@ -1,0 +1,205 @@
+"""Storyline / bias state machine.  Spec: kk2/spec/03_storyline.md (sections cited inline).
+
+Machine per (B, rejection episode).  Rejection is evaluated on the CLOSE of a B candle (T2); the lower-TF
+(L = LADDER[B]) breakout reference R is anchored at the first L bar touching K (3.1) using only earlier L bars.
+Early (same-period) breaks are found retroactively at the B close, which is equivalent to the buffered
+`early_break` of T3.
+"""
+from dataclasses import dataclass, field
+from typing import Optional, List
+import numpy as np
+
+from .levels import reaction_level, overlap, next_target, SELL, BUY
+from .structure import breakout_reference, pivots_from_closes
+
+LADDER = {"M": "W", "W": "D", "D": "4H", "4H": "1H"}          # spec/03 s0.1
+PENDING, CHOCH_ONLY, CONFIRMED, INVALIDATED, DONE, IDLE = "REJECTED_PENDING_BO", "CHOCH_ONLY", "CONFIRMED", "INVALIDATED", "DONE", "IDLE"
+GRADE_SCORE = {"LOW": 1, "MEDIUM": 2, "HIGH": 3}
+
+
+def grade_from_periods(periods_after, high_max=2):
+    """03 s3.5 / settled C2: 0 LOW (same period), 1..high_max HIGH (next period), more MEDIUM.  Never a filter."""
+    if periods_after <= 0:
+        return "LOW"
+    return "HIGH" if periods_after <= high_max else "MEDIUM"
+
+
+@dataclass
+class Machine:
+    id: str
+    B: str
+    L: str
+    dir: int                      # +1 bullish, -1 bearish
+    K: object
+    rej_idx: int
+    rej_end: object
+    rej_range: tuple              # (low, high) of rejection candle
+    tap_idx: int                  # first L bar touching K
+    R: object
+    R2: object
+    same_candle: bool
+    state: str = PENDING
+    flags: dict = field(default_factory=dict)
+    grade: Optional[str] = None
+    periods_after: Optional[int] = None
+    confirm_end: object = None
+    confirm_idx: Optional[int] = None
+    broken_level: Optional[float] = None
+    targets: list = field(default_factory=list)
+    target_ref: Optional[float] = None
+    inval_price: Optional[float] = None
+    t_formed: object = None
+
+
+class StoryEngine:
+    def __init__(self, params, mtf, books, structs):
+        self.p, self.mtf, self.books, self.structs = params, mtf, books, structs
+        self.machines: List[Machine] = []
+        self.build = list(params.build_tfs) + (["4H"] if params.allow_h4_origin else [])
+        self.n = 0
+
+    # ------------------------------------------------------------------ B candle closes (T2, T7)
+    def on_B_close(self, B, ib):
+        if B not in self.build:
+            return
+        Bb, L = self.mtf[B], LADDER[B]
+        o, h, l, c = Bb.o[ib], Bb.h[ib], Bb.l[ib], Bb.c[ib]
+        start, end = Bb.start[ib], Bb.end[ib]
+        for m in self.machines:
+            if m.B != B:
+                continue
+            beyond = (m.dir < 0 and c > m.K.price) or (m.dir > 0 and c < m.K.price)
+            if m.state in (PENDING, CHOCH_ONLY) and beyond:            # T6/T7: B close beyond K -> abandon
+                m.state = IDLE
+            elif m.state == CONFIRMED and beyond and B != "M":        # section 6 invalidation
+                m.state = INVALIDATED
+        for side, d in ((SELL, -1), (BUY, +1)):
+            r = reaction_level(self.books[B], start, h, l, c, side, start)
+            if r is None:
+                continue
+            K, fresh = r
+            if self._collapse_overlap(B, K):                            # 2.3: effective origin = L(B)
+                continue
+            self._new_machine(B, L, ib, d, K, fresh, start, end, h, l)
+
+    def _collapse_overlap(self, B, K):
+        if not (self.p.overlap_collapse and B in ("M", "W")):
+            return False
+        L = LADDER[B]
+        return any(overlap(K, lv, self.p.tol_overlap_frac) for lv in self.books[L].active if lv.kind == K.kind or True)
+
+    def _new_machine(self, B, L, ib, d, K, fresh, start, end, h, l):
+        Bb, Lb = self.mtf[B], self.mtf[L]
+        lo = int(np.searchsorted(Lb.end, start, side="right"))
+        hi = int(np.searchsorted(Lb.end, end, side="right"))
+        tap_idx = hi
+        for j in range(lo, hi):
+            if (d < 0 and Lb.h[j] >= K.price) or (d > 0 and Lb.l[j] <= K.price):
+                tap_idx = j
+                break
+        ref = breakout_reference(Lb.c, Lb.h, Lb.l, tap_idx, d, self.p.swing_n, K.price, d > 0, self.p.max_lookback_bars)
+        if ref is None:                                                 # N2 - no reference swing
+            return
+        for m in self.machines:                                         # supersede older pending, same side
+            if m.B == B and m.dir == d and m.state in (PENDING, CHOCH_ONLY):
+                m.state = DONE
+        self.n += 1
+        m = Machine(f"{B}{ib}{'B' if d > 0 else 'S'}{self.n}", B, L, d, K, ib, end, (l, h), tap_idx, ref["R"],
+                    ref["R2"], ref["same_candle"], t_formed=end)
+        m.flags = {"not_fresh": not fresh, "choch_first": False, "same_period": False, "sweep_before_break": False,
+                   "overlap": any(overlap(K, lv, self.p.tol_overlap_frac) for lv in self.books[L].active)}
+        m.target_ref = next_target(K.price, d, [self.books[B]], [self.structs[B]], self.p.tol_overlap_frac, False)
+        self.machines.append(m)
+        for j in range(tap_idx, hi):                                    # early (same-period) breaks, buffered T3
+            self._step_L(m, j, retro=True)
+            if m.state in (CONFIRMED, IDLE):
+                break
+
+    # ------------------------------------------------------------------ L bar closes (T3-T6, T7)
+    def on_L_close(self, B, jl):
+        Lb = self.mtf[LADDER[B]]
+        for m in self.machines:
+            if m.B != B or Lb.end[jl] <= m.rej_end:
+                continue
+            self._step_L(m, jl)
+
+    def _step_L(self, m, j, retro=False):
+        Lb = self.mtf[m.L]
+        c, h, l = Lb.c[j], Lb.h[j], Lb.l[j]
+        eps = self.p.break_eps
+        if m.state in (PENDING, CHOCH_ONLY):
+            ref = m.R if m.state == PENDING else m.R2
+            if ref is not None:
+                broke = c > ref.price + eps if m.dir > 0 else c < ref.price - eps
+                if broke:                                                # strict close beyond (S1)
+                    if m.state == PENDING and m.same_candle:
+                        m.state = CHOCH_ONLY                              # T4 (CHoCH, 50-50, not a storyline)
+                        m.flags["choch_seen"] = True
+                        return
+                    self._confirm(m, j, ref)
+                    return
+            if m.target_ref is not None and ((m.dir > 0 and h >= m.target_ref) or (m.dir < 0 and l <= m.target_ref)):
+                m.state = IDLE                                            # T6 / N6 target tagged before breakout
+            return
+        if m.state == CONFIRMED:
+            if m.B == "M" and ((m.dir > 0 and c < m.inval_price) or (m.dir < 0 and c > m.inval_price)):
+                m.state = INVALIDATED                                     # 6: weekly close beyond monthly extreme
+            elif m.targets and ((m.dir > 0 and h >= m.targets[-1]) or (m.dir < 0 and l <= m.targets[-1])):
+                m.state = DONE                                            # T8 final target tagged
+
+    def _confirm(self, m, j, ref):
+        Bb, Lb = self.mtf[m.B], self.mtf[m.L]
+        pb = Bb.count_ended_before(Lb.end[j])            # B bar containing this L close (causal count)
+        m.periods_after = pb - m.rej_idx
+        m.grade = grade_from_periods(m.periods_after, self.p.grade_high_max_periods)
+        m.flags["same_period"] = m.periods_after <= 0
+        m.flags["next_period"] = 1 <= m.periods_after <= self.p.grade_high_max_periods
+        m.flags["choch_first"] = m.state == CHOCH_ONLY
+        # sweep before break (3.2): wick beyond prior opposite pivot, close back
+        pv = [p for p in pivots_from_closes(Lb.c[:m.tap_idx], self.p.swing_n) if p.kind == ("L" if m.dir > 0 else "H")]
+        if pv:
+            q = pv[-1].price
+            for x in range(m.tap_idx, j + 1):
+                if (m.dir > 0 and Lb.l[x] < q <= Lb.c[x]) or (m.dir < 0 and Lb.h[x] > q >= Lb.c[x]):
+                    m.flags["sweep_before_break"] = True
+        m.state = CONFIRMED
+        m.confirm_end, m.confirm_idx, m.broken_level = Lb.end[j], j, ref.price
+        lo, hi = m.rej_range
+        m.inval_price = (lo if m.dir > 0 else hi) if m.B == "M" else m.K.price     # 6 (monthly: wick extreme)
+        t1 = ref.price                                                             # 7.1
+        t2 = next_target(t1, m.dir, [self.books[m.B]], [self.structs[m.B], self.structs[m.L]], self.p.tol_overlap_frac, False)
+        t3 = next_target(t1, m.dir, [self.books[m.B]], [], self.p.tol_overlap_frac, False)
+        ts = sorted({x for x in (t1, t2, t3) if x is not None}, reverse=m.dir < 0)
+        m.targets = ts
+        for o in self.machines:                                                    # T7 / T8
+            if o is m or o.B != m.B:
+                continue
+            if o.state == CONFIRMED and o.dir == m.dir:
+                o.state = DONE
+            elif o.state == CONFIRMED and o.dir != m.dir and GRADE_SCORE[m.grade] > GRADE_SCORE[o.grade]:
+                o.state = INVALIDATED
+
+    # ------------------------------------------------------------------ bias (section 5)
+    def bias(self, dirs):
+        """5.1/5.3: highest-B CONFIRMED storyline whose direction passes the alignment gate."""
+        best = None
+        for m in self.machines:
+            if m.state != CONFIRMED:
+                continue
+            d = m.dir
+            if not (dirs.get("W") == d and dirs.get("D") == d and (dirs.get("4H") == d or not self.p.gate_h4_required)):
+                continue
+            mdir = dirs.get("M", 0)
+            counter = mdir != 0 and mdir != d                                      # 5.4
+            rank = (-list(("M", "W", "D", "4H")).index(m.B), GRADE_SCORE[m.grade], m.rej_idx)
+            if best is None or rank > best[0]:
+                best = (rank, m, counter)
+        if best is None:
+            return None
+        _, m, counter = best
+        stack = self.p.stack_tfs()
+        return {"machine": m, "dir": m.dir, "driving_tf": m.B, "grade": m.grade, "counter_trend": counter,
+                "aligned_tfs": sum(1 for tf in stack if dirs.get(tf) == m.dir),
+                "a_plus_alignment": all(dirs.get(tf) == m.dir for tf in stack),
+                "flags": dict(m.flags, counter_monthly=counter), "targets": list(m.targets),
+                "invalidation_price": m.inval_price}
