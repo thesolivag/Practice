@@ -86,7 +86,7 @@ class StoryEngine:
         if not (self.p.overlap_collapse and B in ("M", "W")):
             return False
         L = LADDER[B]
-        return any(overlap(K, lv, self.p.tol_overlap_frac) for lv in self.books[L].active if lv.kind == K.kind or True)
+        return any(overlap(K, lv, self.p.tol_overlap_frac) for lv in self.books[L].active)
 
     def _new_machine(self, B, L, ib, d, K, fresh, start, end, h, l):
         Bb, Lb = self.mtf[B], self.mtf[L]

@@ -151,7 +151,7 @@ class LineStructure:
 
 
 def _collapse_inc(pivots, p):
-    out = list(pivots)
+    out = pivots                      # in place (O(1) amortised)
     if out and out[-1].kind == p.kind:
         last = out[-1]
         if (p.kind == "H" and p.price > last.price) or (p.kind == "L" and p.price < last.price):

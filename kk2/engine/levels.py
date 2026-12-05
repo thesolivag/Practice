@@ -39,8 +39,8 @@ class Level:
 
 def detect_pair(c1, c2, tf, idx, tol_frac, min_body=0.0) -> Optional[Level]:
     """c = (o,h,l,c,end).  02 s2: anchor = c1.close (body junction), wicks ignored (2.1, P2)."""
-    d1 = (c1[3] > c1[0]) - (c1[3] < c1[0])
-    d2 = (c2[3] > c2[0]) - (c2[3] < c2[0])
+    d1 = int(c1[3] > c1[0]) - int(c1[3] < c1[0])
+    d2 = int(c2[3] > c2[0]) - int(c2[3] < c2[0])
     if d1 == 0 or d2 == 0 or abs(c1[3] - c1[0]) <= min_body or abs(c2[3] - c2[0]) <= min_body:
         return None
     price = c1[3]

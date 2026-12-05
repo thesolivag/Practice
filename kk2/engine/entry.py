@@ -1,0 +1,163 @@
+"""Entry models, stops, targets.  Spec: kk2/spec/04_entry_risk.md."""
+from dataclasses import dataclass, field
+from typing import Optional
+
+from .levels import next_target
+from .structure import find_inducement
+
+
+def pip_size(pair):
+    return 0.01 if "JPY" in pair else 0.0001
+
+
+def stop_cap_pips(pair, p):
+    return p.stop_cap_jpy_pips if "JPY" in pair else p.stop_cap_fx_pips        # S3
+
+
+@dataclass
+class Order:
+    id: str
+    story_id: str
+    pair: str
+    tf_e: str
+    dir: int
+    model: str                 # CM | ENGULF
+    entry: float
+    stop: float
+    target: float
+    rr: float
+    created_end: object
+    zone: tuple
+    flags: dict = field(default_factory=dict)
+    grade: str = "B"
+    score: int = 0
+    immediate: bool = False
+    state: str = "PENDING"
+    bars_pending: int = 0
+
+
+def zone_used_before_break(lows, highs, p, brk_i, near, long):
+    """04 2.1.4: zone is 'used' if, after price first left it, a bar traded back into the near edge before the
+    breakout bar.  (Leaving = bar entirely beyond the near edge.)"""
+    left = False
+    for k in range(p + 1, brk_i):
+        if long:
+            if lows[k] > near:
+                left = True
+            elif left and lows[k] <= near:
+                return True
+        else:
+            if highs[k] < near:
+                left = True
+            elif left and highs[k] >= near:
+                return True
+    return False
+
+
+def fully_engulf(c1, c2, long, strict=True):
+    """04 2.4; c = (o,h,l,c).  Bull: c1 bearish, c2 bullish body covers c1 body and c2.low takes c1.low."""
+    if long:
+        ok = c1[3] < c1[0] and c2[3] > c2[0] and c2[0] <= c1[3] and c2[3] >= c1[0]
+        return ok and (c2[2] < c1[2] if strict else c2[2] <= c1[2])
+    ok = c1[3] > c1[0] and c2[3] < c2[0] and c2[0] >= c1[3] and c2[3] <= c1[0]
+    return ok and (c2[1] > c1[1] if strict else c2[1] >= c1[1])
+
+
+class EntryEngine:
+    def __init__(self, pair, params, mtf, structs, books):
+        self.pair, self.p, self.mtf, self.structs, self.books = pair, params, mtf, structs, books
+        self.pending = {}
+        self.rejects = {}
+        self.n = 0
+
+    def _rej(self, why):
+        self.rejects[why] = self.rejects.get(why, 0) + 1
+
+    def on_tf_close(self, tf_e, i, bias):
+        m = bias["machine"]
+        if tf_e not in self.p.entry_tfs_for(m.B):
+            return None
+        bars = self.mtf[tf_e]
+        if bars.end[i] < m.confirm_end:                       # breakout must already be confirmed (E0)
+            return None
+        long = m.dir > 0
+        out = None
+        s = self.structs[tf_e]
+        brk = []
+        for b in reversed(s.breaks):
+            if b.idx < i:
+                break
+            if b.idx == i and b.dir == m.dir:
+                brk.append(b)
+        if brk:
+            out = self._cm(tf_e, i, m, bias, brk[-1], long) or out
+        if self.p.enable_engulf_model and i >= 1:
+            c1 = (bars.o[i - 1], bars.h[i - 1], bars.l[i - 1], bars.c[i - 1])
+            c2 = (bars.o[i], bars.h[i], bars.l[i], bars.c[i])
+            if fully_engulf(c1, c2, long, self.p.engulf_strict_sweep) and self._in_htf(m, c2[2], c2[1]):
+                ext = c2[2] if long else c2[1]
+                body = abs(c2[3] - c2[0])
+                out = self._make(tf_e, i, m, bias, "ENGULF", c2[3], ext, body, (min(c2[0], c2[3]), max(c2[0], c2[3])),
+                                 long, immediate=True) or out
+        return out
+
+    def _in_htf(self, m, lo, hi):
+        if not self.p.zone_htf_gate:
+            return True
+        return hi >= m.rej_range[0] and lo <= m.rej_range[1]
+
+    def _cm(self, tf_e, i, m, bias, brk, long):
+        s, bars = self.structs[tf_e], self.mtf[tf_e]
+        want = "L" if long else "H"
+        src = [q for q in s.pivots if q.idx == brk.level_idx]
+        pool = s.pivots if src else s.raw
+        origin = [q for q in pool if q.kind == want and q.idx < brk.level_idx]
+        if not origin:
+            return None
+        pv = origin[-1]
+        a = pv.idx - (self.p.zone_cluster - 1)
+        rng = range(max(a, 0), pv.idx + 1)
+        body_lo = min(min(bars.o[k], bars.c[k]) for k in rng)
+        body_hi = max(max(bars.o[k], bars.c[k]) for k in rng)
+        near = body_hi if long else body_lo
+        far = min(bars.l[k] for k in rng) if long else max(bars.h[k] for k in rng)
+        if zone_used_before_break(bars.l, bars.h, pv.idx, i, near, long):
+            self._rej("zone_used"); return None
+        if not self._in_htf(m, body_lo, body_hi):
+            self._rej("outside_htf_zone"); return None
+        return self._make(tf_e, i, m, bias, "CM", near, far, body_hi - body_lo, (body_lo, body_hi), long, pv=pv)
+
+    def _make(self, tf_e, i, m, bias, model, entry, far, zone_h, zone, long, immediate=False, pv=None):
+        p, pip = self.p, pip_size(self.pair)
+        buf = max(p.stop_buffer_min_pips * pip, p.stop_buffer_zone_frac * zone_h)         # S2 / 04 s7
+        stop = far - buf if long else far + buf
+        risk = abs(entry - stop)
+        if risk / pip > stop_cap_pips(self.pair, p):                                     # S3: refine or skip
+            self._rej("stop_cap"); return None
+        books = [b for b in (self.books.get(m.B), self.books.get(m.L)) if b is not None]
+        structs = [self.structs[t] for t in (m.B, m.L) if t in self.structs]
+        tgt = next_target(entry, m.dir, books, structs, p.tol_overlap_frac)
+        if tgt is None:
+            self._rej("no_target"); return None
+        rr = abs(tgt - entry) / risk
+        if rr < p.min_rr:
+            self._rej("min_rr"); return None
+        s = self.structs[tf_e]
+        idm = find_inducement(s, m.dir, pv.idx if pv else i, p.idm_lookback_bars) is not None
+        higher = {"1H": "4H", "4H": "D"}.get(tf_e)
+        on_htf_kl = False
+        if higher in self.books:
+            on_htf_kl = any(abs(lv.price - entry) <= p.tol_overlap_frac * entry for lv in self.books[higher].active)
+        flags = dict(bias["flags"], inducement=idm, entry_on_htf_kl=on_htf_kl, a_plus_alignment=bias["a_plus_alignment"],
+                     visible_target=True, story_grade=bias["grade"], model=model)
+        score = {"LOW": 1, "MEDIUM": 2, "HIGH": 3}[bias["grade"]] + (2 if bias["a_plus_alignment"] else 0) \
+            + (1 if idm else 0) + (1 if on_htf_kl else 0) + (1 if flags.get("overlap") else 0) \
+            + (p.fresh_bonus if not flags.get("not_fresh") else 0) + 1 \
+            - (1 if bias["counter_trend"] else 0)
+        grade = "A+" if score >= p.grade_a_plus_min else "A" if score >= p.grade_a_min else "B"
+        self.n += 1
+        o = Order(f"O{self.n}", m.id, self.pair, tf_e, m.dir, model, entry, stop, tgt, rr, self.mtf[tf_e].end[i],
+                  zone, flags, grade, score, immediate)
+        if not immediate:
+            pass                                            # engine replaces older pending zone (newest wins, 04 2.1.4)
+        return o
