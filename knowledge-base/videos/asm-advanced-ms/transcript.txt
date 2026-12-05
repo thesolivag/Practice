@@ -1,0 +1,391 @@
+[14.2-24.9] Please you can see my screen. Yes. Yes. All right. So let's do a recap of what we did yesterday.
+[24.9-29.9] So yesterday we said that we talked on basic structure.
+[29.9-41.9] We said that we have a price grid, a low, then high, low, high, high, high, high, high, high, high, high, high, high.
+[41.9-53.9] So we talked about this that at the point where my price keeps breaking, a high, and then the lows are being rotated.
+[53.9-63.7] Repeatedly, we said that is what's the basic structure look like.
+[63.7-70.7] Alt-T price space to close above a particular level.
+[70.7-78.7] Then we have something to call a BOS, meaning that price is about to change direction.
+[78.7-90.7] Something I did not mention before the end of the lesson yesterday.
+[90.7-97.7] Before I went off yesterday, it's just the same thing, but I want to tell you what's at this place.
+[97.7-104.7] Oh, no. Now these eyes, they are called the external liquidity.
+[104.7-107.7] Why these lows are called the external?
+[107.7-114.7] So whenever a price takes out an external liquidity, it's always a retracement.
+[114.7-128.7] Take it out, then a retracement, then when we take out an internal liquidity, there is always an impossible move, which is also known as a sparsion.
+[128.7-133.7] So when price takes out this eye, we expect a reversal.
+[133.7-147.1] But when price takes out this low, we expect a sparsion.
+[147.1-152.1] So price calls take it out, close above it, a sparsion.
+[152.1-160.1] Price calls take it out, say to close above it, which means a possible change in trend.
+[160.1-165.1] Now we just expect price to go back to this level before we share that.
+[165.1-175.6] Now the thing is, price do treat the internal liquidity.
+[175.6-180.6] Price do treat them as either a liquidity or a structural level.
+[180.6-184.6] Now what I mean by either liquidity or structural level.
+[184.6-197.6] I point you about price comes back and take out this low and then close above it, which means price has treated that low as liquidity.
+[197.6-199.6] So then we expect a sparsion.
+[199.6-209.6] But when price, sorry, sorry, when price comes and take out this low like this.
+[209.6-215.6] Yes, it's treating this low as internal as liquidity.
+[215.6-224.1] And then this protected one will not be as a swing structure, as a swing structure.
+[224.1-227.1] This one has the liquidity.
+[227.1-235.1] So situation where by price are close below this gap, then it has treated this gap as a liquidity, then not the swing structure.
+[235.1-241.1] Now the same thing happens when we are on the uptrend.
+[241.1-247.1] Price call, these are the swing eye, the protected eyes.
+[247.1-253.1] These guys now are the liquidity keep going down, taking them down.
+[253.1-254.1] So just like that.
+[254.1-273.1] So remember, remember, whenever price takes out an external liquidity, when price take out an external liquidity, price will do a retracement.
+[273.1-279.1] But when it takes out internal liquidity, it's doing a sparsion.
+[279.1-289.8] Now for the uptrend, sorry, for the downtrend driver, this low, yeah, this low, yeah, are not the protected.
+[289.8-292.8] And these eyes are the protected eyes.
+[292.8-295.8] Now these are just the basic structure thing.
+[295.8-298.8] They are just the normal basic structure thing.
+[298.8-303.8] Now, let's go into the advanced structure.
+[303.8-310.8] Although these are what this is what we expect from structural words.
+[310.8-319.2] In a more advanced sense, this is how the structure actually moves.
+[319.2-324.2] When we draw it, this is what an advanced structure look like.
+[324.2-352.4] Remember, we have a sweep and then a break, then a retracement, a break.
+[352.4-372.5] So here we have a sweep of liquidity, a break of structure, internal liquidity.
+[372.5-375.5] Let me use this for internal liquidity.
+[375.5-385.9] Then a break and a break.
+[385.9-392.9] Now, remember, the basic structure is like this.
+[392.9-410.7] From this top, like from this place to this place, just this place to this place, we call it one leg of price, one stretch like this, one stretch like this.
+[410.7-412.7] We call them one leg of price.
+[412.7-425.6] Now, these structures like this now, structures like this, they are found.
+[425.6-431.8] On the IR timeframe, they are found where?
+[431.8-433.8] On the IR timeframe.
+[433.8-446.8] Now, so whenever the IR timeframe is creating eyes like this, if you go down to your lower timeframe, inside this one leg from this place to this place, you're going to find a structure like this.
+[446.8-451.8] And this is where we call it an advanced structure.
+[451.8-456.8] Now, the idea behind it is, the idea behind it is that,
+[456.8-469.2] when a price sweeps liquidity like this, this is a sweep, and then we have a break,
+[469.2-471.2] and then there is an inducement.
+[471.2-479.2] Now, remember what I said earlier that, whenever we take out an external structure,
+[479.2-481.2] what do we get?
+[481.2-484.2] We take out an external structure, what do we get?
+[484.2-485.2] Retracement.
+[485.2-487.2] Exactly.
+[487.2-495.2] So, whenever we take out an external structure, there is always a retracement down to take out what?
+[495.2-499.2] The internal structure.
+[499.2-500.2] Exactly.
+[500.2-505.2] We take out external and then we have a retracement to come back on this internal.
+[505.2-509.2] And that is why it's always doing setup like this.
+[509.2-515.2] Something around the sweep area then will target the next very high.
+[515.2-522.2] Now, all these states now, all these states now, they are pulled inside this one leg of price like this.
+[522.2-524.2] One leg of price like this.
+[524.2-532.2] So, advanced structure is more of a sweep and a break of structure.
+[532.2-535.2] Now, remember, remember that.
+[535.2-542.2] If you notice here that there is a sweep, a break, a break, then liquidity.
+[542.2-549.2] Now, if you remember this leg, I said that whenever we take out an internal structure,
+[549.2-551.2] there is always a what?
+[551.2-553.2] An expansion.
+[553.2-555.2] An expansion.
+[555.2-564.2] Now, situation we have back, as you can see now, this expansion, it took out basically one, two eyes.
+[564.2-569.2] Now, where do we call the liquidity of this particular leg?
+[569.2-573.2] One leg of price is inside this Zulu.
+[573.2-582.1] And we say that price takes out the internal liquidity and then there is an expansion.
+[582.1-588.1] Now, to continue the trend now, in a situation like this, to continue the trend, you see something like this.
+[588.1-595.0] This is what we call an engineer towards liquidity.
+[595.0-596.0] Exactly.
+[596.0-600.0] So, this is where price now, engineers, liquidity.
+[600.0-604.0] So, a price engineer's liquidity, what price does this?
+[604.0-609.0] Price do not need to return back to this particular leg.
+[609.0-616.0] This engineer liquidity account also be referred to something like a sweep and a break.
+[616.0-626.2] Then, what price does this price will go for the nearest key level, which could be this guy now.
+[626.2-639.0] Remember, from this one, from this sweep and this break, we had to take out this liquidity to turn into this key level and then expansion.
+[639.0-643.0] Now, we took out this external liquidity.
+[643.0-644.0] What do we get again?
+[644.0-645.0] Another what?
+[645.0-648.3] Retracement.
+[648.3-649.3] Exactly.
+[649.3-652.3] So, we get another retracement.
+[652.3-654.3] Now, the retracement is to do what?
+[654.3-658.2] Because internal liquidity.
+[658.2-660.2] So, we take out internal liquidity.
+[660.2-668.2] So, now, as you can see, price has not engineered liquidity close to a key level.
+[668.2-671.2] So, when you understand key level better, we will get into key levels.
+[671.2-678.2] So, when price take out an internal liquidity, that is always the aim of price.
+[678.2-686.2] Now, for price to expand, we look for the nearest key level overlapping and in balance, and then tap into it again.
+[686.2-690.1] Another what?
+[690.1-696.1] What do we get again?
+[696.1-705.1] I don't know.
+[705.1-706.1] Assets.
+[706.1-716.1] Now, price took out liquidity, engineered liquidity here, taps into an imbalance or a key level here.
+[716.1-718.1] What do we expect again?
+[718.1-724.1] Since now the internal is out, what do we get again?
+[724.1-727.6] Expansion.
+[727.6-729.6] Exactly.
+[729.6-735.6] We get expansion again.
+[735.6-741.6] Now, this expansion again will lead us to another break of structure again.
+[741.6-762.1] Yeah, whereby this gain, this low now, now becomes a liquidity for this level.
+[762.1-766.1] Are you getting it?
+[766.1-768.1] Yes.
+[768.1-777.1] Price is now protecting this low, this low, this low, taking out liquidity.
+[777.1-782.1] Then we work creating a new eyes.
+[782.1-788.1] So, it keeps on doing it, and that is inside this one level of price.
+[788.1-798.6] Now, all the price gets away.
+[798.6-800.6] So, just this one level of price.
+[800.6-802.6] This is where all this come.
+[802.6-806.6] But if we get to this point, where is the retracement?
+[806.6-810.6] And for that retracement to occur, what the price need to do again?
+[810.6-815.6] Price has to BOS.
+[815.6-828.6] Now, price has to take out this liquidity now, and then instead of treating this point as a structural level, meaning a strong low,
+[828.6-832.6] price will now close what's below it.
+[832.6-836.6] When price closes below it, it goes up back again.
+[836.6-847.6] And this will collect an engineer liquidity back into this key level and then we start going to the downside.
+[847.6-858.6] So, if BOS has to occur, and again, price also need to take out liquidity or an engineer liquidity
+[858.6-862.6] before we proceed to the downside.
+[862.6-872.6] But do you understand how this lake is being formed?
+[872.6-878.2] This first lake, do you understand how it is being formed?
+[878.2-879.2] Yes.
+[879.2-880.2] So, it's simple.
+[880.2-891.2] It's just principle of taking out liquidity, taking out liquidity from both sides, be it external liquidity or internal liquidity.
+[891.2-895.2] So, price keeps repeating it inside.
+[895.2-902.2] This one is IRF framework, but price keeps repeating it inside the lower term framework.
+[902.2-918.3] For example, if now this structure, this structure now is in 4 hours time frame.
+[918.3-920.3] In 4 hours time frame.
+[920.3-922.3] Now, this here, I've seen it in 4 hours time frame.
+[922.3-927.3] If you switch to 30 minutes, I'm going to see it in form of something like this.
+[927.3-949.1] I'm going to see it in form of something like this.
+[949.1-955.1] So, 30, if this is 4 hours time frame, this straight lake now is 4 hours time frame.
+[955.1-958.1] 30 minutes is going to present something like this.
+[958.1-963.1] Whereby, price you always sweep, take out internal liquidity.
+[963.1-967.1] Then give us another BOS in 30 minutes.
+[967.1-973.1] Give us viewers, take out liquidity again.
+[973.1-975.1] Give us another BOS.
+[975.1-980.1] You know, you are not going to spot it easy like this, but we tell you are going to get it.
+[980.1-987.1] So, what you just keep doing is, if this is 4 hours, then this will be the 30 minutes inside the 4 hours.
+[987.1-1000.5] Now, the thing is, what we can market at this, what we can actually fight is, let's say, let's say we have something like this.
+[1000.5-1011.3] Let's say we have something like this.
+[1011.3-1013.3] Let's say we have a structure like this.
+[1013.3-1022.6] So, what we do is, we call this one, this lake.
+[1022.6-1028.7] A, okay, sorry.
+[1028.7-1031.7] Okay, I think we call this lake.
+[1031.7-1034.7] A lake.
+[1034.7-1036.7] The sweep of liquidity.
+[1036.7-1039.7] We call it the A lake.
+[1039.7-1050.2] Then, this expansion here, we call it the B.
+[1050.2-1051.2] Sorry.
+[1051.2-1053.2] This is the A.
+[1053.2-1054.2] Yeah.
+[1054.2-1056.2] This low here, this ring low here.
+[1056.2-1064.8] Whenever we get a sweep like this, sweep and break.
+[1064.8-1067.8] So, we call this the A. We call this the B.
+[1067.8-1074.1] Then, we call this the C.
+[1074.1-1075.1] ABC.
+[1075.1-1080.8] So, price always come back to take out the C.
+[1080.8-1081.8] ABC.
+[1081.8-1084.8] The price always come back to take out the C.
+[1084.8-1091.1] And then, start into a key level below the C.
+[1091.1-1092.1] Like this.
+[1092.1-1096.1] And then, expansion.
+[1096.1-1105.1] Inside 4 hours, inside 30 minutes, ABC was the present.
+[1105.1-1110.1] The C is always the liquidity to be taken out.
+[1110.1-1116.1] Now, if this liquidity is taken out, this low now becomes the next strong low.
+[1116.1-1123.1] Because it took out this particular high.
+[1123.1-1135.4] Then, this one becomes the new A, right?
+[1135.4-1136.4] Yes.
+[1136.4-1143.4] Then, the new B will not be this leg.
+[1143.4-1146.3] Right?
+[1146.3-1147.3] Yeah.
+[1147.3-1152.0] So, where will we see?
+[1152.0-1154.0] The new liquidity that will be formed.
+[1154.0-1156.0] Exactly.
+[1156.0-1161.0] The new liquidity that needs to be taken out.
+[1161.0-1167.0] The liquidity that needs to be taken out to be an engineer liquidity.
+[1167.0-1169.0] Engineer liquidity like this.
+[1169.0-1186.4] Then, this now becomes the C to be taken out.
+[1186.4-1195.8] And then, when price takes it out, call it into any key level around here.
+[1195.8-1203.5] If we want this former C, then we have it back.
+[1203.5-1205.5] I have a question.
+[1205.5-1206.5] All right.
+[1206.5-1213.5] This second A point, if market comes back to take it out, can it be taken as liquidity
+[1213.5-1218.5] or can it be used as liquidity or a break off structure?
+[1218.5-1220.5] And now, this is not a strong low.
+[1220.5-1223.5] This was the former protected low.
+[1223.5-1228.5] But when price takes it out, you know that most likely price wants to change the direction
+[1228.5-1234.2] because it's a protected low that took out A.
+[1234.2-1235.2] Yeah.
+[1235.2-1237.2] It's a full level of price.
+[1237.2-1242.2] If price not takes it out, then it means that price wants to change the direction.
+[1242.2-1251.2] Now, this thing might occur like this or it's always, sorry, please, did I answer your question?
+[1251.2-1252.2] Yes.
+[1252.2-1253.2] Yes.
+[1253.2-1254.2] Okay.
+[1254.2-1258.2] So this leg might come like this or it will come like this.
+[1258.2-1260.2] It will come like this.
+[1260.2-1269.7] No, okay, no, no.
+[1269.7-1271.7] No, it's not like this.
+[1271.7-1273.7] It's a second leg.
+[1273.7-1281.7] So price takes it out and then when this A is going, if we just, when it is going,
+[1281.7-1286.7] if we just do something like this and go up.
+[1286.7-1295.3] So if we do something like this and go up, then this leg becomes the C.
+[1295.3-1296.3] Do you understand?
+[1296.3-1301.3] When it is going, when it is creating the expansion, it might just engineer liquidity
+[1301.3-1302.3] itself.
+[1302.3-1304.3] Then it's a great expansion.
+[1304.3-1310.3] Then if you come back for it again, take it out and then another expansion.
+[1310.3-1319.0] Are you getting it?
+[1319.0-1320.0] Yes.
+[1320.0-1321.0] If you don't understand.
+[1321.0-1322.0] Yes.
+[1322.0-1325.0] But if you don't understand, feel free to ask questions.
+[1325.0-1331.0] But the thing is just that, just understand that one leg like this on the four hours time
+[1331.0-1337.0] frame will give you structure like this in 30 minutes.
+[1337.0-1343.0] It will keep printing ABC, ABC, ABC, ABC, just like that.
+[1343.0-1349.7] Now, the liquidity is always, okay, sorry.
+[1349.7-1352.7] Let me, let me, let me flip my chart.
+[1352.7-1360.9] Let me do for bearish.
+[1360.9-1362.9] Or let me just draw another one.
+[1362.9-1366.7] I'm not confused on that.
+[1366.7-1368.7] So this one is for bullish.
+[1368.7-1370.7] It's the same exact thing for bearish.
+[1370.7-1372.7] It's the same exact thing for bearish.
+[1372.7-1373.7] Fair buy price.
+[1373.7-1374.7] Give a sweep.
+[1374.7-1392.8] There.
+[1392.8-1394.8] So it's the same thing.
+[1394.8-1395.8] This guy is not.
+[1395.8-1396.8] It's the strong eye.
+[1396.8-1398.8] The strong eye.
+[1398.8-1402.1] This guy is a sweep.
+[1402.1-1404.1] This guy is a sweep.
+[1404.1-1409.3] And every, this guy is a break now.
+[1409.3-1410.3] Break.
+[1410.3-1418.3] So in a bearish leg like this, in a bearish leg like this, what you want to see is the
+[1418.3-1424.3] ah, the recent eye closes to the strong eye where the sweep occurred.
+[1424.3-1431.3] It's always the point of liquidity, the internal liquidity to be taken out.
+[1431.3-1433.3] Something like this again.
+[1433.3-1443.3] When price goes above it, sweep it out and then create a new leg of price.
+[1443.3-1452.3] It keeps repeating it over and over again.
+[1452.3-1465.8] This new eye becomes the next swing.
+[1465.8-1468.8] It becomes the next string.
+[1468.8-1484.6] Then take out the liquidity or any forms of liquidity.
+[1484.6-1487.6] So price keeps taking it out.
+[1487.6-1490.6] Then retrace it.
+[1490.6-1497.9] We just doing it over and over again.
+[1497.9-1502.9] But the point is, the point is for advanced structures.
+[1502.9-1505.9] Liquidities are included.
+[1505.9-1508.9] So price has to sweep something.
+[1508.9-1516.9] Take out liquidity and trade close to a protected level before we see a break down.
+[1516.9-1521.9] So whenever we see something like this on IRF frame.
+[1521.9-1525.9] So we know it's a downtrend or IRF frame.
+[1525.9-1531.9] If you go to the IRF frame, this is how we expect it to present itself.
+[1531.9-1536.3] Is it making sense?
+[1536.3-1538.3] Yes.
+[1538.3-1547.7] So this is what advanced market structure is all about.
+[1547.7-1549.7] There's nothing extra.
+[1549.7-1551.7] I don't even see.
+[1551.7-1553.7] What's in about trading is?
+[1553.7-1556.7] Trading is already so much complex.
+[1556.7-1563.6] What you have to do is you have to simplify it in a way that you don't understand.
+[1563.6-1569.6] I've been able to simplify it in a way that I understand.
+[1569.6-1572.6] I know that I don't need anything extra.
+[1572.6-1574.6] This is the only thing I need.
+[1574.6-1576.6] So there's no need to...
+[1576.6-1580.6] Because actually some people, when they are treating advanced liquidity,
+[1580.6-1583.6] they will do something like this, do like this, do like this, do like this.
+[1583.6-1584.6] I don't know.
+[1584.6-1585.6] I don't know how to do it.
+[1585.6-1587.6] But just say everywhere like this.
+[1587.6-1592.6] But the thing is, to make it easier, this is just what you need.
+[1592.6-1597.6] This is what advanced market structure is.
+[1597.6-1599.6] Some people call it agro-structure.
+[1599.6-1604.6] Price keeps repeating this over and over and over again.
+[1604.6-1617.0] Now when price wants to go bearish now, it just has to give us maybe a sweeper.
+[1617.0-1618.0] Let's even use...
+[1618.0-1626.4] So maybe a sweeper of this level now then started breaking low like this.
+[1626.4-1628.4] Then we know that.
+[1628.4-1630.4] So something like this.
+[1630.4-1632.4] We just continue from there.
+[1632.4-1635.4] Instead of price to create a...
+[1635.4-1638.4] After tapping into this level, now it's not overrated.
+[1638.4-1641.4] Instead, we create a new low.
+[1641.4-1644.4] Then take out the inducement of that low.
+[1644.4-1647.4] Then trade close to this level that is protected here now.
+[1647.4-1650.4] And then it keeps going down.
+[1650.4-1653.4] Just like that, like that, like that.
+[1653.4-1658.4] See, we take out this sea leg now.
+[1658.4-1662.4] So we take out this sea leg, then tap into a key level.
+[1662.4-1665.4] And then I see a break like this.
+[1665.4-1667.4] Liquidity.
+[1667.4-1679.3] Then tap here and go up.
+[1679.3-1681.3] And then we go up.
+[1681.3-1683.3] So this is just...
+[1683.3-1690.3] Those small zigzag movements put together will get a full structure like this.
+[1691.3-1694.6] Do you have any question?
+[1701.5-1703.5] Good evening everyone.
+[1703.5-1705.5] Yeah, good evening.
+[1705.5-1711.7] So the question I want to give you, for something like this.
+[1711.7-1712.7] I don't know.
+[1712.7-1713.7] Can you hear me?
+[1713.7-1716.5] Yeah.
+[1716.5-1717.5] Okay.
+[1717.5-1718.5] Yes.
+[1718.5-1728.5] I would be advisable to do the analysis of the candlestick, the line...
+[1728.5-1733.2] You say what?
+[1733.2-1747.2] I say would it be advisable to do the analysis of this leg with the line chart for the candlestick?
+[1748.2-1750.2] You can do it on line chart.
+[1750.2-1751.2] Line chart.
+[1751.2-1753.2] In fact, line chart is very, very important.
+[1753.2-1758.2] Now, let's see a perfect example of what I was trying to say.
+[1758.2-1761.2] Now, we have a sweep here.
+[1761.2-1763.2] You see this now?
+[1763.2-1764.2] A sweep.
+[1764.2-1768.2] Then let me draw it out.
+[1768.2-1785.1] So there is...
+[1785.1-1786.1] You see?
+[1786.1-1792.1] This is points A, A, B, and C.
+[1793.1-1802.1] C is taking out the first steps into the nearest key level.
+[1802.1-1809.3] And then creates a new I.
+[1809.3-1810.3] Creates a new I.
+[1810.3-1813.3] Now, is this the same thing we have been studying since?
+[1813.3-1819.1] Is this pattern or is it the same thing?
+[1819.1-1820.1] Yeah.
+[1820.1-1822.5] Yeah?
+[1822.5-1823.5] Yes.
+[1823.5-1824.5] It's the same thing, yes.
+[1824.5-1832.0] It's exactly the same thing because there's a sweep here, a sweep here.
+[1832.0-1839.3] Then we add a break.
+[1839.3-1847.3] Price came back to take out the internal liquidity and then taps into the nearest key level
+[1847.3-1849.3] like this.
+[1849.3-1854.3] And then we can see I was out of this bracket coming back.
+[1854.3-1856.3] Now, see something that happened again?
+[1856.3-1858.3] We notice here again.
+[1858.3-1860.3] Price did the same thing again.
+[1860.3-1862.3] Sweep again.
+[1862.3-1867.3] Sorry, this was not the internal liquidity, the engineer liquidity.
+[1867.3-1872.0] Then see where this guy tapped now?
+[1872.0-1874.0] A key level.
+[1874.0-1876.0] A key level here.
+[1876.0-1878.0] We call this an open-close key level.
+[1878.0-1881.0] Now you get to know more about it later.
+[1881.0-1886.0] Then we can see a very sweep back.
+[1890.3-1893.3] We see how clear it is here.
+[1893.3-1899.2] So price keeps doing the same thing.
+[1899.2-1902.2] The same thing happened here as well.
+[1902.2-1904.2] The same thing happened here.
+[1904.2-1907.2] Price took out this liquidity.
+[1907.2-1913.5] Price takes it out and then we see the buy again.
+[1913.5-1919.5] After clearing the liquidity, we can see the buy that followed.
+[1919.5-1921.5] For the next buy again.
+[1921.5-1926.5] So it's just markets repeating it over and over again.
+[1926.5-1933.3] Now, price also took this out again.
+[1933.3-1938.3] Then the next thing, this is a key level that price tapped into.
+[1938.3-1940.3] This is a key level here.
+[1940.3-1942.3] We can see the buy again.
+[1942.3-1945.3] Continuously just like that.
+[1945.3-1950.3] Repeating it over and over again.
+[1950.3-1952.3] So you can do it online charts.
+[1952.3-1955.9] Let's see it online charts.
+[1955.9-1958.9] Now, if you see here that online charts,
+[1958.9-1961.9] there is a sweep here online charts.
+[1961.9-1967.6] Sweep, breakouts, then inducements.
+[1967.6-1968.6] Boom.
+[1968.6-1969.6] Price came back.
+[1969.6-1971.6] Take out the inducements.
+[1971.6-1978.4] Tap into the key level and then we buy.
+[1978.4-1984.7] Here it is.
+[1984.7-1990.6] Are you there?
+[1990.6-1991.6] Yes.
+[1991.6-1995.6] So this is, this will be all in adverse structure.
+[1995.6-1998.6] The session we had now, I don't plan to list it on our,
+[1998.6-2000.6] but I will download the file.
+[2000.6-2001.6] I'll send it.
+[2001.6-2003.6] So you can just go right.
+[2003.6-2010.4] So we'll just move over to liquidity in our next session.
