@@ -161,20 +161,25 @@ def overlap_groups(levels, tol_frac=1e-4):
     return [(sum(x.price for x in g) / len(g), len({x.tf for x in g}), g) for g in groups]
 
 
-def next_target(entry, side, books, structs, tol_frac=1e-4, use_overlap=True):
+def next_target(entry, side, books, structs, tol_frac=1e-4, use_overlap=True, exclude=None):
     """7.3: nearest un-swept target beyond entry.  side=+1 long.  Candidates: fresh levels (untapped), unswept swing
     liquidity (wick price) from `structs`.  If an overlap group (>=2 TFs, 6.4) lies between entry and T1, T1 is that.
     Single-candle liquidity is NOT used (7.7 optional)."""
     cands = []
     lvls = []
+
+    def inside(x):                      # `exclude` = (lo, hi): price range already traded by the rejection candle
+        return exclude is not None and exclude[0] <= x <= exclude[1]
+
     for b in books:
         for lv in b.active:
-            if lv.state in FRESH_STATES and ((lv.price > entry) if side > 0 else (lv.price < entry)):
+            if lv.state in FRESH_STATES and ((lv.price > entry) if side > 0 else (lv.price < entry)) and not inside(lv.price):
                 cands.append(lv.price); lvls.append(lv)
     for s in structs:
         for p in s.unswept:
             if (side > 0 and p.kind == "H" and p.wick > entry) or (side < 0 and p.kind == "L" and p.wick < entry):
-                cands.append(p.wick)
+                if not inside(p.wick):
+                    cands.append(p.wick)
     if not cands:
         return None
     t1 = min(cands) if side > 0 else max(cands)

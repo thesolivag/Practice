@@ -42,6 +42,18 @@ def pivots_from_closes(closes, k=1, collapse=True) -> List[Pivot]:
     return _collapse(raw) if collapse else raw
 
 
+def pivots_before(closes, end, k=1, win=300):
+    """pivots_from_closes(closes[:end], k) restricted to the last `win` closes (perf; indices are absolute).  Same result unless an
+    alternation run of same-kind pivots straddles the window edge (win >> max_lookback makes that irrelevant)."""
+    lo = max(0, end - win)
+    pv = pivots_from_closes(closes[lo:end], k)
+    if lo:
+        for p in pv:
+            p.idx += lo
+            p.confirm_idx += lo
+    return pv
+
+
 def _collapse(raw):
     """SW2 alternation: two highs in a row keep the higher (earliest on tie); two lows keep the lower."""
     out = []
@@ -205,7 +217,7 @@ def breakout_reference(closes, highs, lows, tap_idx, direction, k=1, k_price=Non
     """R = last swing HIGH (BUY, direction=+1) / LOW (SELL) on the lower-TF line series confirmed strictly before
     `tap_idx` (first lower-TF bar touching the HTF level).  Same-candle rule: if the R bar itself touches K the
     break is only a CHoCH -> R2 = next earlier same-type pivot.  Returns dict or None."""
-    pv = pivots_from_closes(closes[:tap_idx], k)
+    pv = pivots_before(closes, tap_idx, k)
     want = "H" if direction > 0 else "L"
     cand = [p for p in pv if p.kind == want and p.idx >= tap_idx - max_lookback]
     if not cand:

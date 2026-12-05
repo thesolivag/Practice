@@ -6,6 +6,9 @@ from .levels import next_target
 from .structure import find_inducement
 
 
+HTF_OF = {"1H": "4H", "4H": "D"}          # next-higher TF whose key level the entry zone should sit on (04 s2.6)
+
+
 def pip_size(pair):
     return 0.01 if "JPY" in pair else 0.0001
 
@@ -94,17 +97,24 @@ class EntryEngine:
         if self.p.enable_engulf_model and i >= 1:
             c1 = (bars.o[i - 1], bars.h[i - 1], bars.l[i - 1], bars.c[i - 1])
             c2 = (bars.o[i], bars.h[i], bars.l[i], bars.c[i])
-            if fully_engulf(c1, c2, long, self.p.engulf_strict_sweep) and self._in_htf(m, c2[2], c2[1]):
+            if fully_engulf(c1, c2, long, self.p.engulf_strict_sweep) and self._in_htf(m, c2[2], c2[1], tf_e):
                 ext = c2[2] if long else c2[1]
                 body = abs(c2[3] - c2[0])
                 out = self._make(tf_e, i, m, bias, "ENGULF", c2[3], ext, body, (min(c2[0], c2[3]), max(c2[0], c2[3])),
                                  long, immediate=True) or out
         return out
 
-    def _in_htf(self, m, lo, hi):
+    def _in_htf(self, m, lo, hi, tf_e=None):
         if not self.p.zone_htf_gate:
             return True
-        return hi >= m.rej_range[0] and lo <= m.rej_range[1]
+        if hi >= m.rej_range[0] and lo <= m.rej_range[1]:
+            return True
+        if self.p.zone_gate_htf_levels and tf_e in HTF_OF:         # 04 s2.6: entry zone sits on a KL of the next-higher TF
+            book = self.books.get(HTF_OF[tf_e])
+            tol = self.p.zone_htf_level_tol_frac * hi
+            if book is not None and any(lo - tol <= lv.price <= hi + tol for lv in book.active):
+                return True
+        return False
 
     def _cm(self, tf_e, i, m, bias, brk, long):
         s, bars = self.structs[tf_e], self.mtf[tf_e]
@@ -123,7 +133,7 @@ class EntryEngine:
         far = min(bars.l[k] for k in rng) if long else max(bars.h[k] for k in rng)
         if zone_used_before_break(bars.l, bars.h, pv.idx, i, near, long):
             self._rej("zone_used"); return None
-        if not self._in_htf(m, body_lo, body_hi):
+        if not self._in_htf(m, body_lo, body_hi, tf_e):
             self._rej("outside_htf_zone"); return None
         return self._make(tf_e, i, m, bias, "CM", near, far, body_hi - body_lo, (body_lo, body_hi), long, pv=pv)
 
@@ -131,6 +141,8 @@ class EntryEngine:
         p, pip = self.p, pip_size(self.pair)
         buf = max(p.stop_buffer_min_pips * pip, p.stop_buffer_zone_frac * zone_h)         # S2 / 04 s7
         stop = far - buf if long else far + buf
+        if p.stop_min_total_pips > 0 and abs(entry - stop) < p.stop_min_total_pips * pip:   # S2 variant: 5 pips is the stop LENGTH
+            stop = entry - p.stop_min_total_pips * pip if long else entry + p.stop_min_total_pips * pip
         risk = abs(entry - stop)
         if risk / pip > stop_cap_pips(self.pair, p):                                     # S3: refine or skip
             self._rej("stop_cap"); return None

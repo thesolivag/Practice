@@ -10,7 +10,7 @@ from typing import Optional, List
 import numpy as np
 
 from .levels import reaction_level, overlap, next_target, SELL, BUY
-from .structure import breakout_reference, pivots_from_closes
+from .structure import breakout_reference, pivots_from_closes, pivots_before
 
 LADDER = {"M": "W", "W": "D", "D": "4H", "4H": "1H"}          # spec/03 s0.1
 PENDING, CHOCH_ONLY, CONFIRMED, INVALIDATED, DONE, IDLE = "REJECTED_PENDING_BO", "CHOCH_ONLY", "CONFIRMED", "INVALIDATED", "DONE", "IDLE"
@@ -55,6 +55,7 @@ class StoryEngine:
     def __init__(self, params, mtf, books, structs):
         self.p, self.mtf, self.books, self.structs = params, mtf, books, structs
         self.machines: List[Machine] = []
+        self.live: List[Machine] = []                 # non-terminal machines only (perf; identical behaviour)
         self.build = list(params.build_tfs) + (["4H"] if params.allow_h4_origin else [])
         self.n = 0
 
@@ -65,7 +66,8 @@ class StoryEngine:
         Bb, L = self.mtf[B], LADDER[B]
         o, h, l, c = Bb.o[ib], Bb.h[ib], Bb.l[ib], Bb.c[ib]
         start, end = Bb.start[ib], Bb.end[ib]
-        for m in self.machines:
+        self._purge()
+        for m in self.live:
             if m.B != B:
                 continue
             beyond = (m.dir < 0 and c > m.K.price) or (m.dir > 0 and c < m.K.price)
@@ -81,6 +83,9 @@ class StoryEngine:
             if self._collapse_overlap(B, K):                            # 2.3: effective origin = L(B)
                 continue
             self._new_machine(B, L, ib, d, K, fresh, start, end, h, l)
+
+    def _purge(self):
+        self.live = [m for m in self.live if m.state in (PENDING, CHOCH_ONLY, CONFIRMED)]
 
     def _collapse_overlap(self, B, K):
         if not (self.p.overlap_collapse and B in ("M", "W")):
@@ -100,16 +105,18 @@ class StoryEngine:
         ref = breakout_reference(Lb.c, Lb.h, Lb.l, tap_idx, d, self.p.swing_n, K.price, d > 0, self.p.max_lookback_bars)
         if ref is None:                                                 # N2 - no reference swing
             return
-        for m in self.machines:                                         # supersede older pending, same side
+        for m in self.live:                                             # supersede older pending, same side
             if m.B == B and m.dir == d and m.state in (PENDING, CHOCH_ONLY):
                 m.state = DONE
         self.n += 1
         m = Machine(f"{B}{ib}{'B' if d > 0 else 'S'}{self.n}", B, L, d, K, ib, end, (l, h), tap_idx, ref["R"],
                     ref["R2"], ref["same_candle"], t_formed=end)
         m.flags = {"not_fresh": not fresh, "choch_first": False, "same_period": False, "sweep_before_break": False,
-                   "overlap": any(overlap(K, lv, self.p.tol_overlap_frac) for lv in self.books[L].active)}
-        m.target_ref = next_target(K.price, d, [self.books[B]], [self.structs[B]], self.p.tol_overlap_frac, False)
+                   "overlap": any(overlap(K, lv, self.p.tol_overlap_frac) for lv in (self.books[L].active if L in self.books else ()))}
+        excl = (l, h) if self.p.n6_exclude_rej_range else None          # price the rejection candle itself already traded
+        m.target_ref = next_target(K.price, d, [self.books[B]], [self.structs[B]], self.p.tol_overlap_frac, False, excl)
         self.machines.append(m)
+        self.live.append(m)
         for j in range(tap_idx, hi):                                    # early (same-period) breaks, buffered T3
             self._step_L(m, j, retro=True)
             if m.state in (CONFIRMED, IDLE):
@@ -118,7 +125,8 @@ class StoryEngine:
     # ------------------------------------------------------------------ L bar closes (T3-T6, T7)
     def on_L_close(self, B, jl):
         Lb = self.mtf[LADDER[B]]
-        for m in self.machines:
+        self._purge()
+        for m in list(self.live):
             if m.B != B or Lb.end[jl] <= m.rej_end:
                 continue
             self._step_L(m, jl)
@@ -156,7 +164,10 @@ class StoryEngine:
         m.flags["next_period"] = 1 <= m.periods_after <= self.p.grade_high_max_periods
         m.flags["choch_first"] = m.state == CHOCH_ONLY
         # sweep before break (3.2): wick beyond prior opposite pivot, close back
-        pv = [p for p in pivots_from_closes(Lb.c[:m.tap_idx], self.p.swing_n) if p.kind == ("L" if m.dir > 0 else "H")]
+        kind = "L" if m.dir > 0 else "H"
+        pv = [p for p in pivots_before(Lb.c, m.tap_idx, self.p.swing_n) if p.kind == kind]
+        if not pv:
+            pv = [p for p in pivots_from_closes(Lb.c[:m.tap_idx], self.p.swing_n) if p.kind == kind]
         if pv:
             q = pv[-1].price
             for x in range(m.tap_idx, j + 1):
@@ -171,7 +182,7 @@ class StoryEngine:
         t3 = next_target(t1, m.dir, [self.books[m.B]], [], self.p.tol_overlap_frac, False)
         ts = sorted({x for x in (t1, t2, t3) if x is not None}, reverse=m.dir < 0)
         m.targets = ts
-        for o in self.machines:                                                    # T7 / T8
+        for o in self.live:                                                        # T7 / T8
             if o is m or o.B != m.B:
                 continue
             if o.state == CONFIRMED and o.dir == m.dir:
@@ -180,14 +191,24 @@ class StoryEngine:
                 o.state = INVALIDATED
 
     # ------------------------------------------------------------------ bias (section 5)
+    def _gate_ok(self, dirs, d):
+        """5.3 alignment gate.  gate_mode: WD4 (default, W+D+4H) | WD | 2of3 (>=2 of W,D,4H) | none (storyline only; diagnostic)."""
+        mode = self.p.gate_mode
+        w, dd, h4 = dirs.get("W") == d, dirs.get("D") == d, dirs.get("4H") == d
+        if mode == "none":
+            return True
+        if mode == "2of3":
+            return (w + dd + h4) >= 2
+        return w and dd and (h4 or not self.p.gate_h4_required or mode == "WD")
+
     def bias(self, dirs):
         """5.1/5.3: highest-B CONFIRMED storyline whose direction passes the alignment gate."""
         best = None
-        for m in self.machines:
+        for m in self.live:
             if m.state != CONFIRMED:
                 continue
             d = m.dir
-            if not (dirs.get("W") == d and dirs.get("D") == d and (dirs.get("4H") == d or not self.p.gate_h4_required)):
+            if not self._gate_ok(dirs, d):
                 continue
             mdir = dirs.get("M", 0)
             counter = mdir != 0 and mdir != d                                      # 5.4

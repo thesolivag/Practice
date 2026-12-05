@@ -36,16 +36,21 @@ class Params:
     allow_h4_origin: bool = False
     grade_high_max_periods: int = 2    # GRADE_NEXT_PERIOD_BARS 1-2 HIGH, >=3 MEDIUM, 0 LOW
     pending_max_b_bars: Optional[int] = None   # PENDING_MAX_B_BARS (none)
+    gate_mode: str = "WD4"             # WD4 | WD | 2of3 | none  (spec/03 s5.3; diagnostic variants)
     gate_h4_required: bool = True      # GATE_H4_REQUIRED
     overlap_no_bo: bool = False        # OVERLAP_NO_BO (not implemented: always False, see COVERAGE)
     overlap_collapse: bool = True      # spec/03 s2.3: W/M level coinciding with L(B) level -> B' = L(B)
+    n6_exclude_rej_range: bool = False  # T6 'target tagged before breakout': ignore targets inside the rejection candle's own range
     use_single_candle_liq: bool = False  # settled S3 / C3 optional
     monthly_inval_price: str = "wick"  # spec/03 s6
     # ---- entry / risk (spec/04 s7)
     zone_cluster: int = 1              # origin candle cluster size (body range of pivot candle)
+    zone_gate_htf_levels: bool = False  # also accept a zone sitting on a key level of the next-higher TF (04 s2.6), not only inside the rejection candle
+    zone_htf_level_tol_frac: float = 5e-4  # 0.05% of price margin around the zone for that test
     zone_htf_gate: bool = True         # zone must lie inside HTF rejection candle range (04 s2.1 step 4)
     stop_buffer_min_pips: float = 5.0
     stop_buffer_zone_frac: float = 0.5
+    stop_min_total_pips: float = 0.0   # >0: minimum stop LENGTH in pips (S2 variant); 0 = off
     stop_cap_fx_pips: float = 20.0
     stop_cap_jpy_pips: float = 30.0
     min_rr: float = 4.0                # spec/04 s7 (spec/03 says advisory 3; entry section owns: 4.0)
@@ -63,7 +68,7 @@ class Params:
     grade_a_min: int = 5
 
     def entry_tfs_for(self, b: str):
-        return dict(self.entry_tfs).get(b, ())
+        return dict(self.entry_tfs).get(b, ("1H",) if b == "4H" else ())      # 4H-origin stories (allow_h4_origin) enter on 1H
 
     def stack_tfs(self):
         if self.use_3d:
