@@ -1,0 +1,3956 @@
+[
+ {
+  "id": "WR-A1",
+  "source_note": "asm-weekly-recap",
+  "pair": "EURAUD",
+  "direction": "sell",
+  "signal_tf": "W",
+  "entry_tf": "W",
+  "date_window": {
+   "start_utc": "2025-03-17 00:00",
+   "end_utc": "2026-02-20 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "weekly BOS down; bearish only",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "H",
+  "levels": {
+   "weekly_level": 1.71717
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "weekly_level",
+     "price": 1.71717,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.66234,
+    1.85574
+   ]
+  }
+ },
+ {
+  "id": "WR-A2",
+  "source_note": "asm-weekly-recap",
+  "pair": "EURAUD",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "D",
+  "date_window": {
+   "start_utc": "2025-08-01 00:00",
+   "end_utc": "2026-02-20 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "daily BOS down aligned with weekly",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "daily_levels": [
+    1.715,
+    1.6995,
+    1.685,
+    1.6825,
+    1.68,
+    1.71279
+   ]
+  },
+  "notes": "1.71279 labelled Mon 26 Jan 26",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "daily_levels",
+     "price": 1.715,
+     "touched": true
+    },
+    {
+     "name": "daily_levels",
+     "price": 1.6995,
+     "touched": true
+    },
+    {
+     "name": "daily_levels",
+     "price": 1.685,
+     "touched": true
+    },
+    {
+     "name": "daily_levels",
+     "price": 1.6825,
+     "touched": true
+    },
+    {
+     "name": "daily_levels",
+     "price": 1.68,
+     "touched": true
+    },
+    {
+     "name": "daily_levels",
+     "price": 1.71279,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.66234,
+    1.81623
+   ]
+  }
+ },
+ {
+  "id": "WR-A3",
+  "source_note": "asm-weekly-recap",
+  "pair": "EURAUD",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-02-03 00:00",
+   "end_utc": "2026-02-18 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "wait retrace into 1.6795-1.6810 zone then 4H sell",
+  "call_type": "level",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "zone": [
+    1.6795,
+    1.681
+   ],
+   "low": 1.66217
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "zone",
+     "price": 1.6795,
+     "touched": true
+    },
+    {
+     "name": "zone",
+     "price": 1.681,
+     "touched": true
+    },
+    {
+     "name": "low",
+     "price": 1.66217,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.66234,
+    1.71472
+   ]
+  }
+ },
+ {
+  "id": "WR-A4",
+  "source_note": "asm-weekly-recap",
+  "pair": "EURAUD",
+  "direction": "sell",
+  "signal_tf": "4H",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-02-18 03:00",
+   "end_utc": "2026-02-23 07:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": 1.67481,
+  "stop": 1.6765,
+  "target": 1.66217,
+  "rr_stated": 7.48,
+  "outcome_stated": "target essentially tagged (price 1.66276 at recording)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "H",
+  "levels": {
+   "daily_zone": [
+    1.6795,
+    1.681
+   ]
+  },
+  "notes": "position tool numbers read from frame",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-02-18 03:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2026-02-22 22:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "daily_zone",
+     "price": 1.6795,
+     "touched": true
+    },
+    {
+     "name": "daily_zone",
+     "price": 1.681,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.66185,
+    1.68083
+   ]
+  }
+ },
+ {
+  "id": "WR-A5",
+  "source_note": "asm-weekly-recap",
+  "pair": "EURAUD",
+  "direction": "sell",
+  "signal_tf": "4H",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-02-17 11:00",
+   "end_utc": "2026-02-20 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "second 4H setup candidate; not resolved",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {
+   "level": 1.67487
+  },
+  "notes": "",
+  "verification": {
+   "window_range": [
+    1.66265,
+    1.68026
+   ],
+   "levels_touched": [
+    {
+     "name": "level",
+     "price": 1.67487,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.66265,
+    1.68083
+   ]
+  }
+ },
+ {
+  "id": "WR-B1",
+  "source_note": "asm-weekly-recap",
+  "pair": "GBPAUD",
+  "direction": "sell",
+  "signal_tf": "W",
+  "entry_tf": "D",
+  "date_window": {
+   "start_utc": "2025-12-01 00:00",
+   "end_utc": "2026-02-20 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "bearish alignment",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "daily_levels": [
+    1.98,
+    1.97,
+    1.96,
+    1.95
+   ],
+   "recent_low": 1.91238
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "daily_levels",
+     "price": 1.98,
+     "touched": true
+    },
+    {
+     "name": "daily_levels",
+     "price": 1.97,
+     "touched": true
+    },
+    {
+     "name": "daily_levels",
+     "price": 1.96,
+     "touched": true
+    },
+    {
+     "name": "daily_levels",
+     "price": 1.95,
+     "touched": true
+    },
+    {
+     "name": "recent_low",
+     "price": 1.91238,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.90246,
+    2.02877
+   ]
+  }
+ },
+ {
+  "id": "WR-B2",
+  "source_note": "asm-weekly-recap",
+  "pair": "GBPAUD",
+  "direction": "sell",
+  "signal_tf": "4H",
+  "entry_tf": "2H",
+  "date_window": {
+   "start_utc": "2026-02-20 09:00",
+   "end_utc": "2026-02-23 03:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": 1.91249,
+  "stop": 1.91435,
+  "target": 1.90274,
+  "rr_stated": 5.24,
+  "outcome_stated": "win (Closed P&L shown)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "H",
+  "levels": {
+   "4H_level": 1.91456
+  },
+  "notes": "",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-02-20 12:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2026-02-20 21:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "4H_level",
+     "price": 1.91456,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.9024,
+    1.92438
+   ]
+  }
+ },
+ {
+  "id": "WR-C1",
+  "source_note": "asm-weekly-recap",
+  "pair": "GER40",
+  "direction": "buy",
+  "signal_tf": "W",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2026-02-01 00:00",
+   "end_utc": "2026-02-20 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "weekly+daily bullish, 4H demand reaction",
+  "call_type": "bias",
+  "data_available": false,
+  "confidence": "M",
+  "levels": {
+   "4H": [
+    25025,
+    24825,
+    24900
+   ],
+   "1H": [
+    24980,
+    24992
+   ]
+  },
+  "notes": "",
+  "verification": null
+ },
+ {
+  "id": "WR-C2",
+  "source_note": "asm-weekly-recap",
+  "pair": "GER40",
+  "direction": "buy",
+  "signal_tf": "1H",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2026-02-20 12:00",
+   "end_utc": "2026-02-21 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": 25026.6,
+  "stop": 24992.4,
+  "target": 25316.6,
+  "rr_stated": 8.5,
+  "outcome_stated": "winning (price 25241 at recording)",
+  "call_type": "trade",
+  "data_available": false,
+  "confidence": "M",
+  "levels": {},
+  "notes": "entry time uncertain; no data",
+  "verification": null
+ },
+ {
+  "id": "WR2-E1",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "EURCHF",
+  "direction": "sell",
+  "signal_tf": "M",
+  "entry_tf": "M",
+  "date_window": {
+   "start_utc": "2022-07-01 00:00",
+   "end_utc": "2026-03-01 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "monthly last break down",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "monthly_levels": [
+    0.9289,
+    0.9163
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "monthly_levels",
+     "price": 0.9289,
+     "touched": true
+    },
+    {
+     "name": "monthly_levels",
+     "price": 0.9163,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.90177,
+    1.00972
+   ]
+  }
+ },
+ {
+  "id": "WR2-E2",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "EURCHF",
+  "direction": "sell",
+  "signal_tf": "W",
+  "entry_tf": "W",
+  "date_window": {
+   "start_utc": "2024-09-01 00:00",
+   "end_utc": "2026-03-01 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "weekly last break down",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "weekly_level": 0.93564,
+   "last_close": 0.909
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "weekly_level",
+     "price": 0.93564,
+     "touched": true
+    },
+    {
+     "name": "last_close",
+     "price": 0.909,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.90177,
+    0.96621
+   ]
+  }
+ },
+ {
+  "id": "WR2-E4",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "EURCHF",
+  "direction": "sell",
+  "signal_tf": "1D",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-02-26 00:00",
+   "end_utc": "2026-03-01 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": 0.915,
+  "stop": null,
+  "target": 0.9095,
+  "rr_stated": null,
+  "outcome_stated": "win; 'price sold down to here was my TP'",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "zone": [
+    0.915,
+    0.916
+   ],
+   "lines": [
+    0.916,
+    0.915,
+    0.913,
+    0.9123
+   ],
+   "ref": 0.91483
+  },
+  "notes": "entry price approximate zone; entry time uncertain",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-02-26 11:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2026-02-27 13:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "zone",
+     "price": 0.915,
+     "touched": true
+    },
+    {
+     "name": "zone",
+     "price": 0.916,
+     "touched": false
+    },
+    {
+     "name": "lines",
+     "price": 0.916,
+     "touched": false
+    },
+    {
+     "name": "lines",
+     "price": 0.915,
+     "touched": true
+    },
+    {
+     "name": "lines",
+     "price": 0.913,
+     "touched": true
+    },
+    {
+     "name": "lines",
+     "price": 0.9123,
+     "touched": true
+    },
+    {
+     "name": "ref",
+     "price": 0.91483,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [
+    "zone=0.916",
+    "lines=0.916"
+   ],
+   "window_data_range": [
+    0.90177,
+    0.91509
+   ]
+  }
+ },
+ {
+  "id": "WR2-F2",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "FARTCOINUSDT.P",
+  "direction": "sell",
+  "signal_tf": "3D",
+  "entry_tf": "D",
+  "date_window": {
+   "start_utc": "2026-01-01 00:00",
+   "end_utc": "2026-03-03 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "D very clear, sell after inducement",
+  "call_type": "bias",
+  "data_available": false,
+  "confidence": "L",
+  "levels": {
+   "3D": [
+    0.1915,
+    0.2
+   ],
+   "D": [
+    0.2,
+    0.1812
+   ]
+  },
+  "notes": "no data",
+  "verification": null
+ },
+ {
+  "id": "WR2-F3",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "FARTCOINUSDT.P",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-02-27 00:00",
+   "end_utc": "2026-03-03 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": 0.18,
+  "stop": null,
+  "target": null,
+  "rr_stated": 10,
+  "outcome_stated": "price fell to ~0.1500",
+  "call_type": "trade",
+  "data_available": false,
+  "confidence": "L",
+  "levels": {
+   "D_level": [
+    0.1812,
+    0.182
+   ]
+  },
+  "notes": "no data",
+  "verification": null
+ },
+ {
+  "id": "WR2-G1",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "CHFJPY",
+  "direction": "buy",
+  "signal_tf": "M",
+  "entry_tf": "M",
+  "date_window": {
+   "start_utc": "2006-01-01 00:00",
+   "end_utc": "2026-03-01 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "monthly very bullish; no sells",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {},
+  "notes": "",
+  "verification": {
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    137.4,
+    204.012
+   ]
+  }
+ },
+ {
+  "id": "WR2-G2",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "CHFJPY",
+  "direction": "buy",
+  "signal_tf": "W",
+  "entry_tf": "W",
+  "date_window": {
+   "start_utc": "2024-03-01 00:00",
+   "end_utc": "2026-03-01 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "weekly bullish",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "weekly_levels": [
+    184.5,
+    186,
+    190.5,
+    192.2,
+    193.2,
+    194.2,
+    196.9,
+    198.4
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "weekly_levels",
+     "price": 184.5,
+     "touched": true
+    },
+    {
+     "name": "weekly_levels",
+     "price": 186,
+     "touched": true
+    },
+    {
+     "name": "weekly_levels",
+     "price": 190.5,
+     "touched": true
+    },
+    {
+     "name": "weekly_levels",
+     "price": 192.2,
+     "touched": true
+    },
+    {
+     "name": "weekly_levels",
+     "price": 193.2,
+     "touched": true
+    },
+    {
+     "name": "weekly_levels",
+     "price": 194.2,
+     "touched": true
+    },
+    {
+     "name": "weekly_levels",
+     "price": 196.9,
+     "touched": true
+    },
+    {
+     "name": "weekly_levels",
+     "price": 198.4,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    165.306,
+    204.012
+   ]
+  }
+ },
+ {
+  "id": "WR2-G3",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "CHFJPY",
+  "direction": "buy",
+  "signal_tf": "3D",
+  "entry_tf": "3D",
+  "date_window": {
+   "start_utc": "2026-01-19 00:00",
+   "end_utc": "2026-03-10 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "3D bullish",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "3D_level": 198.994
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "3D_level",
+     "price": 198.994,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    196.47,
+    204.515
+   ]
+  }
+ },
+ {
+  "id": "WR2-G4",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "CHFJPY",
+  "direction": "buy",
+  "signal_tf": "1D",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-02-22 23:00",
+   "end_utc": "2026-02-24 19:00",
+   "tz_note": "UTC (note states chart axis = UTC); label 'Sun 22 Feb 26 11:00 PM to Tue 24 Feb 26 07:00 PM'"
+  },
+  "entry": 199.434,
+  "stop": 199.134,
+  "target": 203.435,
+  "rr_stated": null,
+  "outcome_stated": "trade 1 won (to 202.796 in data window)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "3D_box_top": 203.435
+  },
+  "notes": "note's trade window is 10-27 Feb; label window used first",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-02-23 12:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2026-03-01 22:00:00+00:00",
+   "resolved_inside_window": false,
+   "levels_touched": [
+    {
+     "name": "3D_box_top",
+     "price": 203.435,
+     "touched": false
+    }
+   ],
+   "levels_untouched": [
+    "3D_box_top=203.435"
+   ],
+   "window_data_range": [
+    199.296,
+    202.506
+   ]
+  }
+ },
+ {
+  "id": "WR2-G5",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "CHFJPY",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-02-24 00:00",
+   "end_utc": "2026-03-03 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": 201.472,
+  "stop": 201.174,
+  "target": 203.289,
+  "rr_stated": 6,
+  "outcome_stated": "win, RR about 6",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {},
+  "notes": "",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-02-24 08:00:00+00:00",
+   "observed_outcome": "stop",
+   "resolved_at": "2026-02-24 08:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    199.296,
+    204.012
+   ]
+  }
+ },
+ {
+  "id": "WR2-H1",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "AUDCHF",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-02-26 00:00",
+   "end_utc": "2026-02-28 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": 0.54641,
+  "stop": 0.54568,
+  "target": 0.55179,
+  "rr_stated": 7.4,
+  "outcome_stated": "TP hit 27 Feb per speech",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "setup_seen": "2026-02-13"
+  },
+  "notes": "rr derived from prices; not stated",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-02-27 13:00:00+00:00",
+   "observed_outcome": "stop",
+   "resolved_at": "2026-03-01 22:00:00+00:00",
+   "resolved_inside_window": false,
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.53789,
+    0.55177
+   ]
+  }
+ },
+ {
+  "id": "WR2-H2",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "NZDCAD",
+  "direction": "unknown",
+  "signal_tf": "4H",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-02-20 00:00",
+   "end_utc": "2026-03-01 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "taken, not documented",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {},
+  "notes": "no prices",
+  "verification": {
+   "window_range": [
+    0.81124,
+    0.82137
+   ],
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.8109,
+    0.82531
+   ]
+  }
+ },
+ {
+  "id": "WR2-H3",
+  "source_note": "asm-weekly-recap-2",
+  "pair": "GER40",
+  "direction": "unknown",
+  "signal_tf": "4H",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-02-20 00:00",
+   "end_utc": "2026-03-01 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "alignment like these (cross-ref weekly-recap)",
+  "call_type": "bias",
+  "data_available": false,
+  "confidence": "L",
+  "levels": {},
+  "notes": "no data",
+  "verification": null
+ },
+ {
+  "id": "WR12-2",
+  "source_note": "asm-weekly-recap-1-2",
+  "pair": "CHFJPY",
+  "direction": "unknown",
+  "signal_tf": "3H",
+  "entry_tf": "3H",
+  "date_window": {
+   "start_utc": "2026-02-12 00:00",
+   "end_utc": "2026-03-03 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "named as clear this week",
+  "call_type": "level",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {
+   "lines": [
+    201.429,
+    199.451,
+    198.338
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "lines",
+     "price": 201.429,
+     "touched": true
+    },
+    {
+     "name": "lines",
+     "price": 199.451,
+     "touched": true
+    },
+    {
+     "name": "lines",
+     "price": 198.338,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    197.651,
+    204.012
+   ]
+  }
+ },
+ {
+  "id": "TN-E1",
+  "source_note": "asm-things-to-note",
+  "pair": "EURGBP",
+  "direction": "sell",
+  "signal_tf": "4H",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2025-11-03 00:00",
+   "end_utc": "2025-11-04 12:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "LOSS (closed before invalidation; price rose through 0.87937)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {
+   "invalidation_high": 0.87937,
+   "trend_lines": [
+    0.87416,
+    0.87315
+   ]
+  },
+  "notes": "direction ASR-ambiguous; read as sell against bullish D/W",
+  "verification": {
+   "window_range": [
+    0.87532,
+    0.88099
+   ],
+   "levels_touched": [
+    {
+     "name": "invalidation_high",
+     "price": 0.87937,
+     "touched": true
+    },
+    {
+     "name": "trend_lines",
+     "price": 0.87416,
+     "touched": false
+    },
+    {
+     "name": "trend_lines",
+     "price": 0.87315,
+     "touched": false
+    }
+   ],
+   "levels_untouched": [
+    "trend_lines=0.87416",
+    "trend_lines=0.87315"
+   ],
+   "window_data_range": [
+    0.87532,
+    0.88297
+   ]
+  }
+ },
+ {
+  "id": "TN-E2",
+  "source_note": "asm-things-to-note",
+  "pair": "GBPJPY",
+  "direction": "sell",
+  "signal_tf": "M",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2025-11-04 00:00",
+   "end_utc": "2025-11-05 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "No trade; price fell 202.55->199.87 same day",
+  "call_type": "no_trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "monthly": [
+    202.07,
+    202.57
+   ],
+   "weekly": 202.573,
+   "4H": 198.732,
+   "daily": [
+    201.498,
+    200.647,
+    200.306
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "monthly",
+     "price": 202.07,
+     "touched": true
+    },
+    {
+     "name": "monthly",
+     "price": 202.57,
+     "touched": true
+    },
+    {
+     "name": "weekly",
+     "price": 202.573,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 198.732,
+     "touched": false
+    },
+    {
+     "name": "daily",
+     "price": 201.498,
+     "touched": true
+    },
+    {
+     "name": "daily",
+     "price": 200.647,
+     "touched": true
+    },
+    {
+     "name": "daily",
+     "price": 200.306,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [
+    "4H=198.732"
+   ],
+   "window_data_range": [
+    199.064,
+    202.805
+   ]
+  }
+ },
+ {
+  "id": "TN-E3",
+  "source_note": "asm-things-to-note",
+  "pair": "EURJPY",
+  "direction": "sell",
+  "signal_tf": "M",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2025-11-04 00:00",
+   "end_utc": "2025-11-05 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": 177.519,
+  "stop": 178.013,
+  "target": 177.025,
+  "rr_stated": null,
+  "outcome_stated": "hit target; went to ~176.1",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "monthly": [
+    178.839,
+    172.442
+   ],
+   "1H": [
+    178.024,
+    177.853,
+    177.737,
+    177.576,
+    177.512,
+    176.99,
+    176.634
+   ]
+  },
+  "notes": "time unknown; 1R=49.4 pips",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-11-04 00:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-11-04 05:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "monthly",
+     "price": 178.839,
+     "touched": false
+    },
+    {
+     "name": "monthly",
+     "price": 172.442,
+     "touched": false
+    },
+    {
+     "name": "1H",
+     "price": 178.024,
+     "touched": false
+    },
+    {
+     "name": "1H",
+     "price": 177.853,
+     "touched": true
+    },
+    {
+     "name": "1H",
+     "price": 177.737,
+     "touched": true
+    },
+    {
+     "name": "1H",
+     "price": 177.576,
+     "touched": true
+    },
+    {
+     "name": "1H",
+     "price": 177.512,
+     "touched": true
+    },
+    {
+     "name": "1H",
+     "price": 176.99,
+     "touched": true
+    },
+    {
+     "name": "1H",
+     "price": 176.634,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [
+    "monthly=178.839",
+    "monthly=172.442",
+    "1H=178.024"
+   ],
+   "window_data_range": [
+    175.703,
+    177.974
+   ]
+  }
+ },
+ {
+  "id": "TN-E4",
+  "source_note": "asm-things-to-note",
+  "pair": "EURJPY",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "D",
+  "date_window": {
+   "start_utc": "2025-11-04 00:00",
+   "end_utc": "2025-11-06 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "expected sell reaction at 177.185",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {
+   "daily_level": 177.185
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "daily_level",
+     "price": 177.185,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    175.703,
+    177.974
+   ]
+  }
+ },
+ {
+  "id": "TN2-X1",
+  "source_note": "asm-things-to-note-2",
+  "pair": "XAUUSD",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "30m",
+  "date_window": {
+   "start_utc": "2025-11-03 00:00",
+   "end_utc": "2025-11-05 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": 3998.6,
+  "stop": null,
+  "target": 3912,
+  "rr_stated": null,
+  "outcome_stated": "price fell ~3990->~3932; target not reached by recording end",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "D_KL": 3887.27,
+   "4H": [
+    4006.41,
+    3997.49,
+    3998.6
+   ],
+   "30m": [
+    3998.6,
+    3991.32
+   ]
+  },
+  "notes": "stop ~3998-4000 unclear; entry = 30m ray",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-11-03 01:00:00+00:00",
+   "observed_outcome": "open_no_stop_or_target_hit",
+   "resolved_at": null,
+   "resolved_inside_window": false,
+   "levels_touched": [
+    {
+     "name": "D_KL",
+     "price": 3887.27,
+     "touched": false
+    },
+    {
+     "name": "4H",
+     "price": 4006.41,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 3997.49,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 3998.6,
+     "touched": true
+    },
+    {
+     "name": "30m",
+     "price": 3998.6,
+     "touched": true
+    },
+    {
+     "name": "30m",
+     "price": 3991.32,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [
+    "D_KL=3887.27"
+   ],
+   "window_data_range": [
+    3928.91,
+    4039.1
+   ]
+  }
+ },
+ {
+  "id": "TN2-X2",
+  "source_note": "asm-things-to-note-2",
+  "pair": "EURGBP",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2025-11-04 00:00",
+   "end_utc": "2025-11-06 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "price rallying, no sells",
+  "call_type": "no_trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {},
+  "notes": "",
+  "verification": {
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.87532,
+    0.88297
+   ]
+  }
+ },
+ {
+  "id": "TN2-X3",
+  "source_note": "asm-things-to-note-2",
+  "pair": "GBPAUD",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2025-11-04 00:00",
+   "end_utc": "2025-11-07 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "no trade; price went 2.0089->2.0287 on 6 Nov (against)",
+  "call_type": "no_trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "weekly": 2.01063,
+   "4H": [
+    2.00859,
+    2.01063,
+    1.99848
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "weekly",
+     "price": 2.01063,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 2.00859,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 2.01063,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 1.99848,
+     "touched": false
+    }
+   ],
+   "levels_untouched": [
+    "4H=1.99848"
+   ],
+   "window_data_range": [
+    2.00194,
+    2.03417
+   ]
+  }
+ },
+ {
+  "id": "TN2-X4",
+  "source_note": "asm-things-to-note-2",
+  "pair": "BTCUSDT.P",
+  "direction": "none",
+  "signal_tf": "6M",
+  "entry_tf": "W",
+  "date_window": {
+   "start_utc": "2025-11-04 00:00",
+   "end_utc": "2025-11-05 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "no bias, not catching knife",
+  "call_type": "no_trade",
+  "data_available": false,
+  "confidence": "L",
+  "levels": {
+   "weekly": 108703.5
+  },
+  "notes": "no data",
+  "verification": null
+ },
+ {
+  "id": "TR-A1",
+  "source_note": "asm-trade-review",
+  "pair": "XAUUSD",
+  "direction": "sell",
+  "signal_tf": "4H",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2025-05-08 13:00",
+   "end_utc": "2025-05-09 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": 3364.6,
+  "stop": 3373.9,
+  "target": 3320.19,
+  "rr_stated": 4.79,
+  "outcome_stated": "target hit (Closed P&L 44.44), price on to 3275",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "H",
+  "levels": {
+   "4H_level": 3364.58,
+   "lows": [
+    3308.34,
+    3275.45
+   ]
+  },
+  "notes": "start 14:00 chart UTC+1 -> 13:00 UTC",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-05-08 13:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-05-08 16:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "4H_level",
+     "price": 3364.58,
+     "touched": true
+    },
+    {
+     "name": "lows",
+     "price": 3308.34,
+     "touched": true
+    },
+    {
+     "name": "lows",
+     "price": 3275.45,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    3274.84,
+    3434.72
+   ]
+  }
+ },
+ {
+  "id": "TR-A2a",
+  "source_note": "asm-trade-review",
+  "pair": "AUDJPY",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2025-05-07 18:00",
+   "end_utc": "2025-05-08 09:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": 92.342,
+  "stop": 92.107,
+  "target": 93.358,
+  "rr_stated": 4.32,
+  "outcome_stated": "not stated for this box",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "daily_level": 92.434,
+   "4H_level": 92.4
+  },
+  "notes": "",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-05-07 18:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-05-08 15:00:00+00:00",
+   "resolved_inside_window": false,
+   "levels_touched": [
+    {
+     "name": "daily_level",
+     "price": 92.434,
+     "touched": true
+    },
+    {
+     "name": "4H_level",
+     "price": 92.4,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    92.114,
+    93.548
+   ]
+  }
+ },
+ {
+  "id": "TR-A2b",
+  "source_note": "asm-trade-review",
+  "pair": "AUDJPY",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "30m",
+  "date_window": {
+   "start_utc": "2025-05-07 16:00",
+   "end_utc": "2025-05-08 12:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h); 'Wed 7 May evening' approx"
+  },
+  "entry": 92.271,
+  "stop": 92.107,
+  "target": 93.358,
+  "rr_stated": null,
+  "outcome_stated": "not stated",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {},
+  "notes": "",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-05-07 18:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-05-08 15:00:00+00:00",
+   "resolved_inside_window": false,
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    92.114,
+    93.548
+   ]
+  }
+ },
+ {
+  "id": "TR-A2c",
+  "source_note": "asm-trade-review",
+  "pair": "AUDJPY",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "30m",
+  "date_window": {
+   "start_utc": "2025-05-08 09:00",
+   "end_utc": "2025-05-08 11:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h); 'Thu 8 May ~10:00'"
+  },
+  "entry": 92.505,
+  "stop": 92.422,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "not stated",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {},
+  "notes": "",
+  "verification": {
+   "entry_reached_in_window": false,
+   "window_range": [
+    92.733,
+    93.031
+   ],
+   "entry_first_touch_wider_search": "2025-05-06 07:00:00+00:00",
+   "observed_outcome_wider": "stop@2025-05-06 08:00:00+00:00",
+   "observed_outcome": "entry_not_reached",
+   "mismatch": "entry 92.505 not touched in stated window (range [92.733, 93.031])",
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    92.114,
+    93.548
+   ]
+  }
+ },
+ {
+  "id": "TR-A2d",
+  "source_note": "asm-trade-review",
+  "pair": "AUDJPY",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "30m",
+  "date_window": {
+   "start_utc": "2025-05-08 11:00",
+   "end_utc": "2025-05-08 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": 92.75,
+  "stop": 92.608,
+  "target": 93.342,
+  "rr_stated": 4.17,
+  "outcome_stated": "target hit (Closed P&L 0.592)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {},
+  "notes": "",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-05-08 11:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-05-08 15:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    92.114,
+    93.548
+   ]
+  }
+ },
+ {
+  "id": "TR-A4",
+  "source_note": "asm-trade-review",
+  "pair": "BTCUSDT",
+  "direction": "none",
+  "signal_tf": "4H",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2025-05-09 00:00",
+   "end_utc": "2025-05-09 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "no trade, key-level reaction example",
+  "call_type": "level",
+  "data_available": false,
+  "confidence": "L",
+  "levels": {
+   "4H": [
+    94269.2,
+    93457.8
+   ],
+   "1H": 102373.4
+  },
+  "notes": "no data",
+  "verification": null
+ },
+ {
+  "id": "TD-E1",
+  "source_note": "asm-top-down",
+  "pair": "XAUUSD",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2025-05-07 00:00",
+   "end_utc": "2025-05-09 12:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": 3364.58,
+  "stop": null,
+  "target": 3300,
+  "rr_stated": null,
+  "outcome_stated": "price fell 3364->~3275-3300",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "daily": [
+    3364.58,
+    3308.34,
+    3275.45
+   ],
+   "4H_high": 3410
+  },
+  "notes": "same setup as TR-A1; target approximate",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-05-07 00:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-05-08 17:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "daily",
+     "price": 3364.58,
+     "touched": true
+    },
+    {
+     "name": "daily",
+     "price": 3308.34,
+     "touched": true
+    },
+    {
+     "name": "daily",
+     "price": 3275.45,
+     "touched": true
+    },
+    {
+     "name": "4H_high",
+     "price": 3410,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    3237.44,
+    3434.72
+   ]
+  }
+ },
+ {
+  "id": "TD-E2",
+  "source_note": "asm-top-down",
+  "pair": "AUDJPY",
+  "direction": "buy",
+  "signal_tf": "D",
+  "entry_tf": "30m",
+  "date_window": {
+   "start_utc": "2025-05-08 11:30",
+   "end_utc": "2025-05-09 12:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": 93.3,
+  "rr_stated": 10.31,
+  "outcome_stated": "price 92.4->~93.3; later back to 92.9",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "daily_level": 92.434,
+   "4H_level": 92.4
+  },
+  "notes": "same setup as TR-A2; entry ~8 May 12:30 on 30m",
+  "verification": {
+   "window_range": [
+    92.764,
+    93.548
+   ],
+   "target_reached_in_window": true,
+   "levels_touched": [
+    {
+     "name": "daily_level",
+     "price": 92.434,
+     "touched": true
+    },
+    {
+     "name": "4H_level",
+     "price": 92.4,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    92.114,
+    93.548
+   ]
+  }
+ },
+ {
+  "id": "TD-E3",
+  "source_note": "asm-top-down",
+  "pair": "BTCUSDT.P",
+  "direction": "none",
+  "signal_tf": "4H",
+  "entry_tf": "15m",
+  "date_window": {
+   "start_utc": "2025-05-09 00:00",
+   "end_utc": "2025-05-09 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "unfinished",
+  "call_type": "no_trade",
+  "data_available": false,
+  "confidence": "L",
+  "levels": {
+   "15m": 102373.4
+  },
+  "notes": "no data",
+  "verification": null
+ },
+ {
+  "id": "TRS1-S",
+  "source_note": "asm-trade-review-session-part-1",
+  "pair": "CADJPY",
+  "direction": "sell",
+  "signal_tf": "4H",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2025-03-28 06:00",
+   "end_utc": "2025-03-28 22:00",
+   "tz_note": "student chart axis UTC-4 -> ~09:00 UTC"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "short worked; fell to 104.52",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {
+   "4H_level": 105.15
+  },
+  "notes": "student's trade; Kevin praises",
+  "verification": {
+   "window_range": [
+    104.524,
+    105.451
+   ],
+   "levels_touched": [
+    {
+     "name": "4H_level",
+     "price": 105.15,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    104.524,
+    105.863
+   ]
+  }
+ },
+ {
+  "id": "TRS1-K",
+  "source_note": "asm-trade-review-session-part-1",
+  "pair": "CADJPY",
+  "direction": "sell",
+  "signal_tf": "W",
+  "entry_tf": "15m",
+  "date_window": {
+   "start_utc": "2025-03-28 15:00",
+   "end_utc": "2025-03-28 22:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h); short ~15:15 UTC +-15 min"
+  },
+  "entry": 105.22,
+  "stop": 105.33,
+  "target": 104.53,
+  "rr_stated": 6.3,
+  "outcome_stated": "target area reached (H1 low 104.524)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "H",
+  "levels": {
+   "4H_level": 105.41
+  },
+  "notes": "",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-03-28 15:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-03-28 20:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "4H_level",
+     "price": 105.41,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    104.524,
+    105.863
+   ]
+  }
+ },
+ {
+  "id": "TRS1-G",
+  "source_note": "asm-trade-review-session-part-1",
+  "pair": "GBPUSD",
+  "direction": "buy",
+  "signal_tf": "1H",
+  "entry_tf": "15m",
+  "date_window": {
+   "start_utc": "2025-03-27 06:00",
+   "end_utc": "2025-03-28 12:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h) (07:00 UTC+1 -> 06:00)"
+  },
+  "entry": 1.2909,
+  "stop": 1.2898,
+  "target": 1.2984,
+  "rr_stated": 7.6,
+  "outcome_stated": "ratio 7.6; box runs to top level",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "swept_low": 1.287,
+   "top": 1.2975
+  },
+  "notes": "+-3 pips on prices",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-03-27 06:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-03-27 15:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "swept_low",
+     "price": 1.287,
+     "touched": true
+    },
+    {
+     "name": "top",
+     "price": 1.2975,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.28709,
+    1.29921
+   ]
+  }
+ },
+ {
+  "id": "TRS1-A",
+  "source_note": "asm-trade-review-session-part-1",
+  "pair": "AUDUSD",
+  "direction": "unknown",
+  "signal_tf": "D",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2025-03-26 00:00",
+   "end_utc": "2025-03-28 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "student asks about missed AUD/NZD entries",
+  "call_type": "no_trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {},
+  "notes": "see part 2",
+  "verification": {
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.62604,
+    0.63306
+   ]
+  }
+ },
+ {
+  "id": "TRS2-AU",
+  "source_note": "asm-trade-review-session-part-2",
+  "pair": "AUDUSD",
+  "direction": "sell",
+  "signal_tf": "4H",
+  "entry_tf": "15m",
+  "date_window": {
+   "start_utc": "2025-03-26 14:45",
+   "end_utc": "2025-03-26 20:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": 0.63167,
+  "stop": 0.63218,
+  "target": 0.62783,
+  "rr_stated": 7.53,
+  "outcome_stated": "fell ~35-37 pips; target maybe not tagged",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "upper": 0.633,
+   "lower": 0.6278
+  },
+  "notes": "entry/stop/target reconstructed from tool labels",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-03-26 15:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-03-30 22:00:00+00:00",
+   "resolved_inside_window": false,
+   "levels_touched": [
+    {
+     "name": "upper",
+     "price": 0.633,
+     "touched": true
+    },
+    {
+     "name": "lower",
+     "price": 0.6278,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.62604,
+    0.63306
+   ]
+  }
+ },
+ {
+  "id": "TRS2-NZ",
+  "source_note": "asm-trade-review-session-part-2",
+  "pair": "NZDUSD",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "30m",
+  "date_window": {
+   "start_utc": "2025-03-28 05:00",
+   "end_utc": "2025-03-28 11:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "price fell",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {},
+  "notes": "prices unreadable",
+  "verification": {
+   "window_range": [
+    0.57114,
+    0.57249
+   ],
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.57111,
+    0.57625
+   ]
+  }
+ },
+ {
+  "id": "TRS2-EJ",
+  "source_note": "asm-trade-review-session-part-2",
+  "pair": "EURJPY",
+  "direction": "buy",
+  "signal_tf": "1H",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2025-03-27 08:00",
+   "end_utc": "2025-03-27 13:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": 161.92,
+  "stop": 161.8,
+  "target": 163.0,
+  "rr_stated": 9,
+  "outcome_stated": "price ran far above entry",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "1H_level": 161.92,
+   "swept": 161.45
+  },
+  "notes": "RR derived (L)",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-03-27 08:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-03-27 15:00:00+00:00",
+   "resolved_inside_window": false,
+   "levels_touched": [
+    {
+     "name": "1H_level",
+     "price": 161.92,
+     "touched": true
+    },
+    {
+     "name": "swept",
+     "price": 161.45,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    161.373,
+    163.364
+   ]
+  }
+ },
+ {
+  "id": "TRS2-EA",
+  "source_note": "asm-trade-review-session-part-2",
+  "pair": "EURAUD",
+  "direction": "unknown",
+  "signal_tf": "D",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2025-03-26 00:00",
+   "end_utc": "2025-03-28 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "no entry; discussion",
+  "call_type": "no_trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "1H": [
+    1.7185,
+    1.7054
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "1H",
+     "price": 1.7185,
+     "touched": true
+    },
+    {
+     "name": "1H",
+     "price": 1.7054,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.70501,
+    1.72489
+   ]
+  }
+ },
+ {
+  "id": "D3-1",
+  "source_note": "asm-day-3",
+  "pair": "CADCHF",
+  "direction": "sell",
+  "signal_tf": "W",
+  "entry_tf": "W",
+  "date_window": {
+   "start_utc": "2026-01-01 00:00",
+   "end_utc": "2026-03-23 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "bearish storyline",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "weekly_level": 0.57695,
+   "wick": 0.5795
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "weekly_level",
+     "price": 0.57695,
+     "touched": true
+    },
+    {
+     "name": "wick",
+     "price": 0.5795,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.55959,
+    0.57947
+   ]
+  }
+ },
+ {
+  "id": "D3-2",
+  "source_note": "asm-day-3",
+  "pair": "CADCHF",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "D",
+  "date_window": {
+   "start_utc": "2026-03-06 00:00",
+   "end_utc": "2026-03-24 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "daily reject daily; target low 0.5720",
+  "call_type": "level",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "daily_level": 0.5769,
+   "low": 0.5722
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "daily_level",
+     "price": 0.5769,
+     "touched": true
+    },
+    {
+     "name": "low",
+     "price": 0.5722,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.56958,
+    0.5794
+   ]
+  }
+ },
+ {
+  "id": "D3-3",
+  "source_note": "asm-day-3",
+  "pair": "CADCHF",
+  "direction": "sell",
+  "signal_tf": "4H",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-03-24 13:00",
+   "end_utc": "2026-03-25 14:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h) (14:00 -> 13:00 UTC)"
+  },
+  "entry": 0.57507,
+  "stop": 0.57586,
+  "target": 0.57198,
+  "rr_stated": 3.91,
+  "outcome_stated": "would have hit TP (low ~0.5716 Wed 25 Mar ~13:00)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "H",
+  "levels": {
+   "upper": 0.577
+  },
+  "notes": "",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-03-24 13:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2026-03-24 21:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "upper",
+     "price": 0.577,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.57155,
+    0.57747
+   ]
+  }
+ },
+ {
+  "id": "D3-4",
+  "source_note": "asm-day-3",
+  "pair": "CADCHF",
+  "direction": "sell",
+  "signal_tf": "4H",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2026-03-24 13:00",
+   "end_utc": "2026-03-25 14:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": 0.57541,
+  "stop": 0.57594,
+  "target": 0.57194,
+  "rr_stated": 6.55,
+  "outcome_stated": "TP hit ('we actually eat take profits today')",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "H",
+  "levels": {},
+  "notes": "",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-03-24 13:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2026-03-24 22:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.57155,
+    0.57747
+   ]
+  }
+ },
+ {
+  "id": "D4-1",
+  "source_note": "asm-day-4",
+  "pair": "USDCAD",
+  "direction": "buy",
+  "signal_tf": "D",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-03-24 00:00",
+   "end_utc": "2026-04-03 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": 1.37263,
+  "stop": 1.3715,
+  "target": 1.39172,
+  "rr_stated": 7,
+  "outcome_stated": "rallied to 1.3859 by 26 Mar; weekly target ~2 Apr; 1:7+",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "W_target": 1.39172,
+   "D": [
+    1.3675,
+    1.3693
+   ],
+   "4H_CM": [
+    1.3725,
+    1.373
+   ]
+  },
+  "notes": "entry 1 ~1.37263/1.37395; second entry on second CM",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-03-24 07:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2026-03-30 08:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "W_target",
+     "price": 1.39172,
+     "touched": true
+    },
+    {
+     "name": "D",
+     "price": 1.3675,
+     "touched": true
+    },
+    {
+     "name": "D",
+     "price": 1.3693,
+     "touched": true
+    },
+    {
+     "name": "4H_CM",
+     "price": 1.3725,
+     "touched": true
+    },
+    {
+     "name": "4H_CM",
+     "price": 1.373,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.36702,
+    1.39667
+   ]
+  }
+ },
+ {
+  "id": "D4-2",
+  "source_note": "asm-day-4",
+  "pair": "USDCHF",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-03-25 00:00",
+   "end_utc": "2026-03-28 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "No trade - price did not come back to entry",
+  "call_type": "no_trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "lines": [
+    0.796,
+    0.7879,
+    0.792
+   ],
+   "CM": [
+    0.79187,
+    0.79124
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "lines",
+     "price": 0.796,
+     "touched": true
+    },
+    {
+     "name": "lines",
+     "price": 0.7879,
+     "touched": true
+    },
+    {
+     "name": "lines",
+     "price": 0.792,
+     "touched": true
+    },
+    {
+     "name": "CM",
+     "price": 0.79187,
+     "touched": true
+    },
+    {
+     "name": "CM",
+     "price": 0.79124,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.78346,
+    0.80005
+   ]
+  }
+ },
+ {
+  "id": "D4-3",
+  "source_note": "asm-day-4",
+  "pair": "USDJPY",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "2H",
+  "date_window": {
+   "start_utc": "2026-03-24 00:00",
+   "end_utc": "2026-03-30 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "Kevin: not clean, no entry for himself; student trade not bad",
+  "call_type": "no_trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "level": 159.431,
+   "CM": [
+    159.3,
+    159.4
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "level",
+     "price": 159.431,
+     "touched": true
+    },
+    {
+     "name": "CM",
+     "price": 159.3,
+     "touched": true
+    },
+    {
+     "name": "CM",
+     "price": 159.4,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    158.021,
+    160.462
+   ]
+  }
+ },
+ {
+  "id": "D5-3",
+  "source_note": "asm-day-5",
+  "pair": "GBPCAD",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "2H",
+  "date_window": {
+   "start_utc": "2026-03-25 11:00",
+   "end_utc": "2026-03-27 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h) (12:00 -> 11:00 UTC)"
+  },
+  "entry": 1.8497,
+  "stop": 1.8512,
+  "target": 1.84162,
+  "rr_stated": 4.37,
+  "outcome_stated": "hit TP (price low ~1.8400 27 Mar)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "H",
+  "levels": {
+   "D_level": 1.8499,
+   "4H": [
+    1.85,
+    1.8468,
+    1.8416,
+    1.83,
+    1.827
+   ]
+  },
+  "notes": "said 1:5",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-03-25 11:00:00+00:00",
+   "observed_outcome": "stop",
+   "resolved_at": "2026-03-25 11:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "D_level",
+     "price": 1.8499,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 1.85,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 1.8468,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 1.8416,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 1.83,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 1.827,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.82297,
+    1.85153
+   ]
+  }
+ },
+ {
+  "id": "D5-5",
+  "source_note": "asm-day-5",
+  "pair": "GBPCAD",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "15m",
+  "date_window": {
+   "start_utc": "2026-03-26 20:00",
+   "end_utc": "2026-03-27 07:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": 1.8487,
+  "stop": 1.8502,
+  "target": 1.84162,
+  "rr_stated": 4.86,
+  "outcome_stated": "TP reached later (frame 1396 shows 1.8416-1.8400)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {},
+  "notes": "said 1:4",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-03-26 20:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2026-03-27 11:00:00+00:00",
+   "resolved_inside_window": false,
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.83742,
+    1.85153
+   ]
+  }
+ },
+ {
+  "id": "D5-6",
+  "source_note": "asm-day-5",
+  "pair": "EURGBP",
+  "direction": "buy",
+  "signal_tf": "1H",
+  "entry_tf": "2H",
+  "date_window": {
+   "start_utc": "2026-03-26 00:00",
+   "end_utc": "2026-03-29 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": 0.86427,
+  "stop": 0.86334,
+  "target": 0.8679,
+  "rr_stated": null,
+  "outcome_stated": "first long delayed, not scored",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {},
+  "notes": "stop approximate",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-03-26 11:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2026-03-27 17:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.86309,
+    0.86984
+   ]
+  }
+ },
+ {
+  "id": "D5-7",
+  "source_note": "asm-day-5",
+  "pair": "USDCAD",
+  "direction": "buy",
+  "signal_tf": "D",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-03-20 00:00",
+   "end_utc": "2026-03-28 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": 1.3858,
+  "rr_stated": null,
+  "outcome_stated": "TP area partly reached (price 1.3890)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "entry_zone": [
+    1.3715,
+    1.3747
+   ],
+   "tp_alt": 1.3846
+  },
+  "notes": "cross-ref D4-1",
+  "verification": {
+   "window_range": [
+    1.36702,
+    1.38956
+   ],
+   "target_reached_in_window": true,
+   "levels_touched": [
+    {
+     "name": "entry_zone",
+     "price": 1.3715,
+     "touched": true
+    },
+    {
+     "name": "entry_zone",
+     "price": 1.3747,
+     "touched": true
+    },
+    {
+     "name": "tp_alt",
+     "price": 1.3846,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.36702,
+    1.39029
+   ]
+  }
+ },
+ {
+  "id": "D6-1",
+  "source_note": "asm-day-6",
+  "pair": "EURUSD",
+  "direction": "sell",
+  "signal_tf": "W",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-03-26 00:00",
+   "end_utc": "2026-03-31 23:00",
+   "tz_note": "chart UTC+1 -> converted to UTC (-1h)"
+  },
+  "entry": 1.1558,
+  "stop": 1.1565,
+  "target": 1.1503,
+  "rr_stated": 8.4,
+  "outcome_stated": "~8.4R achieved (price 1.15076; target 1.15027 almost hit)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "D_swing_high": 1.1613,
+   "inducement": 1.159,
+   "low": 1.1403
+  },
+  "notes": "entry derived from 8.4R, not read",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-03-26 00:00:00+00:00",
+   "observed_outcome": "stop",
+   "resolved_at": "2026-03-26 01:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "D_swing_high",
+     "price": 1.1613,
+     "touched": true
+    },
+    {
+     "name": "inducement",
+     "price": 1.159,
+     "touched": true
+    },
+    {
+     "name": "low",
+     "price": 1.1403,
+     "touched": false
+    }
+   ],
+   "levels_untouched": [
+    "low=1.1403"
+   ],
+   "window_data_range": [
+    1.14431,
+    1.16396
+   ]
+  }
+ },
+ {
+  "id": "AI-A1",
+  "source_note": "asm-all-in-1",
+  "pair": "EURGBP",
+  "direction": "buy",
+  "signal_tf": "W",
+  "entry_tf": "W",
+  "date_window": {
+   "start_utc": "2023-01-01 00:00",
+   "end_utc": "2026-01-19 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "weekly bullish; weekly V KL tapped & rejected (low ~0.8645)",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "H",
+  "levels": {
+   "corridor": [
+    0.82,
+    0.89
+   ],
+   "HL": 0.86,
+   "HH": 0.886,
+   "BOS": 0.8755,
+   "IDM": 0.8655
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "corridor",
+     "price": 0.82,
+     "touched": false
+    },
+    {
+     "name": "corridor",
+     "price": 0.89,
+     "touched": true
+    },
+    {
+     "name": "HL",
+     "price": 0.86,
+     "touched": true
+    },
+    {
+     "name": "HH",
+     "price": 0.886,
+     "touched": true
+    },
+    {
+     "name": "BOS",
+     "price": 0.8755,
+     "touched": true
+    },
+    {
+     "name": "IDM",
+     "price": 0.8655,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [
+    "corridor=0.82"
+   ],
+   "window_data_range": [
+    0.82224,
+    0.89789
+   ]
+  }
+ },
+ {
+  "id": "AI-A2",
+  "source_note": "asm-all-in-1",
+  "pair": "EURGBP",
+  "direction": "buy",
+  "signal_tf": "D",
+  "entry_tf": "D",
+  "date_window": {
+   "start_utc": "2026-01-07 00:00",
+   "end_utc": "2026-01-20 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "daily rejects daily; KL 0.8662 tapped 16 Jan",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "KL": [
+    0.8655,
+    0.8662
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "KL",
+     "price": 0.8655,
+     "touched": true
+    },
+    {
+     "name": "KL",
+     "price": 0.8662,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.86444,
+    0.87456
+   ]
+  }
+ },
+ {
+  "id": "AI-A3",
+  "source_note": "asm-all-in-1",
+  "pair": "EURGBP",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-01-14 00:00",
+   "end_utc": "2026-01-20 23:00",
+   "tz_note": "UTC (note states chart axis = UTC)"
+  },
+  "entry": 0.866,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "price returned to entry then rallied (high ~0.873)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "level": 0.866,
+   "EXB": [
+    0.8675,
+    0.868
+   ]
+  },
+  "notes": "entry/stop/TP not stated aloud",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-01-14 03:00:00+00:00",
+   "observed_outcome": "open_no_stop_or_target_hit",
+   "resolved_at": null,
+   "resolved_inside_window": false,
+   "levels_touched": [
+    {
+     "name": "level",
+     "price": 0.866,
+     "touched": true
+    },
+    {
+     "name": "EXB",
+     "price": 0.8675,
+     "touched": true
+    },
+    {
+     "name": "EXB",
+     "price": 0.868,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.86517,
+    0.87456
+   ]
+  }
+ },
+ {
+  "id": "BB-E1",
+  "source_note": "asm-building-a-bias",
+  "pair": "XAUUSD",
+  "direction": "buy",
+  "signal_tf": "D",
+  "entry_tf": "H4",
+  "date_window": {
+   "start_utc": "2025-10-28 00:00",
+   "end_utc": "2025-10-31 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "rallied to ~4020-4040 on 29-31 Oct then pulled back",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "daily_level": 3890.94,
+   "H4_BO": [
+    4020,
+    4025
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "daily_level",
+     "price": 3890.94,
+     "touched": true
+    },
+    {
+     "name": "H4_BO",
+     "price": 4020,
+     "touched": true
+    },
+    {
+     "name": "H4_BO",
+     "price": 4025,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    3886.63,
+    4109.21
+   ]
+  }
+ },
+ {
+  "id": "BB-E2",
+  "source_note": "asm-building-a-bias",
+  "pair": "USDJPY",
+  "direction": "buy",
+  "signal_tf": "D",
+  "entry_tf": "H4",
+  "date_window": {
+   "start_utc": "2025-10-17 00:00",
+   "end_utc": "2025-10-31 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "ran to 153.3 then >154",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "daily_level": [
+    149.6,
+    149.85
+   ],
+   "A": [
+    150.4,
+    150.55
+   ],
+   "B": 151.2,
+   "tap_low": 149.381
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "daily_level",
+     "price": 149.6,
+     "touched": true
+    },
+    {
+     "name": "daily_level",
+     "price": 149.85,
+     "touched": true
+    },
+    {
+     "name": "A",
+     "price": 150.4,
+     "touched": true
+    },
+    {
+     "name": "A",
+     "price": 150.55,
+     "touched": true
+    },
+    {
+     "name": "B",
+     "price": 151.2,
+     "touched": true
+    },
+    {
+     "name": "tap_low",
+     "price": 149.381,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    149.381,
+    154.446
+   ]
+  }
+ },
+ {
+  "id": "BB-E3",
+  "source_note": "asm-building-a-bias",
+  "pair": "CADJPY",
+  "direction": "buy",
+  "signal_tf": "D",
+  "entry_tf": "H4",
+  "date_window": {
+   "start_utc": "2025-10-17 00:00",
+   "end_utc": "2025-10-31 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": 109.8,
+  "rr_stated": null,
+  "outcome_stated": "up to 110.2 by 30 Oct; he took continuation",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "daily_level": 106.2,
+   "tap_low": 106.237,
+   "H4": [
+    107.75,
+    108.4
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "window_range": [
+    106.237,
+    110.39
+   ],
+   "target_reached_in_window": true,
+   "levels_touched": [
+    {
+     "name": "daily_level",
+     "price": 106.2,
+     "touched": false
+    },
+    {
+     "name": "tap_low",
+     "price": 106.237,
+     "touched": true
+    },
+    {
+     "name": "H4",
+     "price": 107.75,
+     "touched": true
+    },
+    {
+     "name": "H4",
+     "price": 108.4,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [
+    "daily_level=106.2"
+   ],
+   "window_data_range": [
+    106.237,
+    110.39
+   ]
+  }
+ },
+ {
+  "id": "HF-B1",
+  "source_note": "asm-how-to-find-good-setup",
+  "pair": "GER40",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-05-06 00:00",
+   "end_utc": "2026-05-13 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "price fell ~24,600 -> ~23,950",
+  "call_type": "trade",
+  "data_available": false,
+  "confidence": "L",
+  "levels": {
+   "daily": 25000,
+   "4H": [
+    24500,
+    24330
+   ],
+   "cursor": 24337
+  },
+  "notes": "no data; direction inferred",
+  "verification": null
+ },
+ {
+  "id": "HF-B2",
+  "source_note": "asm-how-to-find-good-setup",
+  "pair": "GBPAUD",
+  "direction": "sell",
+  "signal_tf": "D",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-05-08 00:00",
+   "end_utc": "2026-05-13 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "big bearish dailies 11-13 May (1.887->1.863)",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "4H": [
+    1.882,
+    1.878
+   ],
+   "crosshair": 1.87544
+  },
+  "notes": "entry inside daily open-close KL; prices not stated",
+  "verification": {
+   "window_range": [
+    1.86032,
+    1.88262
+   ],
+   "levels_touched": [
+    {
+     "name": "4H",
+     "price": 1.882,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 1.878,
+     "touched": true
+    },
+    {
+     "name": "crosshair",
+     "price": 1.87544,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.85397,
+    1.89506
+   ]
+  }
+ },
+ {
+  "id": "HF-B3",
+  "source_note": "asm-how-to-find-good-setup",
+  "pair": "USDCAD",
+  "direction": "unknown",
+  "signal_tf": "4H",
+  "entry_tf": "D",
+  "date_window": {
+   "start_utc": "2026-05-11 00:00",
+   "end_utc": "2026-05-13 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "not a valid breakout (same-candle V)",
+  "call_type": "no_trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {
+   "V_low": 1.36653,
+   "daily_KL": 1.3719
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "V_low",
+     "price": 1.36653,
+     "touched": true
+    },
+    {
+     "name": "daily_KL",
+     "price": 1.3719,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.36428,
+    1.37378
+   ]
+  }
+ },
+ {
+  "id": "PI-P1",
+  "source_note": "asm-price-intention",
+  "pair": "USDCAD",
+  "direction": "sell",
+  "signal_tf": "W",
+  "entry_tf": "1H",
+  "date_window": {
+   "start_utc": "2026-04-24 00:00",
+   "end_utc": "2026-04-30 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": 1.3591,
+  "rr_stated": null,
+  "outcome_stated": "sold off to ~1.3591 by 30 Apr",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "monthly_oc": 1.36,
+   "monthly_low": 1.34846,
+   "weekly": 1.39171,
+   "4H": [
+    1.37,
+    1.3677,
+    1.3645
+   ]
+  },
+  "notes": "monthly bullish not acted on",
+  "verification": {
+   "window_range": [
+    1.35769,
+    1.37145
+   ],
+   "target_reached_in_window": true,
+   "levels_touched": [
+    {
+     "name": "monthly_oc",
+     "price": 1.36,
+     "touched": true
+    },
+    {
+     "name": "monthly_low",
+     "price": 1.34846,
+     "touched": false
+    },
+    {
+     "name": "weekly",
+     "price": 1.39171,
+     "touched": false
+    },
+    {
+     "name": "4H",
+     "price": 1.37,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 1.3677,
+     "touched": true
+    },
+    {
+     "name": "4H",
+     "price": 1.3645,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [
+    "monthly_low=1.34846",
+    "weekly=1.39171"
+   ],
+   "window_data_range": [
+    1.35502,
+    1.37145
+   ]
+  }
+ },
+ {
+  "id": "PI-P2",
+  "source_note": "asm-price-intention",
+  "pair": "USDCAD",
+  "direction": "unknown",
+  "signal_tf": "W",
+  "entry_tf": "D",
+  "date_window": {
+   "start_utc": "2025-12-01 00:00",
+   "end_utc": "2026-05-04 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": 1.395,
+  "rr_stated": null,
+  "outcome_stated": "conditional only: daily close above -> buy else sell",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {},
+  "notes": "",
+  "verification": {
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.34821,
+    1.40511
+   ]
+  }
+ },
+ {
+  "id": "ST-E2",
+  "source_note": "asm-storyline",
+  "pair": "GBPJPY",
+  "direction": "buy",
+  "signal_tf": "W",
+  "entry_tf": "D",
+  "date_window": {
+   "start_utc": "2025-04-07 00:00",
+   "end_utc": "2025-06-04 23:00",
+   "tz_note": "replay marker Mon 14 Apr 2025 16:34 UTC+1"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "storyline started when D broke ~190.3",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "weekly_level": 185.0,
+   "daily_line": 190.276,
+   "wk_low": 184.375,
+   "wk_close": 187.677
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "weekly_level",
+     "price": 185.0,
+     "touched": true
+    },
+    {
+     "name": "daily_line",
+     "price": 190.276,
+     "touched": true
+    },
+    {
+     "name": "wk_low",
+     "price": 184.375,
+     "touched": true
+    },
+    {
+     "name": "wk_close",
+     "price": 187.677,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    184.375,
+    196.41
+   ]
+  }
+ },
+ {
+  "id": "VD-V2",
+  "source_note": "asm-video1162557611",
+  "pair": "NZDUSD",
+  "direction": "sell",
+  "signal_tf": "M",
+  "entry_tf": "D",
+  "date_window": {
+   "start_utc": "2026-01-15 00:00",
+   "end_utc": "2026-02-05 23:00",
+   "tz_note": "~late Jan 2026 (unverified)"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "price kept falling; ~10 bearish days",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {},
+  "notes": "",
+  "verification": {
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.57253,
+    0.60926
+   ]
+  }
+ },
+ {
+  "id": "VD-V6",
+  "source_note": "asm-video1162557611",
+  "pair": "NZDCAD",
+  "direction": "sell",
+  "signal_tf": "M",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-01-01 00:00",
+   "end_utc": "2026-03-01 23:00",
+   "tz_note": "dates not given"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "success",
+  "call_type": "bias",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {
+   "4H_line": 0.7843
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "4H_line",
+     "price": 0.7843,
+     "touched": false
+    }
+   ],
+   "levels_untouched": [
+    "4H_line=0.7843"
+   ],
+   "window_data_range": [
+    0.78715,
+    0.82726
+   ]
+  }
+ },
+ {
+  "id": "VD-V7",
+  "source_note": "asm-video1162557611",
+  "pair": "GBPAUD",
+  "direction": "buy",
+  "signal_tf": "M",
+  "entry_tf": "4H",
+  "date_window": {
+   "start_utc": "2026-01-27 00:00",
+   "end_utc": "2026-02-03 23:00",
+   "tz_note": "~29 Jan 2026"
+  },
+  "entry": 1.9555,
+  "stop": 1.95195,
+  "target": 1.97,
+  "rr_stated": null,
+  "outcome_stated": "position box shown only",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {
+   "price_at_note": 1.96999
+  },
+  "notes": "",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2026-01-29 03:00:00+00:00",
+   "observed_outcome": "stop",
+   "resolved_at": "2026-01-29 04:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "price_at_note",
+     "price": 1.96999,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.94288,
+    1.98085
+   ]
+  }
+ },
+ {
+  "id": "KL-E3",
+  "source_note": "asm-key-levels",
+  "pair": "GBPUSD",
+  "direction": "sell",
+  "signal_tf": "H4",
+  "entry_tf": "H4",
+  "date_window": {
+   "start_utc": "2025-01-08 00:00",
+   "end_utc": "2025-01-15 23:00",
+   "tz_note": "~8 Jan 2025 read from frame price tags"
+  },
+  "entry": 1.23723,
+  "stop": 1.23944,
+  "target": 1.21556,
+  "rr_stated": 8,
+  "outcome_stated": "price falls to 1.2156 by ~13 Jan",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "M",
+  "levels": {
+   "key_level": 1.2372
+  },
+  "notes": "",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-01-08 11:00:00+00:00",
+   "observed_outcome": "stop",
+   "resolved_at": "2025-01-08 11:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "key_level",
+     "price": 1.2372,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.20995,
+    1.25757
+   ]
+  }
+ },
+ {
+  "id": "KL-E4",
+  "source_note": "asm-key-levels",
+  "pair": "CADCHF",
+  "direction": "sell",
+  "signal_tf": "H4",
+  "entry_tf": "H4",
+  "date_window": {
+   "start_utc": "2025-01-02 00:00",
+   "end_utc": "2025-02-12 23:00",
+   "tz_note": "bearish OC line 2 Jan 2025 07:00"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "identification practice; price then rallies",
+  "call_type": "level",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {
+   "OC": [
+    0.6299,
+    0.6353,
+    0.633
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "OC",
+     "price": 0.6299,
+     "touched": true
+    },
+    {
+     "name": "OC",
+     "price": 0.6353,
+     "touched": true
+    },
+    {
+     "name": "OC",
+     "price": 0.633,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    0.61932,
+    0.63979
+   ]
+  }
+ },
+ {
+  "id": "KL-E5",
+  "source_note": "asm-key-levels",
+  "pair": "XAUUSD",
+  "direction": "unknown",
+  "signal_tf": "1h",
+  "entry_tf": "15m",
+  "date_window": {
+   "start_utc": "2025-02-18 00:00",
+   "end_utc": "2025-02-21 23:00",
+   "tz_note": "dates from axis"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "open-close identification; no trade",
+  "call_type": "level",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {
+   "OC": [
+    2918.18,
+    2925.67,
+    2945.55,
+    2924.28
+   ]
+  },
+  "notes": "",
+  "verification": {
+   "levels_touched": [
+    {
+     "name": "OC",
+     "price": 2918.18,
+     "touched": true
+    },
+    {
+     "name": "OC",
+     "price": 2925.67,
+     "touched": true
+    },
+    {
+     "name": "OC",
+     "price": 2945.55,
+     "touched": true
+    },
+    {
+     "name": "OC",
+     "price": 2924.28,
+     "touched": true
+    }
+   ],
+   "levels_untouched": [],
+   "window_data_range": [
+    2878.66,
+    2954.88
+   ]
+  }
+ },
+ {
+  "id": "AM-2b",
+  "source_note": "asm-advanced-ms",
+  "pair": "GBPUSD",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "30m",
+  "date_window": {
+   "start_utc": "2025-02-03 00:00",
+   "end_utc": "2025-02-14 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": 1.2277,
+  "stop": null,
+  "target": 1.2545,
+  "rr_stated": null,
+  "outcome_stated": "long box reaches top",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {
+   "swept_low": 1.223
+  },
+  "notes": "prices read from label stacks",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-02-03 00:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-02-05 10:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [
+    {
+     "name": "swept_low",
+     "price": 1.223,
+     "touched": false
+    }
+   ],
+   "levels_untouched": [
+    "swept_low=1.223"
+   ],
+   "window_data_range": [
+    1.22496,
+    1.26305
+   ]
+  }
+ },
+ {
+  "id": "AM-2c",
+  "source_note": "asm-advanced-ms",
+  "pair": "GBPUSD",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "30m",
+  "date_window": {
+   "start_utc": "2025-02-11 00:00",
+   "end_utc": "2025-02-18 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": 1.2344,
+  "stop": 1.2311,
+  "target": 1.2556,
+  "rr_stated": null,
+  "outcome_stated": "long box reaches top",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {},
+  "notes": "prices read from label stacks",
+  "verification": {
+   "entry_reached_in_window": true,
+   "entry_first_touch": "2025-02-11 02:00:00+00:00",
+   "observed_outcome": "target",
+   "resolved_at": "2025-02-13 20:00:00+00:00",
+   "resolved_inside_window": true,
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.23327,
+    1.26387
+   ]
+  }
+ },
+ {
+  "id": "AM-2a",
+  "source_note": "asm-advanced-ms",
+  "pair": "GBPUSD",
+  "direction": "buy",
+  "signal_tf": "4H",
+  "entry_tf": "30m",
+  "date_window": {
+   "start_utc": "2025-01-18 00:00",
+   "end_utc": "2025-01-24 23:00",
+   "tz_note": "no clock time stated; UTC assumed"
+  },
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "rr_stated": null,
+  "outcome_stated": "long box shown",
+  "call_type": "trade",
+  "data_available": true,
+  "confidence": "L",
+  "levels": {},
+  "notes": "no prices",
+  "verification": {
+   "window_range": [
+    1.21608,
+    1.25016
+   ],
+   "levels_touched": [],
+   "levels_untouched": [],
+   "window_data_range": [
+    1.21577,
+    1.25016
+   ]
+  }
+ }
+]
