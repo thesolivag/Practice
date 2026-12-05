@@ -91,10 +91,14 @@ class Engine:
                 o.state = "CANCELLED_STORY"; continue
             long = o.dir > 0
             tag_hi, tag_lo = (b.c[n], b.c[n]) if self.p.target_first_on_close else (h, l)     # wick vs close tag of T1
+            thr = self.p.fill_through_pips * pip_size(self.pair)       # 0 = a touch fills the limit (default); >0 = price must trade this far THROUGH the limit
+            filled = (long and l <= o.entry - thr) or (not long and h >= o.entry + thr)
             if self.p.cancel_target_first and ((long and tag_hi >= o.target) or (not long and tag_lo <= o.target)):
-                if not ((long and l <= o.entry) or (not long and h >= o.entry)):
+                if not filled:
                     o.state = "CANCELLED_TARGET_FIRST"; continue
-            if (long and l <= o.entry) or (not long and h >= o.entry):
+            if filled:
+                if self.p.cancel_gap_beyond_stop and ((long and o_ <= o.stop) or (not long and o_ >= o.stop)):
+                    o.state = "CANCELLED_GAP_BEYOND_STOP"; continue    # the bar opens already beyond the stop: no valid fill (legacy: opened at the open and booked a 'stop' at +1R)
                 if not self._allowed(o, t64):
                     o.state = "CANCELLED_LIMITS"; continue
                 px = min(o.entry, o_) if long else max(o.entry, o_)
