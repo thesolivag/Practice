@@ -192,9 +192,38 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-02-18 03:00:00+00:00",
+   "n_entry_episodes": 5,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2026-02-18 03:00:00+00:00",
    "resolved_at": "2026-02-22 22:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2026-02-18 03:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-02-22 22:00:00+00:00"
+    },
+    {
+     "start": "2026-02-18 12:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-02-22 22:00:00+00:00"
+    },
+    {
+     "start": "2026-02-18 19:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-02-22 22:00:00+00:00"
+    },
+    {
+     "start": "2026-02-19 00:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-02-22 22:00:00+00:00"
+    },
+    {
+     "start": "2026-02-20 02:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-02-22 22:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "daily_zone",
@@ -349,9 +378,23 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-02-20 12:00:00+00:00",
+   "n_entry_episodes": 2,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2026-02-20 12:00:00+00:00",
    "resolved_at": "2026-02-20 21:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2026-02-20 12:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-02-20 21:00:00+00:00"
+    },
+    {
+     "start": "2026-02-23 02:00:00+00:00",
+     "outcome": "stop",
+     "resolved": "2026-02-24 11:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "4H_level",
@@ -553,9 +596,18 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-02-26 11:00:00+00:00",
+   "n_entry_episodes": 1,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2026-02-26 11:00:00+00:00",
    "resolved_at": "2026-02-27 13:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2026-02-26 11:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-02-27 13:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "zone",
@@ -845,9 +897,28 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-02-23 12:00:00+00:00",
+   "n_entry_episodes": 3,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2026-02-23 12:00:00+00:00",
    "resolved_at": "2026-03-01 22:00:00+00:00",
    "resolved_inside_window": false,
+   "episodes": [
+    {
+     "start": "2026-02-23 12:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-01 22:00:00+00:00"
+    },
+    {
+     "start": "2026-02-23 15:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-01 22:00:00+00:00"
+    },
+    {
+     "start": "2026-02-23 22:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-01 22:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "3D_box_top",
@@ -889,9 +960,43 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-02-24 08:00:00+00:00",
+   "n_entry_episodes": 11,
    "observed_outcome": "stop",
-   "resolved_at": "2026-02-24 08:00:00+00:00",
+   "observed_outcome_episode_start": "2026-02-24 10:00:00+00:00",
+   "resolved_at": "2026-02-24 15:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2026-02-24 08:00:00+00:00",
+     "outcome": "stop_same_bar",
+     "resolved": "2026-02-24 08:00:00+00:00"
+    },
+    {
+     "start": "2026-02-24 10:00:00+00:00",
+     "outcome": "stop",
+     "resolved": "2026-02-24 15:00:00+00:00"
+    },
+    {
+     "start": "2026-02-24 19:00:00+00:00",
+     "outcome": "stop",
+     "resolved": "2026-02-24 22:00:00+00:00"
+    },
+    {
+     "start": "2026-02-24 23:00:00+00:00",
+     "outcome": "stop",
+     "resolved": "2026-02-25 02:00:00+00:00"
+    },
+    {
+     "start": "2026-02-25 03:00:00+00:00",
+     "outcome": "stop_same_bar",
+     "resolved": "2026-02-25 03:00:00+00:00"
+    },
+    {
+     "start": "2026-02-26 10:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-02-27 15:00:00+00:00"
+    }
+   ],
    "levels_touched": [],
    "levels_untouched": [],
    "window_data_range": [
@@ -927,9 +1032,23 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-02-27 13:00:00+00:00",
+   "n_entry_episodes": 2,
    "observed_outcome": "stop",
+   "observed_outcome_episode_start": "2026-02-27 13:00:00+00:00",
    "resolved_at": "2026-03-01 22:00:00+00:00",
    "resolved_inside_window": false,
+   "episodes": [
+    {
+     "start": "2026-02-27 13:00:00+00:00",
+     "outcome": "stop",
+     "resolved": "2026-03-01 22:00:00+00:00"
+    },
+    {
+     "start": "2026-02-27 18:00:00+00:00",
+     "outcome": "stop",
+     "resolved": "2026-03-01 22:00:00+00:00"
+    }
+   ],
    "levels_touched": [],
    "levels_untouched": [],
    "window_data_range": [
@@ -1230,9 +1349,18 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-11-04 00:00:00+00:00",
+   "n_entry_episodes": 1,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-11-04 00:00:00+00:00",
    "resolved_at": "2025-11-04 05:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2025-11-04 00:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-11-04 05:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "monthly",
@@ -1366,9 +1494,43 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-11-03 01:00:00+00:00",
+   "n_entry_episodes": 9,
    "observed_outcome": "open_no_stop_or_target_hit",
+   "observed_outcome_episode_start": "2025-11-03 01:00:00+00:00",
    "resolved_at": null,
    "resolved_inside_window": false,
+   "episodes": [
+    {
+     "start": "2025-11-03 01:00:00+00:00",
+     "outcome": "open_no_stop_or_target_hit",
+     "resolved": null
+    },
+    {
+     "start": "2025-11-03 05:00:00+00:00",
+     "outcome": "open_no_stop_or_target_hit",
+     "resolved": null
+    },
+    {
+     "start": "2025-11-03 09:00:00+00:00",
+     "outcome": "open_no_stop_or_target_hit",
+     "resolved": null
+    },
+    {
+     "start": "2025-11-03 16:00:00+00:00",
+     "outcome": "open_no_stop_or_target_hit",
+     "resolved": null
+    },
+    {
+     "start": "2025-11-03 19:00:00+00:00",
+     "outcome": "open_no_stop_or_target_hit",
+     "resolved": null
+    },
+    {
+     "start": "2025-11-03 23:00:00+00:00",
+     "outcome": "open_no_stop_or_target_hit",
+     "resolved": null
+    }
+   ],
    "levels_touched": [
     {
      "name": "D_KL",
@@ -1559,9 +1721,18 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-05-08 13:00:00+00:00",
+   "n_entry_episodes": 1,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-05-08 13:00:00+00:00",
    "resolved_at": "2025-05-08 16:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2025-05-08 13:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-05-08 16:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "4H_level",
@@ -1614,9 +1785,18 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-05-07 18:00:00+00:00",
+   "n_entry_episodes": 1,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-05-07 18:00:00+00:00",
    "resolved_at": "2025-05-08 15:00:00+00:00",
    "resolved_inside_window": false,
+   "episodes": [
+    {
+     "start": "2025-05-07 18:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-05-08 15:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "daily_level",
@@ -1661,9 +1841,23 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-05-07 18:00:00+00:00",
+   "n_entry_episodes": 2,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-05-07 18:00:00+00:00",
    "resolved_at": "2025-05-08 15:00:00+00:00",
    "resolved_inside_window": false,
+   "episodes": [
+    {
+     "start": "2025-05-07 18:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-05-08 15:00:00+00:00"
+    },
+    {
+     "start": "2025-05-07 21:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-05-08 15:00:00+00:00"
+    }
+   ],
    "levels_touched": [],
    "levels_untouched": [],
    "window_data_range": [
@@ -1703,7 +1897,7 @@
    "entry_first_touch_wider_search": "2025-05-06 07:00:00+00:00",
    "observed_outcome_wider": "stop@2025-05-06 08:00:00+00:00",
    "observed_outcome": "entry_not_reached",
-   "mismatch": "entry 92.505 not touched in stated window (range [92.733, 93.031])",
+   "mismatch": "entry 92.505 not touched in stated window (window range [92.733, 93.031])",
    "levels_touched": [],
    "levels_untouched": [],
    "window_data_range": [
@@ -1737,9 +1931,23 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-05-08 11:00:00+00:00",
+   "n_entry_episodes": 2,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-05-08 11:00:00+00:00",
    "resolved_at": "2025-05-08 15:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2025-05-08 11:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-05-08 15:00:00+00:00"
+    },
+    {
+     "start": "2025-05-08 13:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-05-08 15:00:00+00:00"
+    }
+   ],
    "levels_touched": [],
    "levels_untouched": [],
    "window_data_range": [
@@ -1810,9 +2018,33 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-05-07 00:00:00+00:00",
+   "n_entry_episodes": 4,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-05-07 00:00:00+00:00",
    "resolved_at": "2025-05-08 17:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2025-05-07 00:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-05-08 17:00:00+00:00"
+    },
+    {
+     "start": "2025-05-07 19:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-05-08 17:00:00+00:00"
+    },
+    {
+     "start": "2025-05-08 05:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-05-08 17:00:00+00:00"
+    },
+    {
+     "start": "2025-05-08 13:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-05-08 17:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "daily",
@@ -1988,9 +2220,18 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-03-28 15:00:00+00:00",
+   "n_entry_episodes": 1,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-03-28 15:00:00+00:00",
    "resolved_at": "2025-03-28 20:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2025-03-28 15:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-03-28 20:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "4H_level",
@@ -2033,9 +2274,18 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-03-27 06:00:00+00:00",
+   "n_entry_episodes": 1,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-03-27 06:00:00+00:00",
    "resolved_at": "2025-03-27 15:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2025-03-27 06:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-03-27 15:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "swept_low",
@@ -2114,9 +2364,18 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-03-26 15:00:00+00:00",
+   "n_entry_episodes": 1,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-03-26 15:00:00+00:00",
    "resolved_at": "2025-03-30 22:00:00+00:00",
    "resolved_inside_window": false,
+   "episodes": [
+    {
+     "start": "2025-03-26 15:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-03-30 22:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "upper",
@@ -2199,9 +2458,18 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-03-27 08:00:00+00:00",
+   "n_entry_episodes": 1,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-03-27 08:00:00+00:00",
    "resolved_at": "2025-03-27 15:00:00+00:00",
    "resolved_inside_window": false,
+   "episodes": [
+    {
+     "start": "2025-03-27 08:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-03-27 15:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "1H_level",
@@ -2385,9 +2653,18 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-03-24 13:00:00+00:00",
+   "n_entry_episodes": 1,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2026-03-24 13:00:00+00:00",
    "resolved_at": "2026-03-24 21:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2026-03-24 13:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-24 21:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "upper",
@@ -2427,9 +2704,18 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-03-24 13:00:00+00:00",
+   "n_entry_episodes": 1,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2026-03-24 13:00:00+00:00",
    "resolved_at": "2026-03-24 22:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2026-03-24 13:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-24 22:00:00+00:00"
+    }
+   ],
    "levels_touched": [],
    "levels_untouched": [],
    "window_data_range": [
@@ -2473,9 +2759,23 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-03-24 07:00:00+00:00",
+   "n_entry_episodes": 2,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2026-03-24 07:00:00+00:00",
    "resolved_at": "2026-03-30 08:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2026-03-24 07:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-30 08:00:00+00:00"
+    },
+    {
+     "start": "2026-03-24 11:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-30 08:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "W_target",
@@ -2664,9 +2964,28 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-03-25 11:00:00+00:00",
-   "observed_outcome": "stop",
-   "resolved_at": "2026-03-25 11:00:00+00:00",
+   "n_entry_episodes": 3,
+   "observed_outcome": "target",
+   "observed_outcome_episode_start": "2026-03-26 14:00:00+00:00",
+   "resolved_at": "2026-03-27 11:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2026-03-25 11:00:00+00:00",
+     "outcome": "stop_same_bar",
+     "resolved": "2026-03-25 11:00:00+00:00"
+    },
+    {
+     "start": "2026-03-26 14:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-27 11:00:00+00:00"
+    },
+    {
+     "start": "2026-03-26 20:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-27 11:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "D_level",
@@ -2731,9 +3050,23 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-03-26 20:00:00+00:00",
+   "n_entry_episodes": 2,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2026-03-26 20:00:00+00:00",
    "resolved_at": "2026-03-27 11:00:00+00:00",
    "resolved_inside_window": false,
+   "episodes": [
+    {
+     "start": "2026-03-26 20:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-27 11:00:00+00:00"
+    },
+    {
+     "start": "2026-03-27 04:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-27 11:00:00+00:00"
+    }
+   ],
    "levels_touched": [],
    "levels_untouched": [],
    "window_data_range": [
@@ -2767,9 +3100,28 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-03-26 11:00:00+00:00",
+   "n_entry_episodes": 3,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2026-03-26 11:00:00+00:00",
    "resolved_at": "2026-03-27 17:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2026-03-26 11:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-27 17:00:00+00:00"
+    },
+    {
+     "start": "2026-03-26 13:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-27 17:00:00+00:00"
+    },
+    {
+     "start": "2026-03-26 21:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-27 17:00:00+00:00"
+    }
+   ],
    "levels_touched": [],
    "levels_untouched": [],
    "window_data_range": [
@@ -2865,9 +3217,38 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-03-26 00:00:00+00:00",
+   "n_entry_episodes": 5,
    "observed_outcome": "stop",
+   "observed_outcome_episode_start": "2026-03-26 00:00:00+00:00",
    "resolved_at": "2026-03-26 01:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2026-03-26 00:00:00+00:00",
+     "outcome": "stop",
+     "resolved": "2026-03-26 01:00:00+00:00"
+    },
+    {
+     "start": "2026-03-26 05:00:00+00:00",
+     "outcome": "stop_same_bar",
+     "resolved": "2026-03-26 05:00:00+00:00"
+    },
+    {
+     "start": "2026-03-26 20:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-03-27 12:00:00+00:00"
+    },
+    {
+     "start": "2026-03-31 16:00:00+00:00",
+     "outcome": "stop",
+     "resolved": "2026-03-31 23:00:00+00:00"
+    },
+    {
+     "start": "2026-03-31 19:00:00+00:00",
+     "outcome": "stop",
+     "resolved": "2026-03-31 23:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "D_swing_high",
@@ -3045,9 +3426,33 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-01-14 03:00:00+00:00",
+   "n_entry_episodes": 4,
    "observed_outcome": "open_no_stop_or_target_hit",
+   "observed_outcome_episode_start": "2026-01-14 03:00:00+00:00",
    "resolved_at": null,
    "resolved_inside_window": false,
+   "episodes": [
+    {
+     "start": "2026-01-14 03:00:00+00:00",
+     "outcome": "open_no_stop_or_target_hit",
+     "resolved": null
+    },
+    {
+     "start": "2026-01-14 21:00:00+00:00",
+     "outcome": "open_no_stop_or_target_hit",
+     "resolved": null
+    },
+    {
+     "start": "2026-01-15 06:00:00+00:00",
+     "outcome": "open_no_stop_or_target_hit",
+     "resolved": null
+    },
+    {
+     "start": "2026-01-16 09:00:00+00:00",
+     "outcome": "open_no_stop_or_target_hit",
+     "resolved": null
+    }
+   ],
    "levels_touched": [
     {
      "name": "level",
@@ -3663,9 +4068,43 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2026-01-29 03:00:00+00:00",
+   "n_entry_episodes": 8,
    "observed_outcome": "stop",
+   "observed_outcome_episode_start": "2026-01-29 03:00:00+00:00",
    "resolved_at": "2026-01-29 04:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2026-01-29 03:00:00+00:00",
+     "outcome": "stop",
+     "resolved": "2026-01-29 04:00:00+00:00"
+    },
+    {
+     "start": "2026-01-29 07:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-01-29 15:00:00+00:00"
+    },
+    {
+     "start": "2026-01-29 09:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-01-29 15:00:00+00:00"
+    },
+    {
+     "start": "2026-01-29 13:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-01-29 15:00:00+00:00"
+    },
+    {
+     "start": "2026-01-30 15:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2026-01-30 18:00:00+00:00"
+    },
+    {
+     "start": "2026-02-03 03:00:00+00:00",
+     "outcome": "stop_same_bar",
+     "resolved": "2026-02-03 03:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "price_at_note",
@@ -3707,9 +4146,23 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-01-08 11:00:00+00:00",
-   "observed_outcome": "stop",
-   "resolved_at": "2025-01-08 11:00:00+00:00",
+   "n_entry_episodes": 2,
+   "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-01-08 19:00:00+00:00",
+   "resolved_at": "2025-01-13 03:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2025-01-08 11:00:00+00:00",
+     "outcome": "stop_same_bar",
+     "resolved": "2025-01-08 11:00:00+00:00"
+    },
+    {
+     "start": "2025-01-08 19:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-01-13 03:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "key_level",
@@ -3863,9 +4316,23 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-02-03 00:00:00+00:00",
+   "n_entry_episodes": 2,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-02-03 00:00:00+00:00",
    "resolved_at": "2025-02-05 10:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2025-02-03 00:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-02-05 10:00:00+00:00"
+    },
+    {
+     "start": "2025-02-03 04:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-02-05 10:00:00+00:00"
+    }
+   ],
    "levels_touched": [
     {
      "name": "swept_low",
@@ -3907,9 +4374,23 @@
   "verification": {
    "entry_reached_in_window": true,
    "entry_first_touch": "2025-02-11 02:00:00+00:00",
+   "n_entry_episodes": 2,
    "observed_outcome": "target",
+   "observed_outcome_episode_start": "2025-02-11 02:00:00+00:00",
    "resolved_at": "2025-02-13 20:00:00+00:00",
    "resolved_inside_window": true,
+   "episodes": [
+    {
+     "start": "2025-02-11 02:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-02-13 20:00:00+00:00"
+    },
+    {
+     "start": "2025-02-11 07:00:00+00:00",
+     "outcome": "target",
+     "resolved": "2025-02-13 20:00:00+00:00"
+    }
+   ],
    "levels_touched": [],
    "levels_untouched": [],
    "window_data_range": [
