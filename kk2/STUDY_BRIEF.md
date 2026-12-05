@@ -6,7 +6,7 @@ a previous implementation exists and the user does not trust it.
 
 ## Independence rules (hard)
 You MAY read:
-- Your assigned new transcripts: `kk2/transcripts/<slug>/transcript.txt` (Whisper `small`, auto-ASR, noisy).
+- Your assigned new transcripts: `/home/user/Practice/knowledge-base/videos/<slug>/transcript.txt` (Whisper `small`, auto-ASR, noisy).
 - Your assigned frames: `/tmp/claude-0/s/439278906345/scratchpad/kk_frames/<slug>/f_<sec>.jpg` (native resolution,
   open with the Read tool) and `index.json` there. Frame second = seconds from video start = transcript timestamps.
 - OLD RAW transcripts only, for extra context on the same method:
