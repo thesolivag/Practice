@@ -114,7 +114,7 @@ class Engine:
         hit_stop = (l <= o.stop) if long else (h >= o.stop)
         hit_tp = (h >= o.target) if long else (l <= o.target)
         px = reason = None
-        if hit_stop and (hit_tp is False or self.p.same_bar_priority == "stop"):
+        if hit_stop and (not hit_tp or self.p.same_bar_priority == "stop"):    # (was `hit_tp is False`: always False for numpy bools, so same_bar_priority="target" never booked a stop)
             gap = (o_ <= o.stop) if long else (o_ >= o.stop)
             px = (o_ if (gap and not same_bar) else o.stop); reason = "stop"
         elif hit_tp:

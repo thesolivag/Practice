@@ -247,8 +247,10 @@ VARIANTS = {          # name: dict(partials=[(level_R, frac)], target=None|'nati
 }
 
 
-def sim_path(fh, al, op, cl, T, var, mode):
-    """fh/al/op/cl: per-bar favourable high, adverse low, open, close in R (entry bar first).  Returns (R gross, stopfrac, exit bar offset, resolved)."""
+def sim_path(fh, al, op, cl, T, var, mode, skip0=False):
+    """fh/al/op/cl: per-bar favourable high, adverse low, open, close in R (entry bar first).  Returns (R gross, stopfrac, exit bar offset, resolved).
+    skip0: ignore favourable levels (fixed targets / partials / BE triggers; NOT the engine's own native T1) inside the fill bar - a limit fill is selected on that bar's
+    extreme, so its other extreme may have printed BEFORE the fill (used for the pessimistic bound)."""
     stop = -1.0
     rem, got, stopfrac = 1.0, 0.0, 0.0
     tgt = T if var.get("target") == "native" else var.get("target")
@@ -264,12 +266,13 @@ def sim_path(fh, al, op, cl, T, var, mode):
             px = op[j] if (j > 0 and op[j] <= stop) else stop
             return got + rem * px, stopfrac + rem, j, True
         ev = []
+        s0 = skip0 and j == 0
         for k, (lv, fr) in enumerate(parts):
-            if not done[k] and fh[j] >= lv:
+            if not done[k] and fh[j] >= lv and not s0:
                 ev.append((lv, 0, k))
-        if be is not None and not beon and fh[j] >= be:
+        if be is not None and not beon and fh[j] >= be and not s0:
             ev.append((be, 1, -1))
-        if tgt is not None and fh[j] >= tgt:
+        if tgt is not None and fh[j] >= tgt and not (s0 and var.get("target") != "native"):
             ev.append((tgt, 2, -1))
         ev.sort()
         for lv, typ, k in ev:
@@ -337,32 +340,35 @@ def control_sim(P, k0, s, e, risk, rr, mode, ks=(1.0, 2.0, 3.0), W=3000):
 
 
 def controls(px, d, K=100, window_days=30, mode="pess"):
-    """A) mirror: same bar, same entry price, same stop distance and RR, OPPOSITE direction.
-    B) random time: same pair, entry at the OPEN of a random H1 bar within +-window_days of the engine entry, random direction, same stop distance and RR."""
+    """Random-time controls: same pair, entry at the OPEN of a random H1 bar within +-window_days of the engine entry, same stop distance (pips) and RR.
+    B  = random direction.   Bs = the engine's own direction (so B-vs-Bs shows what the direction call adds).  K draws per trade.
+    (A same-bar mirror control was tried and dropped: a limit fill is selected on the fill bar's extreme, so the opposite-side stop is hit inside that bar mechanically.)"""
     rng = np.random.default_rng(7)
-    A, B, Aoff, Boff, Bhit, Ahit = [], [], [], [], [], []
+    B, Bs, Boff, Bhit = [], [], [], []
     unres = 0
     for r in d.itertuples():
         P = px.d[r.pair]
         k0 = px.idx(r.pair, r.entry_time)
-        ra = control_sim(P, k0, -int(r.dir), r.entry, r.risk, r.rr, mode)
-        A.append(ra[0]); Aoff.append(ra[1]); Ahit.append([ra[3][k] for k in (1.0, 2.0, 3.0)])
         t0 = P["t"][k0]
         lo = int(np.searchsorted(P["t"], t0 - window_days * 86400 * 10**9))
         hi = int(np.searchsorted(P["t"], t0 + window_days * 86400 * 10**9))
-        rs, offs, hs = [], [], []
+        rs, rs2, offs, hs = [], [], [], []
         for _ in range(K):
             kk = int(rng.integers(lo, hi))
             s = 1 if rng.random() < 0.5 else -1
             res = control_sim(P, kk, s, P["o"][kk], r.risk, r.rr, mode)
+            res2 = control_sim(P, kk, int(r.dir), P["o"][kk], r.risk, r.rr, mode)
             if res[2]:
                 rs.append(res[0]); offs.append(res[1])
             else:
                 unres += 1
+            if res2[2]:
+                rs2.append(res2[0])
             hs.append([res[3][k] for k in (1.0, 2.0, 3.0)])
         B.append(np.mean(rs) if rs else np.nan)
+        Bs.append(np.mean(rs2) if rs2 else np.nan)
         Boff.append(np.array(offs)); Bhit.append(np.mean(hs, axis=0))
-    return dict(A=np.array(A, float), Aoff=np.array(Aoff), Ahit=np.array(Ahit, float), B=np.array(B, float), Boff=Boff, Bhit=np.array(Bhit), unres=unres)
+    return dict(B=np.array(B, float), Bs=np.array(Bs, float), Boff=Boff, Bhit=np.array(Bhit), unres=unres)
 
 
 # ------------------------------------------------------------------ main analysis
@@ -427,6 +433,13 @@ def analyse(runs, px, quick=False):
         entry_bar = (d["entry_time"] == d["exit_time"])
         amb.append(f"| {nm} | {n} | {int(d['ambiguous'].sum())} ({d['ambiguous'].mean()*100:.2f}%) | {int(entry_bar.sum())} ({entry_bar.mean()*100:.1f}%) | {(d['reason']=='target').mean()*100:.1f}% |")
     md.append("Same-bar ambiguity (stop AND target both inside the exit bar) and trades whose whole life is the fill bar:\n\n| ladder | closed trades | ambiguous exit bar | exit in the fill bar | target-exits |\n|---|---|---|---|---|\n" + "\n".join(amb) + "\n")
+    rows = []
+    for nm, d in EB.items():
+        tfb = d[(d.reason == "target") & (d.entry_time == d.exit_time)]
+        dd = d.copy(); dd.loc[tfb.index, "r"] = 0.0
+        rows.append((f"{nm} as simulated", summ(d))); rows.append((f"{nm} {len(tfb)} target exits inside the FILL bar set to 0R (target may have been tagged before the limit filled)", summ(dd)))
+    md.append("\nSecond ambiguity: a limit that fills in the same bar whose range also reaches the target is booked as a target win (the target may have been tagged BEFORE the touch; the engine only cancels when T1 was tagged in an earlier bar):\n\n" + table(rows))
+    js["fillbar_target"] = {k: v for k, v in rows}
     # stop-first vs target-first (full re-runs)
     tf_ = trades_df(runs["tfirst"]); tf_["ladder"] = tf_["ladder"].astype(str)
     rows = []
@@ -473,9 +486,8 @@ def analyse(runs, px, quick=False):
 
     # ---------------- 3 chance baseline
     md.append(md_h("3. Chance baseline (matched random controls)"))
-    md.append("For every engine trade: **A) mirror** = same bar, same entry price, same stop distance and RR, opposite direction (tests directional information only); "
-              "**B) random time** = same pair, entry at the open of a random H1 bar within +-30 days of the engine entry, random direction, same stop distance (pips) and RR, K=100 draws per trade (tests whether the engine's *timing + direction* beat a coin with the same payoff geometry). "
-              "Controls use the same bar rules (stop-first for pessimistic, target-first for optimistic; gap stops fill at the open). Unresolved controls (neither level in 3000 bars) are dropped from B. "
+    md.append("For every engine trade: **random time control** = same pair, entry at the open of a random H1 bar within +-30 days of the engine entry, random direction, same stop distance (pips) and RR, K=100 draws per trade (tests whether the engine's *timing + direction* beat a coin with the same payoff geometry); a second set keeps the engine's direction but randomises the time. "
+              "Controls use the same bar rules (stop-first for pessimistic, target-first for optimistic; gap stops fill at the open). Unresolved controls (neither level in 3000 bars) are dropped. "
               "Gross R; difference = engine R minus the control's R for the same trade; CI = month-cluster bootstrap of the paired difference.\n\n")
     ctrl = {}
     for nm, d in EB.items():
@@ -485,26 +497,18 @@ def analyse(runs, px, quick=False):
                 dd = dd.sample(min(len(dd), 200), random_state=1).reset_index(drop=True)
             c = controls(px, dd, K=40 if quick else 100, mode=mode)
             ctrl[(nm, mode)] = (dd, c)
-    rows = []
+    md.append("| ladder | bar rule | n | engine win | random-time win | engine mean R | random-time mean R (random dir) | random-time mean R (engine dir) | engine - random [95% CI month-cluster] | engine - same-dir random [95% CI] |\n|---|---|---|---|---|---|---|---|---|---|\n")
     for (nm, mode), (dd, c) in ctrl.items():
         r = dd["r"].to_numpy(float)
-        wr = float((r > 0).mean())
-        # control win rates: A exact; B from stored R means is not a win rate -> compute from hits at native RR via R>0 ratio below
-        m = ~np.isnan(c["A"])
-        Aw = float((c["A"][m] > 0).mean())
-        diffA = r[m] - c["A"][m]
-        mb = ~np.isnan(c["B"])
-        diffB = r[mb] - c["B"][mb]
-        ciA, ciB = boot_ci(diffA, clusters=dd["ym"].to_numpy()[m]), boot_ci(diffB, clusters=dd["ym"].to_numpy()[mb])
-        # expected control win rate B = mean over trades of P(win)  ; with R_B mean = p*rr - (1-p)*(~1) -> approximate p by (R+1)/(rr+1)
-        pB = ((c["B"][mb] + 1.0) / (dd["rr"].to_numpy()[mb] + 1.0)).mean()
-        rows.append((nm, mode, len(dd), wr, Aw, float(pB), float(r.mean()), float(c["A"][m].mean()), float(c["B"][mb].mean()), diffA.mean(), ciA, diffB.mean(), ciB, c["unres"]))
-        js[f"control_{nm}_{mode}"] = dict(n=len(dd), eng_win=wr, mirror_win=Aw, rand_win=float(pB), eng_mean=float(r.mean()), mirror_mean=float(c["A"][m].mean()), rand_mean=float(c["B"][mb].mean()),
-                                           diff_mirror=float(diffA.mean()), ci_mirror=ciA, diff_rand=float(diffB.mean()), ci_rand=ciB)
-    md.append("| ladder | bar rule | n | engine win | mirror win | random-time win | engine mean R | mirror mean R | random mean R | engine - mirror [95% CI] | engine - random [95% CI] |\n|---|---|---|---|---|---|---|---|---|---|---|\n")
-    for (nm, mode, n, wr, Aw, pB, em, am, bm, dA, ciA, dB, ciB, un) in rows:
-        md.append(f"| {nm} | {'stop-first' if mode=='pess' else 'target-first'} | {n} | {wr*100:.1f}% | {Aw*100:.1f}% | {pB*100:.1f}% | {em:+.3f} | {am:+.3f} | {bm:+.3f} | {dA:+.3f} [{ciA[0]:+.3f}, {ciA[1]:+.3f}] | {dB:+.3f} [{ciB[0]:+.3f}, {ciB[1]:+.3f}] |\n")
-    md.append("\n(Random-time win rate is derived from the control mean R and RR: p = (R+1)/(RR+1), exact when stops fill at -1R.)\n")
+        mb = ~np.isnan(c["B"]) & ~np.isnan(c["Bs"])
+        dB, dS = r[mb] - c["B"][mb], r[mb] - c["Bs"][mb]
+        cl = dd["ym"].to_numpy()[mb]
+        ciB, ciS = boot_ci(dB, clusters=cl), boot_ci(dS, clusters=cl)
+        pB = ((c["B"][mb] + 1.0) / (dd["rr"].to_numpy()[mb] + 1.0)).mean()      # control win prob from mean R: p = (R+1)/(RR+1)
+        md.append(f"| {nm} | {'stop-first' if mode=='pess' else 'target-first'} | {len(dd)} | {(r>0).mean()*100:.1f}% | {pB*100:.1f}% | {r[mb].mean():+.3f} | {c['B'][mb].mean():+.3f} | {c['Bs'][mb].mean():+.3f} | {dB.mean():+.3f} [{ciB[0]:+.3f}, {ciB[1]:+.3f}] | {dS.mean():+.3f} [{ciS[0]:+.3f}, {ciS[1]:+.3f}] |\n")
+        js[f"control_{nm}_{mode}"] = dict(n=len(dd), eng_win=float((r > 0).mean()), rand_win=float(pB), eng_mean=float(r[mb].mean()), rand_mean=float(c["B"][mb].mean()), randsame_mean=float(c["Bs"][mb].mean()),
+                                           diff_rand=float(dB.mean()), ci_rand=ciB, diff_same=float(dS.mean()), ci_same=ciS)
+    md.append("\n(Random-time win rate is derived from the control mean R and RR: p = (R+1)/(RR+1), exact when stops fill at -1R. The engine columns are restricted to trades with a defined control.)\n")
     # MFE fraction vs chance
     # ---------------- 4 diagnostics
     md.append(md_h("4. Where could the implementation be mis-measuring? (diagnostics, WT and CT separately)"))
@@ -610,7 +614,7 @@ def analyse(runs, px, quick=False):
     # ---------------- 5 MFE + exit management
     md.append(md_h("5. MFE and exit-management study (exploratory, in-sample)"))
     md.append("Post-hoc re-simulation of every engine trade from its fill bar on H1 bars (no re-run of the engine: daily win/loss limits that depend on exit outcomes are NOT re-applied). "
-              "Triggers/targets/partials are evaluated from the fill bar on, as the engine does for its own target. `pess` = if the (current) stop and a favourable level are in the same bar, stop first; `opt` = favourable level first. "
+              "In `opt` every favourable level (incl. the fill bar's high) is credited before the stop; in `pess` the stop goes first when it shares a bar with a level, and levels INSIDE THE FILL BAR (other than the engine's own T1) are ignored because the fill bar's far extreme may have printed before the limit filled. `opt` is a loose upper bound, not an estimate. "
               "Native variant is validated against the engine's own R below. MFE = max favourable excursion in R reached before the stop-out (the stop-out bar's own high excluded in `pess`, included in `opt`).\n\n")
     allt = pd.concat([EB["WT"].assign(lad="WT"), EB["CT"].assign(lad="CT")], ignore_index=True)
     pth = {}
@@ -637,13 +641,18 @@ def analyse(runs, px, quick=False):
             rowsm.append(f"| {k}R | {(d.mfe_pess>=k).mean()*100:.1f}% | {(d.mfe_opt>=k).mean()*100:.1f}% | {(stp.mfe_pess>=k).mean()*100:.1f}% | {(stp.mfe_opt>=k).mean()*100:.1f}% | {100/(1+k):.1f}% |")
         md.append(f"\n**{lad} MFE** (n={len(d)}, stopped {len(stp)}): share of trades reaching +kR before the stop-out; last column = driftless random-walk reference 1/(1+k) (no spread):\n\n| level | all trades pess | all opt | stopped trades pess | stopped opt | random-walk reference |\n|---|---|---|---|---|---|\n" + "\n".join(rowsm) + "\n")
         dd, c = ctrl[(lad, "pess")]
-        md.append(f"Random-time control, same stop pips/RR (pess): reached 1R/2R/3R before stop = {c['Bhit'].mean(0).round(3).tolist()}; engine = {[round(float((d.mfe_pess>=k).mean()),3) for k in (1,2,3)]}; mirror control = {c['Ahit'].mean(0).round(3).tolist()}.\n")
+        md.append(f"Random-time control, same stop pips/RR (pess): reached 1R/2R/3R before stop = {c['Bhit'].mean(0).round(3).tolist()}; engine = {[round(float((d.mfe_pess>=k).mean()),3) for k in (1,2,3)]}.\n")
+        chk = []
+        for ki, k in enumerate((1, 2, 3)):
+            pe, pc = float((d.mfe_pess >= k).mean()), float(c["Bhit"].mean(0)[ki])
+            chk.append(f"{k}R: engine {pe*k-(1-pe):+.3f} vs random-time {pc*k-(1-pc):+.3f}")
+        md.append("Gross mean R implied by a fixed kR target with the fill-bar high excluded (pess; = k*P(reach) - (1-P)): " + "; ".join(chk) + ".\n")
         md.append(f"MFE of stopped trades quantiles p25/50/75/90 (pess): {stp.mfe_pess.quantile([.25,.5,.75,.9]).round(2).tolist()}.\n")
         md.append(f"R distribution (engine): {d.r.describe(percentiles=[.5,.9,.99]).round(2).to_dict()}; planned-RR reach: targets hit {(d.reason=='target').mean()*100:.1f}%.\n")
         for mode in ("pess", "opt"):
             rv = {}
             for name, var in VARIANTS.items():
-                out = [sim_path(fh, al, op, cl, T, var, mode) for fh, al, op, cl, T in P]
+                out = [sim_path(fh, al, op, cl, T, var, mode, skip0=(mode == "pess")) for fh, al, op, cl, T in P]
                 rv[name] = (np.array([o[0] for o in out]), np.array([o[1] for o in out]), np.mean([o[3] for o in out]))
             res[(lad, mode)] = rv
     # report variants
