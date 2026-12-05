@@ -23,6 +23,7 @@
    "weekly_level": 1.71717
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -69,6 +70,7 @@
    ]
   },
   "notes": "1.71279 labelled Mon 26 Jan 26",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -137,6 +139,7 @@
    "low": 1.66217
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -189,8 +192,10 @@
    ]
   },
   "notes": "position tool numbers read from frame",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2026-02-18 03:00:00+00:00",
    "n_entry_episodes": 5,
    "observed_outcome": "target",
@@ -271,6 +276,7 @@
    "level": 1.67487
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "window_range": [
     1.66265,
@@ -320,6 +326,7 @@
    "recent_low": 1.91238
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -379,8 +386,10 @@
    "4H_level": 1.91456
   },
   "notes": "",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 3.0,
    "entry_first_touch": "2026-02-20 12:00:00+00:00",
    "n_entry_episodes": 2,
    "observed_outcome": "target",
@@ -449,6 +458,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "no_data",
   "verification": null
  },
  {
@@ -473,6 +483,7 @@
   "confidence": "M",
   "levels": {},
   "notes": "entry time uncertain; no data",
+  "verification_status": "no_data",
   "verification": null
  },
  {
@@ -502,6 +513,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -547,6 +559,7 @@
    "last_close": 0.909
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -601,8 +614,10 @@
    "ref": 0.91483
   },
   "notes": "entry price approximate zone; entry time uncertain",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 11.0,
    "entry_first_touch": "2026-02-26 11:00:00+00:00",
    "n_entry_episodes": 1,
    "observed_outcome": "target",
@@ -698,6 +713,7 @@
    ]
   },
   "notes": "no data",
+  "verification_status": "no_data",
   "verification": null
  },
  {
@@ -727,6 +743,7 @@
    ]
   },
   "notes": "no data",
+  "verification_status": "no_data",
   "verification": null
  },
  {
@@ -751,6 +768,7 @@
   "confidence": "M",
   "levels": {},
   "notes": "",
+  "verification_status": "not_verifiable",
   "verification": {
    "levels_touched": [],
    "levels_untouched": [],
@@ -793,6 +811,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -867,6 +886,7 @@
    "3D_level": 198.994
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -906,8 +926,10 @@
    "3D_box_top": 203.435
   },
   "notes": "note's trade window is 10-27 Feb; label window used first",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 13.0,
    "entry_first_touch": "2026-02-23 12:00:00+00:00",
    "n_entry_episodes": 3,
    "observed_outcome": "target",
@@ -973,8 +995,10 @@
   "confidence": "M",
   "levels": {},
   "notes": "",
+  "verification_status": "mismatch",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 8.0,
    "entry_first_touch": "2026-02-24 08:00:00+00:00",
    "n_entry_episodes": 11,
    "observed_outcome": "stop",
@@ -1049,8 +1073,10 @@
    "setup_seen": "2026-02-13"
   },
   "notes": "rr derived from prices; not stated",
+  "verification_status": "mismatch",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 37.0,
    "entry_first_touch": "2026-02-27 13:00:00+00:00",
    "n_entry_episodes": 2,
    "observed_outcome": "stop",
@@ -1103,6 +1129,7 @@
   "confidence": "L",
   "levels": {},
   "notes": "no prices",
+  "verification_status": "not_verifiable",
   "verification": {
    "window_range": [
     0.81124,
@@ -1138,6 +1165,7 @@
   "confidence": "L",
   "levels": {},
   "notes": "no data",
+  "verification_status": "no_data",
   "verification": null
  },
  {
@@ -1168,6 +1196,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -1221,6 +1250,7 @@
    ]
   },
   "notes": "direction ASR-ambiguous; read as sell against bullish D/W",
+  "verification_status": "levels_partly_untouched",
   "verification": {
    "window_range": [
     0.87532,
@@ -1287,6 +1317,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_partly_untouched",
   "verification": {
    "levels_touched": [
     {
@@ -1370,8 +1401,10 @@
    ]
   },
   "notes": "time unknown; 1R=49.4 pips",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2025-11-04 00:00:00+00:00",
    "n_entry_episodes": 1,
    "observed_outcome": "target",
@@ -1471,6 +1504,7 @@
    "daily_level": 177.185
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -1519,8 +1553,10 @@
    ]
   },
   "notes": "stop ~3998-4000 unclear; entry = 30m ray",
+  "verification_status": "entry_reached_outcome_unstated",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 1.0,
    "entry_first_touch": "2025-11-03 01:00:00+00:00",
    "n_entry_episodes": 9,
    "observed_outcome": "open_no_stop_or_target_hit",
@@ -1624,6 +1660,7 @@
   "confidence": "L",
   "levels": {},
   "notes": "",
+  "verification_status": "not_verifiable",
   "verification": {
    "levels_touched": [],
    "levels_untouched": [],
@@ -1662,6 +1699,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_partly_untouched",
   "verification": {
    "levels_touched": [
     {
@@ -1718,6 +1756,7 @@
    "weekly": 108703.5
   },
   "notes": "no data",
+  "verification_status": "no_data",
   "verification": null
  },
  {
@@ -1748,8 +1787,10 @@
    ]
   },
   "notes": "start 14:00 chart UTC+1 -> 13:00 UTC",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2025-05-08 13:00:00+00:00",
    "n_entry_episodes": 1,
    "observed_outcome": "target",
@@ -1816,8 +1857,10 @@
    "4H_level": 92.4
   },
   "notes": "",
+  "verification_status": "entry_reached_outcome_unstated",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2025-05-07 18:00:00+00:00",
    "n_entry_episodes": 1,
    "observed_outcome": "target",
@@ -1874,8 +1917,10 @@
   "confidence": "L",
   "levels": {},
   "notes": "",
+  "verification_status": "entry_reached_outcome_unstated",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 2.0,
    "entry_first_touch": "2025-05-07 18:00:00+00:00",
    "n_entry_episodes": 2,
    "observed_outcome": "target",
@@ -1926,6 +1971,7 @@
   "confidence": "L",
   "levels": {},
   "notes": "",
+  "verification_status": "mismatch",
   "verification": {
    "entry_reached_in_window": false,
    "window_range": [
@@ -1966,8 +2012,10 @@
   "confidence": "M",
   "levels": {},
   "notes": "",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2025-05-08 11:00:00+00:00",
    "n_entry_episodes": 2,
    "observed_outcome": "target",
@@ -2026,6 +2074,7 @@
    "1H": 102373.4
   },
   "notes": "no data",
+  "verification_status": "no_data",
   "verification": null
  },
  {
@@ -2057,8 +2106,10 @@
    "4H_high": 3410
   },
   "notes": "same setup as TR-A1; target approximate",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2025-05-07 00:00:00+00:00",
    "n_entry_episodes": 4,
    "observed_outcome": "target",
@@ -2145,6 +2196,7 @@
    "4H_level": 92.4
   },
   "notes": "same setup as TR-A2; entry ~8 May 12:30 on 30m",
+  "verification_status": "levels_verified",
   "verification": {
    "window_range": [
     92.764,
@@ -2194,6 +2246,7 @@
    "15m": 102373.4
   },
   "notes": "no data",
+  "verification_status": "no_data",
   "verification": null
  },
  {
@@ -2220,6 +2273,7 @@
    "4H_level": 105.15
   },
   "notes": "student's trade; Kevin praises",
+  "verification_status": "levels_verified",
   "verification": {
    "window_range": [
     104.524,
@@ -2263,8 +2317,10 @@
    "4H_level": 105.41
   },
   "notes": "",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2025-03-28 15:00:00+00:00",
    "n_entry_episodes": 1,
    "observed_outcome": "target",
@@ -2321,8 +2377,10 @@
    "top": 1.2975
   },
   "notes": "+-3 pips on prices",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2025-03-27 06:00:00+00:00",
    "n_entry_episodes": 1,
    "observed_outcome": "target",
@@ -2381,6 +2439,7 @@
   "confidence": "L",
   "levels": {},
   "notes": "see part 2",
+  "verification_status": "not_verifiable",
   "verification": {
    "levels_touched": [],
    "levels_untouched": [],
@@ -2415,8 +2474,10 @@
    "lower": 0.6278
   },
   "notes": "entry/stop/target reconstructed from tool labels",
+  "verification_status": "entry_reached_outcome_unstated",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.25,
    "entry_first_touch": "2025-03-26 15:00:00+00:00",
    "n_entry_episodes": 1,
    "observed_outcome": "target",
@@ -2473,6 +2534,7 @@
   "confidence": "L",
   "levels": {},
   "notes": "prices unreadable",
+  "verification_status": "not_verifiable",
   "verification": {
    "window_range": [
     0.57114,
@@ -2511,8 +2573,10 @@
    "swept": 161.45
   },
   "notes": "RR derived (L)",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2025-03-27 08:00:00+00:00",
    "n_entry_episodes": 1,
    "observed_outcome": "target",
@@ -2576,6 +2640,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -2621,6 +2686,7 @@
    "wick": 0.5795
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -2666,6 +2732,7 @@
    "low": 0.5722
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -2710,8 +2777,10 @@
    "upper": 0.577
   },
   "notes": "",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2026-03-24 13:00:00+00:00",
    "n_entry_episodes": 1,
    "observed_outcome": "target",
@@ -2765,8 +2834,10 @@
   "confidence": "H",
   "levels": {},
   "notes": "",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2026-03-24 13:00:00+00:00",
    "n_entry_episodes": 1,
    "observed_outcome": "target",
@@ -2824,8 +2895,10 @@
    ]
   },
   "notes": "entry 1 ~1.37263/1.37395; second entry on second CM",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 7.0,
    "entry_first_touch": "2026-03-24 07:00:00+00:00",
    "n_entry_episodes": 2,
    "observed_outcome": "target",
@@ -2914,6 +2987,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -2977,6 +3051,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -3033,8 +3108,10 @@
    ]
   },
   "notes": "said 1:5",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2026-03-25 11:00:00+00:00",
    "n_entry_episodes": 3,
    "observed_outcome": "target",
@@ -3123,8 +3200,10 @@
   "confidence": "M",
   "levels": {},
   "notes": "said 1:4",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2026-03-26 20:00:00+00:00",
    "n_entry_episodes": 2,
    "observed_outcome": "target",
@@ -3177,8 +3256,10 @@
   "confidence": "L",
   "levels": {},
   "notes": "stop approximate",
+  "verification_status": "entry_reached_outcome_unstated",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 11.0,
    "entry_first_touch": "2026-03-26 11:00:00+00:00",
    "n_entry_episodes": 3,
    "observed_outcome": "target",
@@ -3240,6 +3321,7 @@
    "tp_alt": 1.3846
   },
   "notes": "cross-ref D4-1",
+  "verification_status": "levels_verified",
   "verification": {
    "window_range": [
     1.36702,
@@ -3296,8 +3378,10 @@
    "low": 1.1403
   },
   "notes": "entry derived from 8.4R, not read",
+  "verification_status": "mismatch",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2026-03-26 00:00:00+00:00",
    "n_entry_episodes": 5,
    "observed_outcome": "stop",
@@ -3392,6 +3476,7 @@
    "IDM": 0.8655
   },
   "notes": "",
+  "verification_status": "levels_partly_untouched",
   "verification": {
    "levels_touched": [
     {
@@ -3461,6 +3546,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -3509,8 +3595,10 @@
    ]
   },
   "notes": "entry/stop/TP not stated aloud",
+  "verification_status": "entry_reached_outcome_unstated",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 3.0,
    "entry_first_touch": "2026-01-14 03:00:00+00:00",
    "n_entry_episodes": 4,
    "observed_outcome": "open_no_stop_or_target_hit",
@@ -3562,9 +3650,7 @@
    "window_data_range": [
     0.86517,
     0.87456
-   ],
-   "agrees_with_stated": "NO",
-   "stated_result": "win"
+   ]
   }
  },
  {
@@ -3595,6 +3681,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -3653,6 +3740,7 @@
    "tap_low": 149.381
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -3722,6 +3810,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_partly_untouched",
   "verification": {
    "window_range": [
     106.237,
@@ -3788,6 +3877,7 @@
    "cursor": 24337
   },
   "notes": "no data; direction inferred",
+  "verification_status": "no_data",
   "verification": null
  },
  {
@@ -3818,6 +3908,7 @@
    "crosshair": 1.87544
   },
   "notes": "entry inside daily open-close KL; prices not stated",
+  "verification_status": "levels_verified",
   "verification": {
    "window_range": [
     1.86032,
@@ -3872,6 +3963,7 @@
    "daily_KL": 1.3719
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -3923,6 +4015,7 @@
    ]
   },
   "notes": "monthly bullish not acted on",
+  "verification_status": "levels_partly_untouched",
   "verification": {
    "window_range": [
     1.35769,
@@ -3993,6 +4086,7 @@
   "confidence": "L",
   "levels": {},
   "notes": "",
+  "verification_status": "not_verifiable",
   "verification": {
    "levels_touched": [],
    "levels_untouched": [],
@@ -4029,6 +4123,7 @@
    "wk_close": 187.677
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -4081,6 +4176,7 @@
   "confidence": "L",
   "levels": {},
   "notes": "",
+  "verification_status": "not_verifiable",
   "verification": {
    "levels_touched": [],
    "levels_untouched": [],
@@ -4114,6 +4210,7 @@
    "4H_line": 0.7843
   },
   "notes": "",
+  "verification_status": "levels_partly_untouched",
   "verification": {
    "levels_touched": [
     {
@@ -4155,8 +4252,10 @@
    "price_at_note": 1.96999
   },
   "notes": "",
+  "verification_status": "entry_reached_outcome_unstated",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 51.0,
    "entry_first_touch": "2026-01-29 03:00:00+00:00",
    "n_entry_episodes": 8,
    "observed_outcome": "stop",
@@ -4235,8 +4334,10 @@
    "key_level": 1.2372
   },
   "notes": "",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 11.0,
    "entry_first_touch": "2025-01-08 11:00:00+00:00",
    "n_entry_episodes": 2,
    "observed_outcome": "target",
@@ -4301,6 +4402,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -4355,6 +4457,7 @@
    ]
   },
   "notes": "",
+  "verification_status": "levels_verified",
   "verification": {
    "levels_touched": [
     {
@@ -4409,8 +4512,10 @@
    "swept_low": 1.223
   },
   "notes": "prices read from label stacks",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 0.0,
    "entry_first_touch": "2025-02-03 00:00:00+00:00",
    "n_entry_episodes": 2,
    "observed_outcome": "target",
@@ -4471,8 +4576,10 @@
   "confidence": "L",
   "levels": {},
   "notes": "prices read from label stacks",
+  "verification_status": "verified",
   "verification": {
    "entry_reached_in_window": true,
+   "fill_delay_hours_vs_window_start": 2.0,
    "entry_first_touch": "2025-02-11 02:00:00+00:00",
    "n_entry_episodes": 2,
    "observed_outcome": "target",
@@ -4525,6 +4632,7 @@
   "confidence": "L",
   "levels": {},
   "notes": "no prices",
+  "verification_status": "not_verifiable",
   "verification": {
    "window_range": [
     1.21608,
