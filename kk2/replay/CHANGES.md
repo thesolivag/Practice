@@ -166,3 +166,20 @@ DEFAULT signals/trades verified bit-identical before/after on EURUSD, GBPJPY, AU
 | E-d | existing `stop_buffer_min_pips`, `stop_min_total_pips` | stop = origin wick + buffer (unchanged code); variants only, distribution vs his reported | his FX median stop 8.9 pips |
 | E-e | `partial_r`, `partial_frac` (0.5), `be_r` | in-engine partial + break-even: current stop checked first, partial/BE triggers ignored on the fill bar, BE effective from the next bar; trade rows gain `partial`, `stop_frac` | 58% of his losers reached >= 1R first |
 | E-f | `opp_block_r` | spec/02 4.3 hard block: skip an order when a FRESH opposing D/W/M level lies between entry and target within opp_block_r R | REPORT rec 5 (level significance); PROFITABILITY s3 diagnostic |
+
+### ENGINE_ALIGNMENT results (`kk2/telegram/ENGINE_ALIGNMENT.md`, `align_eval.json`)
+
+Pre-registered rule (align_eval.py docstring): a default changes only if a variant beats the old default on TRAIN chance-adjusted coverage (HAD_IT minus direction-flipped) AND TRAIN net mean R, and both again on TEST (run once).
+
+| variant | TRAIN adj cov | TEST adj cov | TRAIN net R | TEST net R | ALL net R [month CI] | decision |
+|---|---|---|---|---|---|---|
+| old default (nearest target) | -5 | +3 | -0.198 | -0.155 | -0.188 [-0.380, +0.048] | - |
+| `target_mode="story"` | +1 | +15 | -0.183 | -0.1545 | -0.176 [-0.352, +0.017] | **adopted as DEFAULT** (rule passed; profit side is a tie, +0.0008 R on TEST; trade-through TEST -0.439 vs -0.286) |
+| `target_mode="first_ok"` | +1 | +15 | -0.195 | -0.164 | -0.188 | rejected (TEST net) |
+| `stop_buffer_min_pips=2` | -3 | +3 | -0.179 | -0.092 | -0.158 | rejected (TEST coverage not above) |
+| TRAIN combination grade2+story+buf2+block3 | +1 | +19 | -0.116 | -0.310 | -0.163 | rejected (TEST net) |
+| gate grade0/2/3, d_confirm_h1, partial/BE (p1be1, p2be2, be3), opp_block_r=3, ct | see ENGINE_ALIGNMENT.md | | | | all negative net | rejected on TRAIN |
+
+**DEFAULT change: `target_mode` "nearest" -> "story".** New preset `PRE_ALIGN = replace(DEFAULT, target_mode="nearest")`; `LEGACY` and `CT_FIX` pin "nearest".
+Every earlier report script (`profit_eval.py`, `ct_eval.py`, `run_replay.py`, `diagnose_trace.py`, `fp_global.py`, `component_eval.py`, `telegram/engine_run.py`) now imports `PRE_ALIGN as DEFAULT`, so their committed numbers reproduce unchanged.
+Engine tests: 108 pass (the integration no-lookahead tests now run the new default).

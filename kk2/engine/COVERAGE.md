@@ -27,6 +27,7 @@ Bars: 17:00 America/New_York roll verified on data (week opens Sun 21:00/22:00 U
 - 5.4 counter-monthly: P (flag + grade penalty only). Sec 7 targets T1 R, T2 un-swept, T3 next B-TF level, DONE on final: I
 ## 04 entry/risk
 - 2.1 CM limit at origin body near edge, used-zone skip, newest zone wins, HTF-zone gate, trigger only if target not tagged first: I. "Clean/accumulation" check: S
+- ENGINE_ALIGNMENT (kk2/telegram/ENGINE_ALIGNMENT.md): T1 = storyline final target when it pays min_rr, else the first liquidity that does (`target_mode="story"`, DEFAULT since this session; `PRE_ALIGN` = nearest). Opt-in: alignment grade (`gate_mode="grade"`), H1 confirmation of D stories, partial/BE exits, fresh-opposing-HTF-level block (02 4.3, was D).
 - 2.2 third candle: subsumed in 2.1. 2.3 lower-TF breakout entry: D. 2.4 fully engulfing: I (off by default). 2.6 refinement: P (4H and 1H both tried, 1H alt when 4H stop too wide; 2H/30m/15m not derivable from H1)
 - S1-S3 stop beyond far edge + buffer, pair-class cap: I. Targets T1 un-swept/overlap, MIN_RR 4: I. Grades A+/A/B: I (thresholds are mine). Day/setup limits, daily win/loss stop: I. Risk sizing, consistency cap: S (R-multiples only). S5 manual exit, BE/trail: S
 ## Known gaps

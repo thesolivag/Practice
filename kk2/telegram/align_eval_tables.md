@@ -38,4 +38,16 @@ Orders over his active period (all pairs): stop pips p10/25/50/75/90, share <=10
 | block3 | 1700 | [5.0, 5.1, 7.8, 12.0, 17.1] | 66% | 85% | [5.0, 7.2, 11.0] | {3: 0.42, 4: 0.58} | {} |
 | aligned_combo | 7374 | [5.0, 6.5, 9.5, 13.7, 18.1] | 54% | 80% | [5.5, 9.0, 16.2] | {2: 0.35, 3: 0.436, 4: 0.215} | {'target_kind': {'story': 6081, 'further': 806, 'nearest': 487}} |
 
+Do the new grades/flags rank outcomes? net mean R (n) per value, TRAIN | TEST:
+
+- grade0 `f_align_score`: TRAIN 0: -0.074 (100), 1: -0.180 (530), 2: -0.274 (1023), 3: -0.194 (861), 4: -0.307 (356) | TEST 0: +0.052 (38), 1: +0.041 (132), 2: -0.235 (276), 3: -0.416 (272), 4: -0.024 (158)
+- h1 `f_h1_confirm`: TRAIN False: -0.213 (895), True: -0.212 (166) | TEST False: -0.160 (273), True: -0.403 (53)
+- grade2_h1 `f_h1_confirm`: TRAIN False: -0.221 (2122), True: -0.257 (678) | TEST False: -0.316 (668), True: -0.405 (222)
+- first_ok `f_target_kind`: TRAIN further: -0.242 (1015), nearest: -0.142 (885) | TEST further: -0.093 (356), nearest: -0.262 (256)
+- story `f_target_kind`: TRAIN further: -0.432 (502), nearest: +0.140 (210), story: -0.135 (1207) | TEST further: -0.153 (219), nearest: -0.803 (59), story: -0.043 (340)
+- p1be1 `partial`: TRAIN False: -1.217 (600), True: +1.000 (411) | TEST False: -1.205 (186), True: +1.125 (118)
+- p2be2 `partial`: TRAIN False: -1.214 (716), True: +1.974 (302) | TEST False: -1.199 (223), True: +2.072 (85)
+- aligned_combo `f_align_score`: TRAIN 2: -0.104 (1333), 3: -0.089 (1276), 4: -0.218 (511) | TEST 2: -0.489 (350), 3: -0.312 (414), 4: -0.032 (228)
+- aligned_combo `f_target_kind`: TRAIN further: -0.527 (417), nearest: -0.082 (288), story: -0.050 (2415) | TEST further: -0.066 (169), nearest: -0.237 (86), story: -0.374 (737)
+
 TRAIN-chosen combination: {"a": "grade2", "c": "story", "d": "buf2", "f": "block3"}
