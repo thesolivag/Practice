@@ -13,7 +13,14 @@ from kk2.engine.bars import load_h1
 from kk2.engine.params import DEFAULT
 from kk2.replay import run_replay as RR
 
-CFGS = {"default": DEFAULT, "ct": replace(DEFAULT, gate_mode="counter_trend")}
+CFGS = {"default": DEFAULT, "ct": replace(DEFAULT, gate_mode="counter_trend"),
+        # variants used only to measure coverage of Kevin's trades (step 4); all spec/05 or diagnostic switches that already exist
+        "g2of3": replace(DEFAULT, gate_mode="2of3"),
+        "gnone": replace(DEFAULT, gate_mode="none"),
+        "ladders": replace(DEFAULT, gate_mode="counter_trend", use_2h=True, engulf_bias=True, retest_bos=True, enable_engulf_model=True),
+        "h4o": replace(DEFAULT, gate_mode="counter_trend", allow_h4_origin=True, use_2h=True),
+        "rr2cap": replace(DEFAULT, gate_mode="counter_trend", min_rr=2.0, ct_min_rr=2.0, stop_cap_fx_pips=40.0, stop_cap_jpy_pips=60.0,
+                          ct_stop_cap_fx_pips=40.0, ct_stop_cap_jpy_pips=60.0)}
 LIVE = ("REJECTED_PENDING_BO", "CHOCH_ONLY", "CONFIRMED")
 
 
@@ -55,8 +62,9 @@ def load(cfg, pair):
 
 
 if __name__ == "__main__":
-    pairs = sys.argv[1].split(",") if len(sys.argv) > 1 else sorted(f[:6] for f in os.listdir(RR.PRICES) if f.endswith("_H1.csv.gz"))
-    jobs = [(c, p) for c in CFGS for p in pairs]
+    pairs = sys.argv[1].split(",") if len(sys.argv) > 1 and sys.argv[1] != "all" else sorted(f[:6] for f in os.listdir(RR.PRICES) if f.endswith("_H1.csv.gz"))
+    cfgs = sys.argv[2].split(",") if len(sys.argv) > 2 else list(CFGS)
+    jobs = [(c, p) for c in cfgs for p in pairs]
     with Pool(4) as pool:
         for f in pool.imap_unordered(run, jobs):
             print(f, flush=True)
