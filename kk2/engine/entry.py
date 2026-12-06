@@ -2,7 +2,7 @@
 from dataclasses import dataclass, field
 from typing import Optional
 
-from .levels import next_target
+from .levels import next_target, target_candidates, FRESH_STATES, SELL
 from .structure import find_inducement
 
 
@@ -138,6 +138,35 @@ class EntryEngine:
             self._rej("outside_htf_zone"); return None
         return self._make(tf_e, i, m, bias, "CM", near, far, body_hi - body_lo, (body_lo, body_hi), long, pv=pv)
 
+    def _far_target(self, entry, m, books, structs, risk, min_rr, nearest):
+        """first_ok: nearest candidate paying >= min_rr (and <= target_max_rr if set).  story: the storyline's final target if it pays, else first_ok."""
+        p = self.p
+        ok = lambda x: abs(x - entry) / risk >= min_rr and (p.target_max_rr <= 0 or abs(x - entry) / risk <= p.target_max_rr)
+        if p.target_mode == "story" and m.targets:
+            st = m.targets[-1]
+            if ((st > entry) if m.dir > 0 else (st < entry)) and ok(st):
+                return st, "story"
+        if abs(nearest - entry) / risk >= min_rr:
+            return nearest, "nearest"
+        for x in target_candidates(entry, m.dir, books, structs):
+            if ok(x):
+                return x, "further"
+        return None, None
+
+    def _opp_block(self, entry, tgt, d, risk):
+        lim = entry + d * self.p.opp_block_r * risk
+        for tf in ("D", "W", "M"):
+            bk = self.books.get(tf)
+            if bk is None:
+                continue
+            for lv in bk.active:
+                if lv.retired or lv.state not in FRESH_STATES or ((lv.role == SELL) != (d > 0)):
+                    continue
+                x = lv.price
+                if (d > 0 and entry < x < min(tgt, lim)) or (d < 0 and max(tgt, lim) < x < entry):
+                    return True
+        return False
+
     def _make(self, tf_e, i, m, bias, model, entry, far, zone_h, zone, long, immediate=False, pv=None):
         p, pip = self.p, pip_size(self.pair)
         buf = max(p.stop_buffer_min_pips * pip, p.stop_buffer_zone_frac * zone_h)         # S2 / 04 s7
@@ -154,9 +183,17 @@ class EntryEngine:
         tgt = next_target(entry, m.dir, books, structs, p.tol_overlap_frac)
         if tgt is None:
             self._rej("no_target"); return None
+        min_rr = p.ct_min_rr if ladder == "CT" else p.min_rr
+        tkind = "nearest"
+        if p.target_mode != "nearest":                                                   # ENGINE_ALIGNMENT (c): farther liquidity instead of a lower min_rr
+            tgt, tkind = self._far_target(entry, m, books, structs, risk, min_rr, tgt)
+            if tgt is None:
+                self._rej("min_rr"); return None
         rr = abs(tgt - entry) / risk
-        if rr < (p.ct_min_rr if ladder == "CT" else p.min_rr):
+        if rr < min_rr:
             self._rej("min_rr"); return None
+        if p.opp_block_r > 0 and self._opp_block(entry, tgt, m.dir, risk):               # ENGINE_ALIGNMENT (f): spec/02 4.3 hard block
+            self._rej("opp_fresh_htf_level"); return None
         s = self.structs[tf_e]
         idm = find_inducement(s, m.dir, pv.idx if pv else i, p.idm_lookback_bars) is not None
         higher = HTF_OF.get(tf_e)
@@ -166,7 +203,9 @@ class EntryEngine:
         if ladder == "CT" and p.ct_require_zone_kl and not on_htf_kl:                    # spec/05 A4 optional filter
             self._rej("ct_zone_not_on_kl"); return None
         flags = dict(bias["flags"], counter_trend=bool(bias.get("ct_flag", False)), ladder=ladder, inducement=idm, entry_on_htf_kl=on_htf_kl, a_plus_alignment=bias["a_plus_alignment"],
-                     visible_target=True, story_grade=bias["grade"], model=model)
+                     visible_target=True, story_grade=bias["grade"], model=model, align_score=int(bias.get("aligned_tfs", 0)))
+        if p.target_mode != "nearest":
+            flags["target_kind"] = tkind
         score = {"LOW": 1, "MEDIUM": 2, "HIGH": 3}[bias["grade"]] + (2 if bias["a_plus_alignment"] else 0) \
             + (1 if idm else 0) + (1 if on_htf_kl else 0) + (1 if flags.get("overlap") else 0) \
             + (p.fresh_bonus if not flags.get("not_fresh") else 0) + 1 \

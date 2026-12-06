@@ -49,6 +49,8 @@ class Machine:
     target_ref: Optional[float] = None
     inval_price: Optional[float] = None
     t_formed: object = None
+    h1_tap: Optional[int] = None      # ENGINE_ALIGNMENT (b): first H1 bar touching K inside the rejection candle
+    h1_ref: object = None             # H1 breakout reference (R, or R2 for a same-candle R)
 
 
 class StoryEngine:
@@ -121,6 +123,43 @@ class StoryEngine:
             self._step_L(m, j, retro=True)
             if m.state in (CONFIRMED, IDLE):
                 break
+        if self.p.d_confirm_h1 and B == "D" and "1H" in self.mtf:        # ENGINE_ALIGNMENT (b): H1 reference anchored at the first H1 tap of K
+            Hb = self.mtf["1H"]
+            lo1 = int(np.searchsorted(Hb.end, start, side="right"))
+            hi1 = int(np.searchsorted(Hb.end, end, side="right"))
+            tap1 = hi1
+            for j in range(lo1, hi1):
+                if (d < 0 and Hb.h[j] >= K.price) or (d > 0 and Hb.l[j] <= K.price):
+                    tap1 = j
+                    break
+            r1 = breakout_reference(Hb.c, Hb.h, Hb.l, tap1, d, self.p.swing_n, K.price, d > 0, self.p.max_lookback_bars)
+            if r1 is not None:
+                m.h1_tap, m.h1_ref = tap1, (r1["R2"] if r1["same_candle"] else r1["R"])
+            if m.state in (PENDING, CHOCH_ONLY):
+                for j in range(tap1, hi1):                              # same-period H1 breaks (retro, all bars closed)
+                    self._step_h1(m, j)
+                    if m.state != PENDING and m.state != CHOCH_ONLY:
+                        break
+
+    def on_h1_close(self, j):
+        """ENGINE_ALIGNMENT (b): called once per closed H1 bar (after the HTF events of that close)."""
+        Hb = self.mtf["1H"]
+        for m in list(self.live):
+            if m.B == "D" and m.state in (PENDING, CHOCH_ONLY) and Hb.end[j] > m.rej_end:
+                self._step_h1(m, j)
+
+    def _step_h1(self, m, j):
+        ref = m.h1_ref
+        if ref is None:
+            return
+        c = self.mtf["1H"].c[j]
+        eps = self.p.break_eps
+        if (m.dir > 0 and c > ref.price + eps) or (m.dir < 0 and c < ref.price - eps):
+            self._confirm(m, j, ref, ltf="1H", tap=m.h1_tap)
+            m.flags["h1_confirm"] = True
+            order = ["LOW", "MEDIUM", "HIGH"]
+            g = {"HIGH": 2, "MEDIUM": 1, "LOW": 0}[m.grade]
+            m.grade = order[max(0, g - self.p.h1_confirm_grade_steps)]
 
     # ------------------------------------------------------------------ L bar closes (T3-T6, T7)
     def on_L_close(self, B, jl):
@@ -155,8 +194,9 @@ class StoryEngine:
             elif self.p.t8_done and m.targets and ((m.dir > 0 and h >= m.targets[-1]) or (m.dir < 0 and l <= m.targets[-1])):
                 m.state = DONE                                            # T8 final target tagged
 
-    def _confirm(self, m, j, ref):
-        Bb, Lb = self.mtf[m.B], self.mtf[m.L]
+    def _confirm(self, m, j, ref, ltf=None, tap=None):
+        Bb, Lb = self.mtf[m.B], self.mtf[ltf or m.L]
+        tap_idx = m.tap_idx if tap is None else tap
         pb = Bb.count_ended_before(Lb.end[j])            # B bar containing this L close (causal count)
         m.periods_after = pb - m.rej_idx
         m.grade = grade_from_periods(m.periods_after, self.p.grade_high_max_periods)
@@ -165,12 +205,12 @@ class StoryEngine:
         m.flags["choch_first"] = m.state == CHOCH_ONLY
         # sweep before break (3.2): wick beyond prior opposite pivot, close back
         kind = "L" if m.dir > 0 else "H"
-        pv = [p for p in pivots_before(Lb.c, m.tap_idx, self.p.swing_n) if p.kind == kind]
+        pv = [p for p in pivots_before(Lb.c, tap_idx, self.p.swing_n) if p.kind == kind]
         if not pv:
-            pv = [p for p in pivots_from_closes(Lb.c[:m.tap_idx], self.p.swing_n) if p.kind == kind]
+            pv = [p for p in pivots_from_closes(Lb.c[:tap_idx], self.p.swing_n) if p.kind == kind]
         if pv:
             q = pv[-1].price
-            for x in range(m.tap_idx, j + 1):
+            for x in range(tap_idx, j + 1):
                 if (m.dir > 0 and Lb.l[x] < q <= Lb.c[x]) or (m.dir < 0 and Lb.h[x] > q >= Lb.c[x]):
                     m.flags["sweep_before_break"] = True
         m.state = CONFIRMED
@@ -197,6 +237,8 @@ class StoryEngine:
         w, dd, h4 = dirs.get("W") == d, dirs.get("D") == d, dirs.get("4H") == d
         if mode == "none":
             return True
+        if mode == "grade":                    # ENGINE_ALIGNMENT (a): alignment is a grade; optional minimum count of agreeing stack TFs
+            return self.align_score(dirs, d) >= self.p.min_align_score
         if mode == "2of3":
             return (w + dd + h4) >= 2
         if mode == "HTF":                      # why-not-aligned: only the HTF trend (W agrees, M does not oppose) gates; D/4H are what the storyline itself resolves
@@ -204,6 +246,10 @@ class StoryEngine:
         if mode == "HTFM":                     # W agrees or (W flat and M agrees)
             return (w and dirs.get("M", 0) in (0, d)) or (dirs.get("W", 0) == 0 and dirs.get("M", 0) == d)
         return w and dd and (h4 or not self.p.gate_h4_required or mode == "WD")
+
+    def align_score(self, dirs, d):
+        """number of stack TFs (M/W/D/4H, + 3D if on) whose MRB direction agrees with d."""
+        return sum(1 for tf in self.p.stack_tfs() if dirs.get(tf) == d)
 
     def bias(self, dirs):
         """5.1/5.3: highest-B CONFIRMED storyline whose direction passes the alignment gate."""

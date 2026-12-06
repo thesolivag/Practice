@@ -39,7 +39,7 @@ class Params:
     allow_h4_origin: bool = False
     grade_high_max_periods: int = 2    # GRADE_NEXT_PERIOD_BARS 1-2 HIGH, >=3 MEDIUM, 0 LOW
     pending_max_b_bars: Optional[int] = None   # PENDING_MAX_B_BARS (none)
-    gate_mode: str = "WD4"             # WD4 | WD | 2of3 | none | HTF | HTFM | counter_trend  (spec/03 s5.3; counter_trend = WD4 with-trend ladder PLUS the separate CT ladder, spec/05 A)
+    gate_mode: str = "WD4"             # WD4 | WD | 2of3 | none | HTF | HTFM | grade | counter_trend  (grade: see min_align_score)  (spec/03 s5.3; counter_trend = WD4 with-trend ladder PLUS the separate CT ladder, spec/05 A)
     t8_done: bool = True               # T8: CONFIRMED -> DONE when the final storyline target is tagged (False: stays CONFIRMED until invalidated/superseded)
     gate_h4_required: bool = True      # GATE_H4_REQUIRED
     overlap_no_bo: bool = False        # OVERLAP_NO_BO (not implemented: always False, see COVERAGE)
@@ -93,6 +93,16 @@ class Params:
     cancel_gap_beyond_stop: bool = True   # VERIFICATION V1: a limit whose bar OPENS at/beyond the stop is cancelled (no valid fill). False = legacy defect: filled at the open, then 'stopped' at the stop price = phantom +1R.
     fill_through_pips: float = 0.0     # limit fill rule: 0 = fills when the bar's low/high TOUCHES the limit (<=); x>0 = needs to trade x pips beyond it (profit_eval.py test)
     same_bar_priority: str = "stop"    # conservative: if stop and target both inside one bar, stop first
+    # ---- ENGINE_ALIGNMENT (kk2/telegram/ENGINE_ALIGNMENT.md): findings from Kevin's real Telegram trades, all default OFF / neutral
+    min_align_score: int = 0           # (a) gate_mode="grade": the alignment gate becomes a grade; a storyline passes when >= this many of the stack TFs (M/W/D/4H) agree. 0 = no filter. Every order stores flags['align_score'] in any gate mode
+    d_confirm_h1: bool = False         # (b) a D storyline may also be confirmed by an H1 close beyond the H1 breakout reference (anchored at the first H1 tap of K), not only by the 4H breakout; flagged h1_confirm, lower grade
+    h1_confirm_grade_steps: int = 1    # (b) story grade is lowered this many steps (HIGH->MEDIUM->LOW) when the H1 break confirmed it
+    target_mode: str = "nearest"       # (c) nearest = nearest un-swept target (spec 7.3, unchanged) | first_ok = nearest candidate (B-TF fresh level or un-swept B/L swing) that pays >= min_rr, further out instead of relaxing min_rr | story = the storyline's final target (03 s7) whenever it lies beyond the entry and pays >= min_rr, else first_ok
+    target_max_rr: float = 0.0         # (c) first_ok/story: candidates beyond this RR are skipped (0 = no cap)
+    partial_r: float = 0.0             # (e) bank partial_frac of the position when price reaches +partial_r R (0 = off). Not on the fill bar (its far extreme may precede the fill); stop-first when stop and partial share a bar
+    partial_frac: float = 0.5
+    be_r: float = 0.0                  # (e) move the stop to the entry (break-even) once price reached +be_r R; effective from the NEXT bar (0 = off)
+    opp_block_r: float = 0.0           # (f) skip an order if a FRESH opposing D/W/M key level lies between entry and target within opp_block_r R of the entry (spec/02 4.3 hard block; 0 = off)
     grade_a_plus_min: int = 8
     grade_a_min: int = 5
 
@@ -167,5 +177,10 @@ PARAM_SOURCES: Dict[str, tuple] = {
     "ct_grade_penalty/max_grade": (2, "spec/05 A4", "counter trade is lower grade; never A+"),
     "ct_require_fresh/next_period/zone_kl": (True, "spec/05 A4", "fresh is on; next-period and zone-on-KL are optional filters, default off"),
     "engulf_bias/eb_*": (False, "spec/05 C (asm-trade-review 960-1180, 1830-1945)", "separate module, default off"),
+    "min_align_score + gate_mode=grade": (0, "ENGINE_ALIGNMENT (a)", "alignment as a grade: his full W+D+4H alignment in only 27% of trades; align_score flag always stored"),
+    "d_confirm_h1/h1_confirm_grade_steps": (False, "ENGINE_ALIGNMENT (b), REPORT rec 4", "H1 breakout confirms a D storyline at a lower grade"),
+    "target_mode/target_max_rr": ("nearest", "ENGINE_ALIGNMENT (c), REPORT rec 2", "farther liquidity target instead of relaxing min_rr"),
+    "partial_r/partial_frac/be_r": (0.0, "ENGINE_ALIGNMENT (e), REPORT rec 6", "partial + break-even exit management; default single target"),
+    "opp_block_r": (0.0, "ENGINE_ALIGNMENT (f), spec/02 4.3, REPORT rec 5", "hard block into a fresh opposing D/W/M level"),
     "retest_bos/rb_*": (False, "spec/05 D (asm-weekly-recap 736-770)", "separate module, default off"),
 }

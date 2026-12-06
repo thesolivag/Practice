@@ -149,3 +149,20 @@ Truth set 85 items, 50/50 split A (43) / B (42). Both changes default OFF; `pyth
 | C7 | `Params.dir_protected` (False = off): an opposite break flips direction only past the protected swing, else CHOCH | sticky weekly/monthly bias (EURGBP W, USDCAD M) | bias k2 21/23 -> 19/23 (A 10/12 -> 9/12; B 11/11 -> 10/11) | rejected; flag kept, not in `CT_FIX` |
 
 Engine defaults and replay hold-out are untouched.
+
+
+---
+
+# ENGINE_ALIGNMENT session: findings from Kevin's real Telegram trades as params (all default OFF / neutral)
+
+Full write-up and variant table: `kk2/telegram/ENGINE_ALIGNMENT.md` (script `kk2/telegram/align_eval.py`). Tests: `kk2/engine/tests/test_engine_alignment.py` (13 new; 108 pass).
+DEFAULT signals/trades verified bit-identical before/after on EURUSD, GBPJPY, AUDCAD (default and counter_trend), apart from the new `f_align_score` column.
+
+| id | param(s) | what | evidence (kk2/telegram/REPORT.md) |
+|---|---|---|---|
+| E-a | `gate_mode="grade"`, `min_align_score` (0) | alignment becomes a grade: a storyline passes when >= min_align_score of M/W/D/4H agree (0 = no filter); every order stores `flags.align_score` (count of agreeing stack TFs) in every gate mode | full W+D+4H alignment in 27% of his trades; STORY_GATED 86/243 |
+| E-b | `d_confirm_h1`, `h1_confirm_grade_steps` (1) | a D storyline can also be confirmed by an H1 close beyond the H1 breakout reference (anchored at the first H1 tap of K inside the rejection candle, same-candle -> R2), grade one step lower, flag `h1_confirm`; same-period H1 breaks found retroactively at the D close (all bars closed) | 48 trades PENDING on the 4H breakout; he enters on 1H/15m BOS/retest |
+| E-c | `target_mode` (nearest / first_ok / story), `target_max_rr` | instead of relaxing min_rr: first_ok = nearest candidate (fresh B-TF level or un-swept B/L swing) that pays >= min_rr; story = the storyline's final target when it pays, else first_ok; flag `target_kind` | min_rr is the largest blocker (39); his RR median 8.5, target 76 pips vs engine 48 |
+| E-d | existing `stop_buffer_min_pips`, `stop_min_total_pips` | stop = origin wick + buffer (unchanged code); variants only, distribution vs his reported | his FX median stop 8.9 pips |
+| E-e | `partial_r`, `partial_frac` (0.5), `be_r` | in-engine partial + break-even: current stop checked first, partial/BE triggers ignored on the fill bar, BE effective from the next bar; trade rows gain `partial`, `stop_frac` | 58% of his losers reached >= 1R first |
+| E-f | `opp_block_r` | spec/02 4.3 hard block: skip an order when a FRESH opposing D/W/M level lies between entry and target within opp_block_r R | REPORT rec 5 (level significance); PROFITABILITY s3 diagnostic |

@@ -109,6 +109,8 @@ class Engine:
         self.pend = [q for q in self.pend if q.state == "PENDING"]
 
     def _exit_check(self, ps, o_, h, l, t64, tl, close, same_bar=False):
+        if self.p.partial_r > 0 or self.p.be_r > 0:
+            return self._exit_check_managed(ps, o_, h, l, t64, tl, same_bar)
         o = ps["o"]
         long = o.dir > 0
         hit_stop = (l <= o.stop) if long else (h >= o.stop)
@@ -132,6 +134,53 @@ class Engine:
         self.trades.append(self._trade_row(ps, px, tl, reason, r))
         return True
 
+    def _exit_check_managed(self, ps, o_, h, l, t64, tl, same_bar):
+        """ENGINE_ALIGNMENT (e): partial at +partial_r R and/or stop to break-even after +be_r R, rest to the order's target.
+        Conservative bar rules (H1 cannot order events inside a bar): the current stop is checked first; partial / BE triggers are ignored on the
+        fill bar (its favourable extreme may have printed before the fill); a BE move takes effect from the next bar; the target is booked as in
+        the single-target path (also on the fill bar).  r = banked part + remaining fraction x exit R (in R of the original risk)."""
+        o = ps["o"]
+        long = o.dir > 0
+        e = ps["entry"]
+        risk = abs(e - o.stop)
+        if "cur_stop" not in ps:
+            ps.update(cur_stop=o.stop, got=0.0, rem=1.0, part_done=False, be_on=False)
+        if ps.pop("be_next", False):
+            ps["be_on"] = True
+            ps["cur_stop"] = e
+        st = ps["cur_stop"]
+        hit_stop = (l <= st) if long else (h >= st)
+        hit_tp = (h >= o.target) if long else (l <= o.target)
+        R = (lambda x: ((x - e) if long else (e - x)) / risk)
+        px = reason = None
+        if hit_stop and (not hit_tp or self.p.same_bar_priority == "stop"):
+            gap = (o_ <= st) if long else (o_ >= st)
+            px = (o_ if (gap and not same_bar) else st); reason = "stop" if not ps["be_on"] else "breakeven"
+        else:
+            fav = R(h if long else l)
+            if not same_bar and self.p.partial_r > 0 and not ps["part_done"] and fav >= self.p.partial_r:
+                ps["got"] += self.p.partial_frac * self.p.partial_r
+                ps["rem"] -= self.p.partial_frac
+                ps["part_done"] = True
+            if hit_tp:
+                px = o.target; reason = "target"
+            elif not same_bar and self.p.be_r > 0 and not ps["be_on"] and fav >= self.p.be_r:
+                ps["be_next"] = True
+        if px is None:
+            return False
+        r = ps["got"] + ps["rem"] * R(px)
+        ps["ambiguous"] = bool(hit_stop and hit_tp)
+        ps["stop_frac"] = ps["rem"] if reason in ("stop", "breakeven") else 0.0
+        d, stt = self._day(t64, o.ladder)
+        if r > 0:
+            stt["win"] = True
+        else:
+            stt["loss_r"] += r
+        row = self._trade_row(ps, px, tl, reason, r)
+        row.update(partial=ps["part_done"], stop_frac=ps["stop_frac"])
+        self.trades.append(row)
+        return True
+
     def _trade_row(self, ps, px, tl, reason, r):
         o = ps["o"]
         return {"pair": self.pair, "order": o.id, "story": o.story_id, "tf_e": o.tf_e, "model": o.model,
@@ -151,6 +200,10 @@ class Engine:
     # ------------------------------------------------------------------ ladders (spec/05)
     def _ladder_hooks(self, events, n):
         """per H1 close, after all higher-TF events of this close were applied."""
+        if self.p.d_confirm_h1:                                       # ENGINE_ALIGNMENT (b): H1 breakout of a D storyline
+            for _, _, tf, i in events:
+                if tf == "1H":
+                    self.story.on_h1_close(i)
         if self.eb is not None:
             for _, _, tf, i in events:
                 if tf == "4H":

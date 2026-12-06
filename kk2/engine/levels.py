@@ -194,3 +194,23 @@ def next_target(entry, side, books, structs, tol_frac=1e-4, use_overlap=True, ex
             if depth >= 2 and ((entry < price < t1) if side > 0 else (t1 < price < entry)):
                 return price
     return t1
+
+
+def target_candidates(entry, side, books, structs, exclude=None):
+    """ENGINE_ALIGNMENT (c): every candidate next_target() considers (fresh levels of `books`, un-swept swing wicks of `structs`) beyond the entry,
+    nearest first.  next_target(...)[use_overlap=False] == target_candidates(...)[0]."""
+    cands = set()
+
+    def inside(x):
+        return exclude is not None and exclude[0] <= x <= exclude[1]
+
+    for b in books:
+        for lv in b.active:
+            if lv.state in FRESH_STATES and ((lv.price > entry) if side > 0 else (lv.price < entry)) and not inside(lv.price):
+                cands.add(lv.price)
+    for s in structs:
+        for p in s.unswept:
+            if (side > 0 and p.kind == "H" and p.wick > entry) or (side < 0 and p.kind == "L" and p.wick < entry):
+                if not inside(p.wick):
+                    cands.add(p.wick)
+    return sorted(cands, key=lambda x: abs(x - entry))
