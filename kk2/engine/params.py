@@ -111,6 +111,11 @@ class Params:
     xau_stop_min_pips: float = 30.0    # $3 stop-length floor (mine: his XAU stops p25 $4.8, min ~$3; the FX 5-pip floor scaled)
     xau_stop_cap_pips: float = 320.0   # spec/04 s4: XAU cap 32 pts for 4H (2H uses it too)
     xau_stop_cap_ltf_pips: float = 100.0   # spec/04 s4: XAU 10 pts for 1H/30m entries (15m too)
+    # ---- FORENSICS (kk2/telegram/FORENSICS.md): concept fixes from Kevin's own setups, all default OFF / neutral
+    entry_model: str = "cm"            # F3: cm = continuation-model origin zone (spec/04 2.1) | bo_retest = limit at the broken entry-TF swing close (his 'break out retest', post 5777)
+    bo_stop_pips: float = 10.0         # F3: stop distance beyond the retest level, FX pips (his drawn stops: median 8-11 pips by pair class, VERIFY_M1 s4; 'usually 5/10/14 pips', post 1528)
+    bo_stop_pips_xau: float = 65.0     # F3: XAUUSD ($6.5; his median $6.4)
+    bo_htf_gate: bool = True           # F3: the retest level must pass the same HTF-zone test as a CM zone (inside the rejection candle or on a next-higher-TF KL)
     grade_a_plus_min: int = 8
     grade_a_min: int = 5
 
@@ -199,5 +204,7 @@ PARAM_SOURCES: Dict[str, tuple] = {
     "exec_tf": ("auto", "ENGINE_M15", "fills/exits on the finest base bar (M15); '1H' reproduces the H1-file engine exactly"),
     "ltf_refine/ltf_require_idm_15m": (False, "ENGINE_M15; spec/04 s2.6 refinement, course reviews/live trades", "30m V-shape inside the 4H/2H zone, else 15m with inducement; default off"),
     "xau_*": ("pip 0.10, buffer $1, floor $3, cap $32 (4H/2H) / $10 (1H and below)", "spec/04 s4/s7, REPORT rec 7", "floor is mine"),
+    "entry_model/bo_*": ("cm", "FORENSICS F3 (post 5777 'my entries are simply break out retest')", "bo_retest = limit at the broken swing; fixed stop 10 pips FX / $6.5 XAU (his medians); default cm"),
+    "t8_done=False": (True, "FORENSICS F1 (storyline lifecycle)", "a CONFIRMED storyline stays alive after its final target is tagged, until invalidated or superseded"),
     "retest_bos/rb_*": (False, "spec/05 D (asm-weekly-recap 736-770)", "separate module, default off"),
 }

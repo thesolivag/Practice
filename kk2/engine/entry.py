@@ -116,7 +116,10 @@ class EntryEngine:
             if b.idx == i and b.dir == m.dir:
                 brk.append(b)
         if brk:
-            out = self._cm(tf_e, i, m, bias, brk[-1], long) or out
+            if self.p.entry_model == "bo_retest":                # FORENSICS F3: limit at the broken swing itself (his 'break out retest'), not at the leg's origin
+                out = self._bo_retest(tf_e, i, m, bias, brk[-1], long) or out
+            else:
+                out = self._cm(tf_e, i, m, bias, brk[-1], long) or out
         if self.p.enable_engulf_model and i >= 1:
             c1 = (bars.o[i - 1], bars.h[i - 1], bars.l[i - 1], bars.c[i - 1])
             c2 = (bars.o[i], bars.h[i], bars.l[i], bars.c[i])
@@ -163,6 +166,21 @@ class EntryEngine:
         if not self._in_htf(m, body_lo, body_hi, tf_e):
             self._rej("outside_htf_zone"); return None
         return self._make(tf_e, i, m, bias, "CM", near, far, body_hi - body_lo, (body_lo, body_hi), long, pv=pv)
+
+    def _bo_retest(self, tf_e, i, m, bias, brk, long):
+        """FORENSICS F3 (default off): Kevin's 'my entries are simply break out retest' (post 5777).  The entry-TF close that broke the last
+        swing in the story direction arms a limit AT that swing's close price (the line-chart breakout level), not at the origin of the leg.
+        Stop = a fixed distance beyond the level (his drawn stops: median ~8-11 pips FX, ~$6.4 XAU, VERIFY_M1 s4); target / RR / caps as CM."""
+        p, pip = self.p, pip_size(self.pair)
+        lvl = brk.level
+        if self.trace is not None:
+            self._ctx.update(zone=(lvl, lvl), far=None, brk_level=lvl)
+        if p.bo_htf_gate and not self._in_htf(m, lvl, lvl, tf_e):
+            self._rej("outside_htf_zone"); return None
+        buf_pips, _ = stop_rules(self.pair, p)
+        sp = p.bo_stop_pips_xau if self.pair == "XAUUSD" else p.bo_stop_pips
+        far = lvl - (sp - buf_pips) * pip if long else lvl + (sp - buf_pips) * pip
+        return self._make(tf_e, i, m, bias, "BO", lvl, far, 0.0, (lvl, lvl), long)
 
     def _far_target(self, entry, m, books, structs, risk, min_rr, nearest):
         """first_ok: nearest candidate paying >= min_rr (and <= target_max_rr if set).  story: the storyline's final target if it pays, else first_ok."""
