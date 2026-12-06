@@ -6,15 +6,30 @@ from .levels import next_target, target_candidates, FRESH_STATES, SELL
 from .structure import find_inducement
 
 
-HTF_OF = {"1H": "4H", "2H": "4H", "4H": "D"}          # next-higher TF whose key level the entry zone should sit on (04 s2.6)
+HTF_OF = {"15m": "1H", "30m": "1H", "1H": "4H", "2H": "4H", "4H": "D"}          # next-higher TF whose key level the entry zone should sit on (04 s2.6)
 
 
 def pip_size(pair):
-    return 0.01 if "JPY" in pair else 0.0001
+    return 0.1 if pair == "XAUUSD" else 0.01 if "JPY" in pair else 0.0001      # XAU pip = $0.10 (REPORT rec 7, telegram/build.pip)
 
 
-def stop_cap_pips(pair, p):
+def stop_cap_pips(pair, p, tf_e="4H"):
+    if pair == "XAUUSD":                                                        # spec/04 s4: 32 pts for 4H, 10 pts for 1H/30m entries
+        return p.xau_stop_cap_pips if tf_e in ("4H", "2H") else p.xau_stop_cap_ltf_pips
     return p.stop_cap_jpy_pips if "JPY" in pair else p.stop_cap_fx_pips        # S3
+
+
+def ct_stop_cap_pips(pair, p, tf_e="4H"):
+    if pair == "XAUUSD":                                                        # same CT/WT ratio as FX (15/20)
+        return stop_cap_pips(pair, p, tf_e) * p.ct_stop_cap_fx_pips / p.stop_cap_fx_pips
+    return p.ct_stop_cap_jpy_pips if "JPY" in pair else p.ct_stop_cap_fx_pips
+
+
+def stop_rules(pair, p):
+    """(buffer pips, stop-length floor pips) by pair class."""
+    if pair == "XAUUSD":
+        return p.xau_stop_buffer_pips, p.xau_stop_min_pips
+    return p.stop_buffer_min_pips, p.stop_min_total_pips
 
 
 @dataclass
@@ -38,6 +53,7 @@ class Order:
     state: str = "PENDING"
     bars_pending: int = 0
     ladder: str = "WT"          # WT with-trend | CT counter-trend (spec/05 A) | EB engulf bias (C) | RB retest of BOS (D)
+    far: float = float("nan")    # far edge (wick extreme) of the origin zone, before the stop buffer (ENGINE_M15 ltf_refine)
 
 
 def zone_used_before_break(lows, highs, p, brk_i, near, long):
@@ -169,13 +185,14 @@ class EntryEngine:
 
     def _make(self, tf_e, i, m, bias, model, entry, far, zone_h, zone, long, immediate=False, pv=None):
         p, pip = self.p, pip_size(self.pair)
-        buf = max(p.stop_buffer_min_pips * pip, p.stop_buffer_zone_frac * zone_h)         # S2 / 04 s7
+        buf_pips, floor_pips = stop_rules(self.pair, p)
+        buf = max(buf_pips * pip, p.stop_buffer_zone_frac * zone_h)         # S2 / 04 s7
         stop = far - buf if long else far + buf
-        if p.stop_min_total_pips > 0 and abs(entry - stop) < p.stop_min_total_pips * pip:   # S2 variant: 5 pips is the stop LENGTH
-            stop = entry - p.stop_min_total_pips * pip if long else entry + p.stop_min_total_pips * pip
+        if floor_pips > 0 and abs(entry - stop) < floor_pips * pip:   # S2 variant: 5 pips is the stop LENGTH
+            stop = entry - floor_pips * pip if long else entry + floor_pips * pip
         risk = abs(entry - stop)
         ladder = bias.get("ladder", "WT")
-        cap = (p.ct_stop_cap_jpy_pips if "JPY" in self.pair else p.ct_stop_cap_fx_pips) if ladder == "CT" else stop_cap_pips(self.pair, p)
+        cap = ct_stop_cap_pips(self.pair, p, tf_e) if ladder == "CT" else stop_cap_pips(self.pair, p, tf_e)
         if risk / pip > cap:                                                             # S3: refine or skip (CT: ~15 pips, spec/05 A3)
             self._rej("stop_cap"); return None
         books = [b for b in (self.books.get(m.B), None if p.entry_target_books == "B" else self.books.get(m.L)) if b is not None]
@@ -215,7 +232,7 @@ class EntryEngine:
             grade = "A"
         self.n += 1
         o = Order(f"O{self.n}", m.id, self.pair, tf_e, m.dir, model, entry, stop, tgt, rr, self.mtf[tf_e].end[i],
-                  zone, flags, grade, score, immediate, ladder=ladder)
+                  zone, flags, grade, score, immediate, ladder=ladder, far=far)
         if not immediate:
             pass                                            # engine replaces older pending zone (newest wins, 04 2.1.4)
         return o

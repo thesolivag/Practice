@@ -38,3 +38,10 @@ Spec ambiguities resolved by me (documented in params.py): R2 geometry, zone gat
 - B 2H: I (`use_2h`; 2H bars on the 4H clock, CM/engulf entry models on 2H, HTF zone check against the 4H book).
 - C engulf bias: I (`engulf_bias`, ladder `EB`, entries on 2H/1H only). Thresholds (fresh D level or 4H level within 0.1% of a D level, 12 4H bars life) are mine.
 - D retest of BOS: I (`retest_bos`, ladder `RB`, with-trend; arms on the first H1 retest inside the forming D candle).
+
+## ENGINE_M15 (kk2/telegram/ENGINE_M15.md)
+- Base data M15: `Engine(pair, m15_frame, p)` detects the bar size; off-session pre-open Sunday M15 bars are dropped; H1 = UTC-hour buckets of M15, every higher TF from that H1 with the unchanged 17:00 NY resampler. On the 26 FX pairs this H1 equals the old H1 files exactly (all hours, all prices). `exec_tf="1H"` reproduces the H1-file engine bit for bit (tests/test_m15.py).
+- Execution on M15 (`exec_tf="auto"`): pending fills, stop-vs-target order, partial/BE are managed per M15 bar; a stop and target inside one M15 bar = stop-first, flagged `ambiguous`.
+- Presets: `TAUGHT` (4H + 2H entries: the taught entry TFs), `TAUGHT_1H` (+1H, tighter-risk variant), `TAUGHT_LTF` (= TAUGHT + `ltf_refine`).
+- 04 s2.6 15m/30m refinement: I as `ltf_refine` (default off, engine/refine.py): 30m V-shape origin inside the armed 4H/2H zone, else 15m with inducement required. 04 s2.3 lower-TF breakout entry stays D.
+- XAUUSD: pip $0.10, buffer $1, floor $3 (mine), cap $32 for 4H/2H and $10 for 1H and below (spec/04 s4/s7).

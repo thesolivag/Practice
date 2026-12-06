@@ -18,8 +18,66 @@ import pandas as pd
 NY = "America/New_York"
 SHIFT = pd.Timedelta(hours=7)
 H1 = pd.Timedelta(hours=1)
+M15 = pd.Timedelta(minutes=15)
 TFS = ("1H", "2H", "4H", "D", "3D", "W", "M")
-TF_ORDER = {"M": 0, "W": 1, "3D": 2, "D": 3, "4H": 4, "2H": 5, "1H": 6}   # higher TF first at equal close time
+LTFS = ("30m", "15m")                                   # sub-H1 TFs, only buildable from M15 base data (ENGINE_M15)
+TF_ORDER = {"M": 0, "W": 1, "3D": 2, "D": 3, "4H": 4, "2H": 5, "1H": 6, "30m": 7, "15m": 8}   # higher TF first at equal close time
+
+
+def load_bars(path) -> pd.DataFrame:
+    """any OHLC csv(.gz) with a `time` column (bar OPEN time, UTC).  Same reader for the H1 files and the M15 files."""
+    return load_h1(path)
+
+
+def base_minutes(df) -> int:
+    """bar size of a loaded frame in minutes (median spacing inside sessions): 60 for the H1 files, 15 for M15."""
+    d = df["time"].diff().dropna()
+    return int(round(d[d <= pd.Timedelta(hours=1)].median() / pd.Timedelta(minutes=1))) if len(d) else 60
+
+
+def drop_off_session(df: pd.DataFrame) -> pd.DataFrame:
+    """drop bars outside the FX week (Sun 17:00 NY .. Fri 17:00 NY), i.e. bars whose shifted-clock day is a Saturday/Sunday.  The cTrader
+    M15 files carry a few pre-open Sunday bars right after the DST change (e.g. 2023-11-05 21:00 UTC = 16:00 NY) that the H1 files do not
+    have; kept, they would create a weekend D bar."""
+    S, _ = _shift_clock(df["time"])
+    return df[S.dt.dayofweek.values < 5].reset_index(drop=True)
+
+
+def m15_to_h1(m15: pd.DataFrame) -> pd.DataFrame:
+    """ENGINE_M15: H1 bars from M15 (UTC hour buckets, label = hour open).  Whole-hour UTC buckets are whole hours of the shifted
+    New York clock as well (the NY offset is a whole number of hours), so every higher TF built from this H1 (4H/2H/D/W/M, 17:00 NY roll)
+    is the same as before.  The cTrader M15 files aggregate to the old H1 files exactly (checked by tests/test_m15.py)."""
+    t = m15["time"]
+    key = t.dt.floor("1h")
+    g = pd.DataFrame({"key": key.values, "o": m15["open"].values, "h": m15["high"].values, "l": m15["low"].values,
+                      "c": m15["close"].values}).groupby("key", sort=True)
+    out = pd.DataFrame({"open": g["o"].first(), "high": g["h"].max(), "low": g["l"].min(), "close": g["c"].last()})
+    out.index.name = "time"
+    out = out.reset_index()
+    out["time"] = pd.to_datetime(out["time"], utc=True)
+    return out[["time", "open", "high", "low", "close"]]
+
+
+def resample_ltf(m15: pd.DataFrame, tf: str) -> pd.DataFrame:
+    """15m (identity) / 30m (UTC half-hour buckets) closed bars from M15, same schema as resample().  A 30m bar whose nominal end lies
+    beyond the last M15 bar's end is dropped (no partial bar)."""
+    t = m15["time"]
+    last_end = t.iloc[-1] + M15
+    if tf == "15m":
+        return pd.DataFrame({"start": t, "end": t + M15, "open": m15["open"], "high": m15["high"], "low": m15["low"],
+                             "close": m15["close"], "n": 1}).reset_index(drop=True)
+    if tf != "30m":
+        raise ValueError(tf)
+    key = t.dt.floor("30min")
+    g = pd.DataFrame({"key": key.values, "o": m15["open"].values, "h": m15["high"].values, "l": m15["low"].values,
+                      "c": m15["close"].values}).groupby("key", sort=True)
+    out = pd.DataFrame({"open": g["o"].first(), "high": g["h"].max(), "low": g["l"].min(), "close": g["c"].last(), "n": g["o"].size()})
+    out.index.name = "start"
+    out = out.reset_index()
+    out["start"] = pd.to_datetime(out["start"], utc=True)
+    out["end"] = out["start"] + pd.Timedelta(minutes=30)
+    out = out[out["end"] <= last_end]
+    return out[["start", "end", "open", "high", "low", "close", "n"]].reset_index(drop=True)
 
 
 def load_h1(path) -> pd.DataFrame:
@@ -119,3 +177,14 @@ class TFBars:
 
 def build_mtf(h1: pd.DataFrame, tfs=("1H", "4H", "D", "W", "M")) -> dict:
     return {tf: TFBars(tf, resample(h1, tf)) for tf in tfs}
+
+
+def build_mtf_m15(m15: pd.DataFrame, tfs=("1H", "4H", "D", "W", "M")) -> dict:
+    """ENGINE_M15: every TF from M15 base data.  H1 = m15_to_h1, then the unchanged H1 -> 2H/4H/D/3D/W/M resampler (so the old H1 results
+    are reproduced exactly); 15m/30m straight from M15."""
+    h1 = m15_to_h1(m15)
+    out = build_mtf(h1, [tf for tf in tfs if tf not in LTFS])
+    for tf in tfs:
+        if tf in LTFS:
+            out[tf] = TFBars(tf, resample_ltf(m15, tf))
+    return out

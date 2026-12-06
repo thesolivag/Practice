@@ -103,6 +103,14 @@ class Params:
     partial_frac: float = 0.5
     be_r: float = 0.0                  # (e) move the stop to the entry (break-even) once price reached +be_r R; effective from the NEXT bar (0 = off)
     opp_block_r: float = 0.0           # (f) skip an order if a FRESH opposing D/W/M key level lies between entry and target within opp_block_r R of the entry (spec/02 4.3 hard block; 0 = off)
+    # ---- ENGINE_M15 (kk2/telegram/ENGINE_M15.md): M15 base data, intra-hour execution, XAUUSD, LTF refinement
+    exec_tf: str = "auto"              # bar on which fills / exits / partial / BE are managed: auto = the finest base TF (15m when the engine is fed M15, 1H when fed H1); "1H" = the old H1 execution (regression mode: identical to the H1-file results)
+    ltf_refine: bool = False           # course refinement (asm reviews / live trades, NOT the taught base model): a 4H/2H CM zone is not traded directly; once price taps it, a 30m CM (break whose V-shape origin lies inside the zone) gives the entry; no 30m V-shape in the zone -> 15m CM with inducement required.  Needs M15 base data
+    ltf_require_idm_15m: bool = True   # 15m refinement only with a 15m inducement (course: 'inducement required on 15m')
+    xau_stop_buffer_pips: float = 10.0  # XAUUSD pip = 0.10 USD (REPORT rec 7).  spec/04 s7: XAU buffer 1.0-1.5 pts on 30m -> $1.0
+    xau_stop_min_pips: float = 30.0    # $3 stop-length floor (mine: his XAU stops p25 $4.8, min ~$3; the FX 5-pip floor scaled)
+    xau_stop_cap_pips: float = 320.0   # spec/04 s4: XAU cap 32 pts for 4H (2H uses it too)
+    xau_stop_cap_ltf_pips: float = 100.0   # spec/04 s4: XAU 10 pts for 1H/30m entries (15m too)
     grade_a_plus_min: int = 8
     grade_a_min: int = 5
 
@@ -123,6 +131,11 @@ class Params:
 DEFAULT = Params()
 PRE_ALIGN = replace(DEFAULT, target_mode="nearest")   # the default before ENGINE_ALIGNMENT (kk2/telegram/ENGINE_ALIGNMENT.md); every report written before it reproduces with this preset
 CT_FIX = replace(DEFAULT, target_mode="nearest", oc_gap_atr=0.12)     # component-validation proposals (CHANGES.md C6: oc_gap_atr; C7 dir_protected rejected, not in preset); opt-in, replay results of DEFAULT unchanged
+# ENGINE_M15 presets (feed the engine M15 bars; kk2/telegram/ENGINE_M15.md).  Course: the TAUGHT entry TFs are 4H and 2H (1H for tighter risk);
+# 15m/30m appear only as refinements in reviews / live trades.
+TAUGHT = replace(DEFAULT, use_2h=True, entry_tfs=(("M", ("4H",)), ("W", ("4H",)), ("D", ("4H",))))     # primary: 4H + 2H entries (use_2h inserts 2H after 4H)
+TAUGHT_1H = replace(DEFAULT, use_2h=True)                                                            # 4H + 2H + 1H (tighter-risk variant)
+TAUGHT_LTF = replace(TAUGHT, ltf_refine=True)                                                         # 4H/2H zone refined on 30m -> 15m (+IDM), scored separately
 LEGACY = replace(DEFAULT, target_mode="nearest", n6_exclude_rej_range=False, entry_target_books="BL", stop_buffer_min_pips=5.0, stop_buffer_zone_frac=0.5, stop_min_total_pips=0.0,
                  min_rr=4.0, zone_gate_htf_levels=False)     # the pre-diagnosis defaults (kk2/replay/CHANGES.md); kept for before/after runs
 
@@ -183,5 +196,8 @@ PARAM_SOURCES: Dict[str, tuple] = {
     "target_mode/target_max_rr": ("story", "ENGINE_ALIGNMENT (c), REPORT rec 2, spec/03 s7", "storyline final target (else the first liquidity paying min_rr) instead of relaxing min_rr; was nearest (PRE_ALIGN)"),
     "partial_r/partial_frac/be_r": (0.0, "ENGINE_ALIGNMENT (e), REPORT rec 6", "partial + break-even exit management; default single target"),
     "opp_block_r": (0.0, "ENGINE_ALIGNMENT (f), spec/02 4.3, REPORT rec 5", "hard block into a fresh opposing D/W/M level"),
+    "exec_tf": ("auto", "ENGINE_M15", "fills/exits on the finest base bar (M15); '1H' reproduces the H1-file engine exactly"),
+    "ltf_refine/ltf_require_idm_15m": (False, "ENGINE_M15; spec/04 s2.6 refinement, course reviews/live trades", "30m V-shape inside the 4H/2H zone, else 15m with inducement; default off"),
+    "xau_*": ("pip 0.10, buffer $1, floor $3, cap $32 (4H/2H) / $10 (1H and below)", "spec/04 s4/s7, REPORT rec 7", "floor is mine"),
     "retest_bos/rb_*": (False, "spec/05 D (asm-weekly-recap 736-770)", "separate module, default off"),
 }

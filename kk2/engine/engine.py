@@ -1,14 +1,17 @@
-"""Bar-by-bar H1 driver: no lookahead, deterministic.  Emits signals (orders) and trades with grade flags.
+"""Bar-by-bar driver: no lookahead, deterministic.  Emits signals (orders) and trades with grade flags.
 
-Per H1 close at t: (1) manage pending orders / open positions with the H1 bar; (2) reveal every higher-TF bar whose
+Base data: H1 (the old files) or M15 (ENGINE_M15).  From M15 the engine builds H1 by UTC hour buckets and every higher TF from that H1 with
+the unchanged resampler (17:00 New York roll), so all analysis TFs are identical to the H1-file engine; 15m/30m are built only for ltf_refine.
+Execution bar (params.exec_tf): 'auto' = the finest base bar (M15 when fed M15), '1H' = the old H1 execution.
+Per execution-bar close at t: (1) manage pending orders / open positions with that bar; (2) reveal every analysis-TF bar whose
 nominal end <= t (higher TF first at equal time) and push it through story -> levels -> structure; (3) on closed
 entry-TF bars with an aligned CONFIRMED storyline create orders (placed for the NEXT bars).
-Same-bar stop/target ambiguity: stop first (conservative, params.same_bar_priority).
+Same-bar stop/target ambiguity: stop first (conservative, params.same_bar_priority); every such exit is flagged `ambiguous`.
 """
 import numpy as np
 import pandas as pd
 
-from .bars import build_mtf, TF_ORDER
+from .bars import build_mtf, build_mtf_m15, drop_off_session, base_minutes, resample_ltf, TFBars, LTFS, TF_ORDER
 from .params import DEFAULT
 from .structure import LineStructure
 from .levels import LevelBook
@@ -24,12 +27,27 @@ class Result:
 
 class Engine:
     def __init__(self, pair, h1, params=DEFAULT):
+        """h1: a bar frame (time, open, high, low, close) of H1 bars (old files) or M15 bars (ENGINE_M15); the bar size is detected."""
         self.pair, self.p = pair, params
-        tfs = ["1H", "4H", "D", "W", "M"] + (["3D"] if params.use_3d else []) + (["2H"] if params.use_2h else [])
-        self.mtf = build_mtf(h1.reset_index(drop=True), tfs)
+        bars = h1.reset_index(drop=True)
+        self.base = "15m" if base_minutes(bars) == 15 else "1H"
+        if self.base == "15m":
+            bars = drop_off_session(bars)
+        if params.ltf_refine and self.base != "15m":
+            raise ValueError("ltf_refine needs M15 base data")
+        tfs = ["1H", "4H", "D", "W", "M"] + (["3D"] if params.use_3d else []) + (["2H"] if params.use_2h else []) \
+            + (list(LTFS) if params.ltf_refine else [])
+        self.mtf = build_mtf_m15(bars, tfs) if self.base == "15m" else build_mtf(bars, tfs)
+        self.xtf = self.base if params.exec_tf == "auto" else params.exec_tf
+        if self.xtf == "1H":
+            self.xb = self.mtf["1H"]
+        elif self.xtf == "15m" and self.base == "15m":
+            self.xb = self.mtf["15m"] if "15m" in self.mtf else TFBars("15m", resample_ltf(bars, "15m"))
+        else:
+            raise ValueError(f"exec_tf {params.exec_tf} with {self.base} base data")
         self.structs = {tf: LineStructure(tf, params.swing_n, params.break_eps) for tf in tfs}
-        self.mrb = {tf: LineStructure(tf, params.mrb_swing_n, params.break_eps, params.dir_protected) for tf in tfs if tf not in ("1H", "2H")}
-        self.books = {tf: LevelBook(tf, params) for tf in tfs if tf not in ("1H", "2H")}
+        self.mrb = {tf: LineStructure(tf, params.mrb_swing_n, params.break_eps, params.dir_protected) for tf in tfs if tf not in ("1H", "2H") + LTFS}
+        self.books = {tf: LevelBook(tf, params) for tf in tfs if tf not in ("1H", "2H") + LTFS}
         self.story = StoryEngine(params, self.mtf, self.books, self.structs)
         self.entry = EntryEngine(pair, params, self.mtf, self.structs, self.books)
         self.ptr = {tf: 0 for tf in tfs}
@@ -39,6 +57,10 @@ class Engine:
         self.ladder_machines = {}    # synthetic EB / RB machines (spec/05 C, D)
         self.eb = EngulfBias(self) if params.engulf_bias else None
         self.rb = RetestBOS(self) if params.retest_bos else None
+        self.refiner = None
+        if params.ltf_refine:
+            from .refine import LTFRefiner
+            self.refiner = LTFRefiner(self)
 
     # ------------------------------------------------------------------
     def dirs(self):
@@ -72,7 +94,7 @@ class Engine:
         self.pend = [q for q in self.pend if q.state == "PENDING"]
 
     def _manage(self, n):
-        b = self.mtf["1H"]
+        b = self.xb
         o_, h, l = b.o[n], b.h[n], b.l[n]
         t64, tl = b.end[n], b.start[n]
         # open positions first (those opened on earlier bars)
@@ -212,7 +234,12 @@ class Engine:
             for _, _, tf, i in events:
                 if tf == "D":
                     self.rb.on_d_close(i)
-            self.rb.on_h1_close(n, self.dirs())
+            if self.xtf == "1H":
+                self.rb.on_h1_close(n, self.dirs())
+            else:                                                     # M15 execution: once per revealed H1 close, with the H1 index
+                for _, _, tf, i in events:
+                    if tf == "1H":
+                        self.rb.on_h1_close(i, self.dirs())
 
     def _biases(self, dirs, t64):
         """with-trend bias first (unchanged), then the separate ladders.  Each carries `ladder`."""
@@ -241,38 +268,49 @@ class Engine:
 
     # ------------------------------------------------------------------
     def run(self):
-        b1 = self.mtf["1H"]
-        for n in range(b1.n):
-            t64 = b1.end[n]
+        xb = self.xb
+        m15 = self.xtf != "1H"
+        for n in range(xb.n):
+            if m15:
+                self._reveal(xb.start[n], n)        # catch-up after a data gap (bars that ended before this bar opened); normally empty
             self._manage(n)
-            events = []
-            for tf in self.ptr:
-                bars = self.mtf[tf]
-                while self.ptr[tf] < bars.n and bars.end[self.ptr[tf]] <= t64:
-                    events.append((bars.end[self.ptr[tf]], TF_ORDER[tf], tf, self.ptr[tf]))
-                    self.ptr[tf] += 1
-            events.sort()
-            entry_ev = []
-            for _, _, tf, i in events:
-                bars = self.mtf[tf]
-                if tf in self.story.build:
-                    self.story.on_B_close(tf, i)
-                for B in self.story.build:
-                    if LADDER[B] == tf:
-                        self.story.on_L_close(B, i)
-                if tf in self.books:
-                    self.books[tf].on_bar(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
-                    self.mrb[tf].update(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
-                self.structs[tf].update(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
-                if tf in ("4H", "2H", "1H"):
-                    entry_ev.append((tf, i))
-            self._ladder_hooks(events, n)
-            if entry_ev:
-                self._entry_stage(entry_ev, self.dirs(), n, t64)
+            self._reveal(xb.end[n], n)
         return self._result()
 
+    def _reveal(self, t64, n):
+        events = []
+        for tf in self.ptr:
+            bars = self.mtf[tf]
+            while self.ptr[tf] < bars.n and bars.end[self.ptr[tf]] <= t64:
+                events.append((bars.end[self.ptr[tf]], TF_ORDER[tf], tf, self.ptr[tf]))
+                self.ptr[tf] += 1
+        if not events:
+            return
+        events.sort()
+        entry_ev = []
+        for _, _, tf, i in events:
+            bars = self.mtf[tf]
+            if tf in self.story.build:
+                self.story.on_B_close(tf, i)
+            for B in self.story.build:
+                if LADDER[B] == tf:
+                    self.story.on_L_close(B, i)
+            if tf in self.books:
+                self.books[tf].on_bar(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
+                self.mrb[tf].update(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
+            self.structs[tf].update(bars.o[i], bars.h[i], bars.l[i], bars.c[i], bars.end[i])
+            if tf in ("4H", "2H", "1H"):
+                entry_ev.append((tf, i))
+            if self.refiner is not None and tf in LTFS:
+                self.refiner.on_ltf_close(tf, i, n)
+        self._ladder_hooks(events, n)
+        if entry_ev:
+            self._entry_stage(entry_ev, self.dirs(), n, t64)
+
     def _place(self, o, n):
-        b = self.mtf["1H"]
+        b = self.xb
+        if self.refiner is not None and self.refiner.intercept(o):     # ltf_refine: a 4H/2H CM zone arms a 30m/15m refinement instead of an order
+            return
         self.orders.append(o)
         if o.immediate:
             if self._allowed(o, b.end[n]):
