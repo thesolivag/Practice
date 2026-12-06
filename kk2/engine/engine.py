@@ -26,8 +26,9 @@ class Result:
 
 
 class Engine:
-    def __init__(self, pair, h1, params=DEFAULT):
-        """h1: a bar frame (time, open, high, low, close) of H1 bars (old files) or M15 bars (ENGINE_M15); the bar size is detected."""
+    def __init__(self, pair, h1, params=DEFAULT, trace=False):
+        """h1: a bar frame (time, open, high, low, close) of H1 bars (old files) or M15 bars (ENGINE_M15); the bar size is detected.
+        trace=True (FORENSICS debug tracing, no behaviour change): story / entry events and alignment-gate failures are collected in self.trace_*."""
         self.pair, self.p = pair, params
         bars = h1.reset_index(drop=True)
         self.base = "15m" if base_minutes(bars) == 15 else "1H"
@@ -57,6 +58,10 @@ class Engine:
         self.ladder_machines = {}    # synthetic EB / RB machines (spec/05 C, D)
         self.eb = EngulfBias(self) if params.engulf_bias else None
         self.rb = RetestBOS(self) if params.retest_bos else None
+        self.trace = trace
+        self.trace_gate = [] if trace else None
+        if trace:
+            self.story.trace, self.entry.trace = [], []
         self.refiner = None
         if params.ltf_refine:
             from .refine import LTFRefiner
@@ -260,6 +265,10 @@ class Engine:
         return out
 
     def _entry_stage(self, entry_ev, dirs, n, t64):
+        if self.trace:                                                 # FORENSICS: CONFIRMED storylines that the alignment gate blocks at this close
+            for m in self.story.live:
+                if m.state == CONFIRMED and not self.story._gate_ok(dirs, m.dir):
+                    self.trace_gate.append(dict(t=t64, id=m.id, B=m.B, dir=m.dir, dirs=dict(dirs), tfs=[tf for tf, _ in entry_ev]))
         for bias in self._biases(dirs, t64):
             for tf, i in entry_ev:
                 o = self.entry.on_tf_close(tf, i, bias)

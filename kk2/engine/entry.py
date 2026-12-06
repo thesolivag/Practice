@@ -89,9 +89,13 @@ class EntryEngine:
         self.pending = {}
         self.rejects = {}
         self.n = 0
+        self.trace = None              # FORENSICS debug tracing: a list -> every entry attempt / reject is appended (no behaviour change)
+        self._ctx = None
 
-    def _rej(self, why):
+    def _rej(self, why, **kw):
         self.rejects[why] = self.rejects.get(why, 0) + 1
+        if self.trace is not None:
+            self.trace.append(dict(ev="reject", why=why, **(self._ctx or {}), **kw))
 
     def on_tf_close(self, tf_e, i, bias):
         m = bias["machine"]
@@ -103,6 +107,8 @@ class EntryEngine:
         long = m.dir > 0
         out = None
         s = self.structs[tf_e]
+        if self.trace is not None:
+            self._ctx = dict(t=bars.end[i], tf=tf_e, story=m.id, B=m.B, dir=m.dir, ladder=bias.get("ladder", "WT"))
         brk = []
         for b in reversed(s.breaks):
             if b.idx < i:
@@ -140,6 +146,8 @@ class EntryEngine:
         pool = s.pivots if src else s.raw
         origin = [q for q in pool if q.kind == want and q.idx < brk.level_idx]
         if not origin:
+            if self.trace is not None:                          # tracing only (not counted in self.rejects)
+                self.trace.append(dict(ev="reject", why="no_origin_pivot", **self._ctx))
             return None
         pv = origin[-1]
         a = pv.idx - (self.p.zone_cluster - 1)
@@ -148,6 +156,8 @@ class EntryEngine:
         body_hi = max(max(bars.o[k], bars.c[k]) for k in rng)
         near = body_hi if long else body_lo
         far = min(bars.l[k] for k in rng) if long else max(bars.h[k] for k in rng)
+        if self.trace is not None:
+            self._ctx.update(zone=(body_lo, body_hi), far=far, brk_level=brk.level)
         if zone_used_before_break(bars.l, bars.h, pv.idx, i, near, long):
             self._rej("zone_used"); return None
         if not self._in_htf(m, body_lo, body_hi, tf_e):
@@ -194,21 +204,22 @@ class EntryEngine:
         ladder = bias.get("ladder", "WT")
         cap = ct_stop_cap_pips(self.pair, p, tf_e) if ladder == "CT" else stop_cap_pips(self.pair, p, tf_e)
         if risk / pip > cap:                                                             # S3: refine or skip (CT: ~15 pips, spec/05 A3)
-            self._rej("stop_cap"); return None
+            self._rej("stop_cap", entry=entry, stop=stop); return None
         books = [b for b in (self.books.get(m.B), None if p.entry_target_books == "B" else self.books.get(m.L)) if b is not None]
         structs = [self.structs[t] for t in (m.B, m.L) if t in self.structs]
         tgt = next_target(entry, m.dir, books, structs, p.tol_overlap_frac)
         if tgt is None:
-            self._rej("no_target"); return None
+            self._rej("no_target", entry=entry, stop=stop); return None
         min_rr = p.ct_min_rr if ladder == "CT" else p.min_rr
         tkind = "nearest"
         if p.target_mode != "nearest":                                                   # ENGINE_ALIGNMENT (c): farther liquidity instead of a lower min_rr
+            nearest_t = tgt
             tgt, tkind = self._far_target(entry, m, books, structs, risk, min_rr, tgt)
             if tgt is None:
-                self._rej("min_rr"); return None
+                self._rej("min_rr", entry=entry, stop=stop, nearest_target=nearest_t); return None
         rr = abs(tgt - entry) / risk
         if rr < min_rr:
-            self._rej("min_rr"); return None
+            self._rej("min_rr", entry=entry, stop=stop, target=tgt); return None
         if p.opp_block_r > 0 and self._opp_block(entry, tgt, m.dir, risk):               # ENGINE_ALIGNMENT (f): spec/02 4.3 hard block
             self._rej("opp_fresh_htf_level"); return None
         s = self.structs[tf_e]
@@ -233,6 +244,8 @@ class EntryEngine:
         self.n += 1
         o = Order(f"O{self.n}", m.id, self.pair, tf_e, m.dir, model, entry, stop, tgt, rr, self.mtf[tf_e].end[i],
                   zone, flags, grade, score, immediate, ladder=ladder, far=far)
+        if self.trace is not None:
+            self.trace.append(dict(ev="order", **(self._ctx or {}), order=o.id, entry=entry, stop=stop, target=tgt, rr=rr))
         if not immediate:
             pass                                            # engine replaces older pending zone (newest wins, 04 2.1.4)
         return o

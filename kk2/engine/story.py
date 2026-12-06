@@ -60,6 +60,12 @@ class StoryEngine:
         self.live: List[Machine] = []                 # non-terminal machines only (perf; identical behaviour)
         self.build = list(params.build_tfs) + (["4H"] if params.allow_h4_origin else [])
         self.n = 0
+        self.trace = None                             # FORENSICS debug tracing: a list -> machine events are appended (no behaviour change)
+
+    def _t(self, ev, m=None, t=None, **kw):
+        if self.trace is not None:
+            self.trace.append(dict(ev=ev, t=t, id=getattr(m, "id", None), B=getattr(m, "B", None), dir=getattr(m, "dir", None),
+                                   state=getattr(m, "state", None), **kw))
 
     # ------------------------------------------------------------------ B candle closes (T2, T7)
     def on_B_close(self, B, ib):
@@ -75,14 +81,17 @@ class StoryEngine:
             beyond = (m.dir < 0 and c > m.K.price) or (m.dir > 0 and c < m.K.price)
             if m.state in (PENDING, CHOCH_ONLY) and beyond:            # T6/T7: B close beyond K -> abandon
                 m.state = IDLE
+                self._t("abandon_B_close_beyond_K", m, end)
             elif m.state == CONFIRMED and beyond and B != "M":        # section 6 invalidation
                 m.state = INVALIDATED
+                self._t("invalidated_B_close_beyond_K", m, end)
         for side, d in ((SELL, -1), (BUY, +1)):
             r = reaction_level(self.books[B], start, h, l, c, side, start)
             if r is None:
                 continue
             K, fresh = r
             if self._collapse_overlap(B, K):                            # 2.3: effective origin = L(B)
+                self._t("overlap_collapse_skip", None, end, B_tf=B, side=d, K=K.price, K_kind=K.kind, K_tf=K.tf)
                 continue
             self._new_machine(B, L, ib, d, K, fresh, start, end, h, l)
 
@@ -106,10 +115,12 @@ class StoryEngine:
                 break
         ref = breakout_reference(Lb.c, Lb.h, Lb.l, tap_idx, d, self.p.swing_n, K.price, d > 0, self.p.max_lookback_bars)
         if ref is None:                                                 # N2 - no reference swing
+            self._t("no_reference_swing", None, end, B_tf=B, side=d, K=K.price, K_kind=K.kind)
             return
         for m in self.live:                                             # supersede older pending, same side
             if m.B == B and m.dir == d and m.state in (PENDING, CHOCH_ONLY):
                 m.state = DONE
+                self._t("superseded", m, end)
         self.n += 1
         m = Machine(f"{B}{ib}{'B' if d > 0 else 'S'}{self.n}", B, L, d, K, ib, end, (l, h), tap_idx, ref["R"],
                     ref["R2"], ref["same_candle"], t_formed=end)
@@ -119,6 +130,9 @@ class StoryEngine:
         m.target_ref = next_target(K.price, d, [self.books[B]], [self.structs[B]], self.p.tol_overlap_frac, False, excl)
         self.machines.append(m)
         self.live.append(m)
+        self._t("created", m, end, K=K.price, K_kind=K.kind, K_tf=K.tf, K_state=K.state_at(start), fresh=fresh, R=ref["R"].price,
+                R_t=Lb.end[ref["R"].idx], same_candle=ref["same_candle"], R2=(ref["R2"].price if ref["R2"] is not None else None),
+                tap_t=(Lb.end[tap_idx] if tap_idx < len(Lb.end) else None), target_ref=m.target_ref, rej_range=(l, h))
         for j in range(tap_idx, hi):                                    # early (same-period) breaks, buffered T3
             self._step_L(m, j, retro=True)
             if m.state in (CONFIRMED, IDLE):
@@ -182,17 +196,21 @@ class StoryEngine:
                     if m.state == PENDING and m.same_candle:
                         m.state = CHOCH_ONLY                              # T4 (CHoCH, 50-50, not a storyline)
                         m.flags["choch_seen"] = True
+                        self._t("choch_only", m, Lb.end[j])
                         return
                     self._confirm(m, j, ref)
                     return
             if m.target_ref is not None and ((m.dir > 0 and h >= m.target_ref) or (m.dir < 0 and l <= m.target_ref)):
                 m.state = IDLE                                            # T6 / N6 target tagged before breakout
+                self._t("abandon_target_tagged_before_breakout", m, Lb.end[j], target_ref=m.target_ref)
             return
         if m.state == CONFIRMED:
             if m.B == "M" and ((m.dir > 0 and c < m.inval_price) or (m.dir < 0 and c > m.inval_price)):
                 m.state = INVALIDATED                                     # 6: weekly close beyond monthly extreme
+                self._t("invalidated_monthly", m, Lb.end[j])
             elif self.p.t8_done and m.targets and ((m.dir > 0 and h >= m.targets[-1]) or (m.dir < 0 and l <= m.targets[-1])):
                 m.state = DONE                                            # T8 final target tagged
+                self._t("done_final_target", m, Lb.end[j])
 
     def _confirm(self, m, j, ref, ltf=None, tap=None):
         Bb, Lb = self.mtf[m.B], self.mtf[ltf or m.L]
@@ -222,13 +240,16 @@ class StoryEngine:
         t3 = next_target(t1, m.dir, [self.books[m.B]], [], self.p.tol_overlap_frac, False)
         ts = sorted({x for x in (t1, t2, t3) if x is not None}, reverse=m.dir < 0)
         m.targets = ts
+        self._t("confirmed", m, Lb.end[j], ltf=ltf or m.L, ref=ref.price, grade=m.grade, targets=list(ts))
         for o in self.live:                                                        # T7 / T8
             if o is m or o.B != m.B:
                 continue
             if o.state == CONFIRMED and o.dir == m.dir:
                 o.state = DONE
+                self._t("done_replaced_same_dir", o, Lb.end[j], by=m.id)
             elif o.state == CONFIRMED and o.dir != m.dir and GRADE_SCORE[m.grade] > GRADE_SCORE[o.grade]:
                 o.state = INVALIDATED
+                self._t("invalidated_by_opposite", o, Lb.end[j], by=m.id)
 
     # ------------------------------------------------------------------ bias (section 5)
     def _gate_ok(self, dirs, d):
