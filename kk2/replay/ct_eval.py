@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from kk2.engine.bars import load_h1
-from kk2.engine.params import DEFAULT
+from kk2.engine.params import PRE_ALIGN as DEFAULT   # pre-ENGINE_ALIGNMENT default (target_mode="nearest"), so the reports written with it reproduce
 from kk2.replay import run_replay as RR
 from kk2.replay import setup_score as SS
 

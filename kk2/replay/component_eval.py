@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 from kk2.engine.bars import load_h1
 from kk2.engine.engine import Engine
-from kk2.engine.params import DEFAULT, LEGACY, CT_FIX
+from kk2.engine.params import PRE_ALIGN as DEFAULT, LEGACY, CT_FIX   # pre-ENGINE_ALIGNMENT default, so the reports written with it reproduce
 from kk2.engine.levels import LevelBook, reaction_level, FRESH_STATES, SELL, BUY
 from kk2.engine.structure import LineStructure, breakout_reference
 

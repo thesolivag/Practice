@@ -4,7 +4,7 @@ import json, sys
 from dataclasses import replace
 from multiprocessing import Pool
 import pandas as pd
-from kk2.engine.params import DEFAULT
+from kk2.engine.params import PRE_ALIGN as DEFAULT   # pre-ENGINE_ALIGNMENT default (target_mode="nearest"), so the reports written with it reproduce
 from kk2.replay.run_replay import run_pair, PRICES
 from kk2.replay.diagnose import GT, TRAIN
 

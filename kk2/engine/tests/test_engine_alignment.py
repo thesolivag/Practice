@@ -13,7 +13,7 @@ from kk2.engine.bars import load_h1
 from kk2.engine.engine import Engine
 from kk2.engine.entry import Order
 from kk2.engine.levels import Level, LevelBook, FRESH, SELL, BUY, next_target, target_candidates
-from kk2.engine.params import DEFAULT, PARAM_SOURCES
+from kk2.engine.params import DEFAULT, PRE_ALIGN, PARAM_SOURCES
 from kk2.engine.story import StoryEngine, Machine, CONFIRMED, PENDING
 from kk2.engine.structure import LineStructure, Pivot
 from .helpers import mk_tf
@@ -26,7 +26,9 @@ STACK = ("M", "W", "D", "4H")
 # ------------------------------------------------------------------ defaults
 def test_defaults_neutral_and_documented():
     assert DEFAULT.gate_mode == "WD4" and DEFAULT.min_align_score == 0 and not DEFAULT.d_confirm_h1
-    assert DEFAULT.target_mode == "nearest" and DEFAULT.partial_r == 0 and DEFAULT.be_r == 0 and DEFAULT.opp_block_r == 0
+    assert DEFAULT.target_mode == "story" and PRE_ALIGN.target_mode == "nearest"           # the one default changed (ENGINE_ALIGNMENT.md, pre-registered rule)
+    assert PRE_ALIGN == __import__("dataclasses").replace(DEFAULT, target_mode="nearest")
+    assert DEFAULT.partial_r == 0 and DEFAULT.be_r == 0 and DEFAULT.opp_block_r == 0
     for k in ("min_align_score + gate_mode=grade", "d_confirm_h1/h1_confirm_grade_steps", "target_mode/target_max_rr", "partial_r/partial_frac/be_r", "opp_block_r"):
         assert k in PARAM_SOURCES
 

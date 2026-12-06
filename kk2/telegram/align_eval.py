@@ -29,12 +29,12 @@ from multiprocessing import Pool
 import numpy as np
 import pandas as pd
 
-from kk2.engine.params import DEFAULT
+from kk2.engine.params import PRE_ALIGN
 from kk2.engine.entry import pip_size
 from kk2.replay import profit_eval as PE
 from kk2.telegram.build import HERE, pip
 
-D = DEFAULT
+D = PRE_ALIGN                 # the engine default when this study was run (target_mode="nearest"); "default" below = this
 G2 = replace(D, gate_mode="grade", min_align_score=2)
 VARIANTS = OrderedDict([
     ("default", ("base", D)),

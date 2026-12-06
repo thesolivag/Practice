@@ -97,7 +97,7 @@ class Params:
     min_align_score: int = 0           # (a) gate_mode="grade": the alignment gate becomes a grade; a storyline passes when >= this many of the stack TFs (M/W/D/4H) agree. 0 = no filter. Every order stores flags['align_score'] in any gate mode
     d_confirm_h1: bool = False         # (b) a D storyline may also be confirmed by an H1 close beyond the H1 breakout reference (anchored at the first H1 tap of K), not only by the 4H breakout; flagged h1_confirm, lower grade
     h1_confirm_grade_steps: int = 1    # (b) story grade is lowered this many steps (HIGH->MEDIUM->LOW) when the H1 break confirmed it
-    target_mode: str = "nearest"       # (c) nearest = nearest un-swept target (spec 7.3, unchanged) | first_ok = nearest candidate (B-TF fresh level or un-swept B/L swing) that pays >= min_rr, further out instead of relaxing min_rr | story = the storyline's final target (03 s7) whenever it lies beyond the entry and pays >= min_rr, else first_ok
+    target_mode: str = "story"         # (c) DEFAULT CHANGED nearest -> story (ENGINE_ALIGNMENT.md: pre-registered TRAIN and TEST rule passed; PRE_ALIGN keeps "nearest").  nearest = nearest un-swept target (spec 7.3, unchanged) | first_ok = nearest candidate (B-TF fresh level or un-swept B/L swing) that pays >= min_rr, further out instead of relaxing min_rr | story = the storyline's final target (03 s7) whenever it lies beyond the entry and pays >= min_rr, else first_ok
     target_max_rr: float = 0.0         # (c) first_ok/story: candidates beyond this RR are skipped (0 = no cap)
     partial_r: float = 0.0             # (e) bank partial_frac of the position when price reaches +partial_r R (0 = off). Not on the fill bar (its far extreme may precede the fill); stop-first when stop and partial share a bar
     partial_frac: float = 0.5
@@ -121,8 +121,9 @@ class Params:
 
 
 DEFAULT = Params()
-CT_FIX = replace(DEFAULT, oc_gap_atr=0.12)     # component-validation proposals (CHANGES.md C6: oc_gap_atr; C7 dir_protected rejected, not in preset); opt-in, replay results of DEFAULT unchanged
-LEGACY = replace(DEFAULT, n6_exclude_rej_range=False, entry_target_books="BL", stop_buffer_min_pips=5.0, stop_buffer_zone_frac=0.5, stop_min_total_pips=0.0,
+PRE_ALIGN = replace(DEFAULT, target_mode="nearest")   # the default before ENGINE_ALIGNMENT (kk2/telegram/ENGINE_ALIGNMENT.md); every report written before it reproduces with this preset
+CT_FIX = replace(DEFAULT, target_mode="nearest", oc_gap_atr=0.12)     # component-validation proposals (CHANGES.md C6: oc_gap_atr; C7 dir_protected rejected, not in preset); opt-in, replay results of DEFAULT unchanged
+LEGACY = replace(DEFAULT, target_mode="nearest", n6_exclude_rej_range=False, entry_target_books="BL", stop_buffer_min_pips=5.0, stop_buffer_zone_frac=0.5, stop_min_total_pips=0.0,
                  min_rr=4.0, zone_gate_htf_levels=False)     # the pre-diagnosis defaults (kk2/replay/CHANGES.md); kept for before/after runs
 
 PARAM_SOURCES: Dict[str, tuple] = {
@@ -179,7 +180,7 @@ PARAM_SOURCES: Dict[str, tuple] = {
     "engulf_bias/eb_*": (False, "spec/05 C (asm-trade-review 960-1180, 1830-1945)", "separate module, default off"),
     "min_align_score + gate_mode=grade": (0, "ENGINE_ALIGNMENT (a)", "alignment as a grade: his full W+D+4H alignment in only 27% of trades; align_score flag always stored"),
     "d_confirm_h1/h1_confirm_grade_steps": (False, "ENGINE_ALIGNMENT (b), REPORT rec 4", "H1 breakout confirms a D storyline at a lower grade"),
-    "target_mode/target_max_rr": ("nearest", "ENGINE_ALIGNMENT (c), REPORT rec 2", "farther liquidity target instead of relaxing min_rr"),
+    "target_mode/target_max_rr": ("story", "ENGINE_ALIGNMENT (c), REPORT rec 2, spec/03 s7", "storyline final target (else the first liquidity paying min_rr) instead of relaxing min_rr; was nearest (PRE_ALIGN)"),
     "partial_r/partial_frac/be_r": (0.0, "ENGINE_ALIGNMENT (e), REPORT rec 6", "partial + break-even exit management; default single target"),
     "opp_block_r": (0.0, "ENGINE_ALIGNMENT (f), spec/02 4.3, REPORT rec 5", "hard block into a fresh opposing D/W/M level"),
     "retest_bos/rb_*": (False, "spec/05 D (asm-weekly-recap 736-770)", "separate module, default off"),

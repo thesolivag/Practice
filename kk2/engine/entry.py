@@ -142,7 +142,7 @@ class EntryEngine:
         """first_ok: nearest candidate paying >= min_rr (and <= target_max_rr if set).  story: the storyline's final target if it pays, else first_ok."""
         p = self.p
         ok = lambda x: abs(x - entry) / risk >= min_rr and (p.target_max_rr <= 0 or abs(x - entry) / risk <= p.target_max_rr)
-        if p.target_mode == "story" and m.targets:
+        if p.target_mode == "story" and getattr(m, "targets", None):
             st = m.targets[-1]
             if ((st > entry) if m.dir > 0 else (st < entry)) and ok(st):
                 return st, "story"
