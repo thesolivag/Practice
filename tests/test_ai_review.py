@@ -92,3 +92,39 @@ def test_false_free_text_is_not_published_as_evidence():
  d=decision();d['reasoning']='The candle closed above 99999';d['evidence']=['made up']
  v=validate(d,packet())
  assert '99999' not in v['reasoning'] and 'made up' not in str(v['evidence'])
+
+def test_telegram_read_retries_connection_failure(monkeypatch):
+ from slk import ai_review as a
+ import requests,time
+ from types import SimpleNamespace
+ monkeypatch.setenv('AI_REVIEW_TELEGRAM_BOT_TOKEN','test-only')
+ calls=[]
+ def post(*args,**kwargs):
+  calls.append(1)
+  if len(calls)<3:raise requests.ConnectionError('sensitive URL must not escape')
+  return SimpleNamespace(ok=True,status_code=200,json=lambda:{'ok':True,'result':{'id':1}})
+ monkeypatch.setattr(a.requests,'post',post);monkeypatch.setattr(time,'sleep',lambda _:None)
+ assert a.tg('getChat',{'chat_id':1})=={'id':1}
+ assert len(calls)==3
+
+def test_telegram_send_not_retried_on_uncertain_failure(monkeypatch):
+ from slk import ai_review as a
+ import requests
+ monkeypatch.setenv('AI_REVIEW_TELEGRAM_BOT_TOKEN','test-only')
+ calls=[]
+ def post(*args,**kwargs):
+  calls.append(1);raise requests.ConnectionError('sensitive URL must not escape')
+ monkeypatch.setattr(a.requests,'post',post)
+ with pytest.raises(RuntimeError,match='after 1 attempt') as exc:a.tg('sendMessage',{})
+ assert 'sensitive' not in str(exc.value) and len(calls)==1
+
+def test_telegram_read_does_not_retry_forbidden(monkeypatch):
+ from slk import ai_review as a
+ from types import SimpleNamespace
+ monkeypatch.setenv('AI_REVIEW_TELEGRAM_BOT_TOKEN','test-only')
+ calls=[]
+ def post(*args,**kwargs):
+  calls.append(1);return SimpleNamespace(ok=False,status_code=403,json=lambda:{'ok':False})
+ monkeypatch.setattr(a.requests,'post',post)
+ with pytest.raises(RuntimeError,match='403'):a.tg('getChat',{})
+ assert len(calls)==1

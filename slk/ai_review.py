@@ -19,13 +19,30 @@ ADDITIONAL REQUIRED SCHEMA: assessment must be WAIT_RETRACE, WAIT_CONFIRMATION, 
 
 def encode(x):return json.dumps(x,default=str,allow_nan=False)
 def tg(method,payload=None,files=None):
+    import time
     token=os.environ['AI_REVIEW_TELEGRAM_BOT_TOKEN'].strip()
-    try:
-        r=requests.post('https://api.telegram.org/bot'+token+'/'+method,data=payload or {},files=files,timeout=25)
-        data=r.json()
-        if not r.ok or not data.get('ok'):raise RuntimeError('Telegram '+method+' rejected (HTTP '+str(r.status_code)+')')
-        return data['result']
-    except requests.RequestException:raise RuntimeError('Telegram '+method+' connection failed') from None
+    # Only non-mutating identity/status reads may be retried automatically.
+    retryable=method in ('getMe','getChat','getWebhookInfo')
+    attempts=3 if retryable else 1
+    for attempt in range(attempts):
+        delay=min(2**attempt,4)
+        try:
+            r=requests.post('https://api.telegram.org/bot'+token+'/'+method,data=payload or {},files=files,timeout=25)
+            try:data=r.json()
+            except ValueError:data={}
+            if r.ok and data.get('ok'):return data['result']
+            transient=r.status_code in (429,500,502,503,504)
+            if retryable and transient and attempt+1<attempts:
+                retry_after=data.get('parameters',{}).get('retry_after',0)
+                if isinstance(retry_after,(int,float)) and retry_after>10:
+                    raise RuntimeError('Telegram '+method+' rate limited; retry deferred')
+                if isinstance(retry_after,(int,float)):delay=max(delay,retry_after)
+                time.sleep(delay);continue
+            raise RuntimeError('Telegram '+method+' rejected (HTTP '+str(r.status_code)+')')
+        except requests.RequestException:
+            if attempt+1<attempts:
+                time.sleep(delay);continue
+            raise RuntimeError('Telegram '+method+' connection failed after '+str(attempts)+' attempt(s)') from None
 
 def init_db():
     from . import db
