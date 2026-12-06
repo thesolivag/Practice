@@ -183,3 +183,8 @@ Pre-registered rule (align_eval.py docstring): a default changes only if a varia
 **DEFAULT change: `target_mode` "nearest" -> "story".** New preset `PRE_ALIGN = replace(DEFAULT, target_mode="nearest")`; `LEGACY` and `CT_FIX` pin "nearest".
 Every earlier report script (`profit_eval.py`, `ct_eval.py`, `run_replay.py`, `diagnose_trace.py`, `fp_global.py`, `component_eval.py`, `telegram/engine_run.py`) now imports `PRE_ALIGN as DEFAULT`, so their committed numbers reproduce unchanged.
 Engine tests: 108 pass (the integration no-lookahead tests now run the new default).
+
+## ENGINE_M15 (`kk2/telegram/ENGINE_M15.md`, `m15_eval.py`)
+- Engine accepts M15 bars (base detection, off-session Sunday pre-open bars dropped, H1 from UTC-hour buckets, higher TFs unchanged). `exec_tf="1H"` reproduces the H1-file engine exactly (all 26 pairs, 1,341 PRE_ALIGN trades); default execution on M15 bars (stop-first on a same-M15-bar stop/target, flagged).
+- New presets TAUGHT (4H+2H), TAUGHT_1H (+1H), TAUGHT_LTF (+`ltf_refine`, engine/refine.py). XAUUSD pip/stop class. DEFAULT behaviour on H1 input unchanged; `target_mode` stays `story`.
+- Result: primary (TAUGHT, story) net −0.217 R [−0.366, −0.064], 1,801 trades; coverage TRAIN −3, TEST +17. Neither 1H nor ltf_refine passes the TRAIN rule. No default changed.
