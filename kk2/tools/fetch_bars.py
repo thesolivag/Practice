@@ -54,6 +54,9 @@ def main(req_path, out):
     win = req.get("windows")
     if win:
         trades = json.loads(Path(win["trades"]).read_text())
+        if isinstance(trades, dict):  # {"trades": [...]} or {trade_id: {...}}
+            trades = trades.get("trades") or list(trades.values())
+        trades = [t for t in trades if isinstance(t, dict)]
         spans = {}
         for t in trades:
             if not t.get("pair") or not t.get("first_post_time"):

@@ -1,5 +1,44 @@
 {
- "full": {"periods": ["M15"], "start": "2022-12-01",
-          "pairs": ["AUDCAD","AUDCHF","AUDJPY","AUDUSD","CADCHF","CADJPY","CHFJPY","EURAUD","EURCAD","EURCHF","EURGBP","EURJPY","EURNZD","EURUSD","GBPAUD","GBPCAD","GBPCHF","GBPJPY","GBPNZD","GBPUSD","NZDCAD","NZDJPY","NZDUSD","USDCAD","USDCHF","USDJPY","XAUUSD"]},
- "windows": {"period": "M1", "trades": "kk2/telegram/kevin_trades.json", "before_days": 3, "after_days": 10}
+ "full": {
+  "periods": [
+   "M15"
+  ],
+  "start": "2022-12-01",
+  "pairs": [
+   "AUDCAD",
+   "AUDCHF",
+   "AUDJPY",
+   "AUDUSD",
+   "CADCHF",
+   "CADJPY",
+   "CHFJPY",
+   "EURAUD",
+   "EURCAD",
+   "EURCHF",
+   "EURGBP",
+   "EURJPY",
+   "EURNZD",
+   "EURUSD",
+   "GBPAUD",
+   "GBPCAD",
+   "GBPCHF",
+   "GBPJPY",
+   "GBPNZD",
+   "GBPUSD",
+   "NZDCAD",
+   "NZDJPY",
+   "NZDUSD",
+   "USDCAD",
+   "USDCHF",
+   "USDJPY",
+   "XAUUSD"
+  ]
+ },
+ "windows": {
+  "period": "M1",
+  "trades": "kk2/telegram/kevin_trades.json",
+  "before_days": 3,
+  "after_days": 10
+ },
+ "run": 2
 }
