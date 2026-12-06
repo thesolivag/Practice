@@ -352,6 +352,7 @@ def main():
     if sys.argv[1] == "classify":
         rows = classify(PRE17 + LIVE30)
         json.dump(rows, open(os.path.join(SCR, "classify.json"), "w"), indent=1, default=str)
+        json.dump(rows, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "forensics_classify.json"), "w"), indent=1, default=str)
         return
     ids = sys.argv[2].split(",") if len(sys.argv) > 2 else PRE17 + LIVE30
     T = trades()
