@@ -457,3 +457,11 @@ def test_dispatch_preserves_safe_upstream_status(code):
     def opener(req,timeout):
         raise urllib.error.HTTPError(req.full_url,code,'test',{},None)
     assert webapp.dispatch_live('test-token',opener)==code
+
+
+def test_ai_webhook_help_replies_without_dispatch(client, monkeypatch):
+    monkeypatch.setenv("AI_REVIEW_WEBHOOK_SECRET", "ai-s3cret")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", str(OWNER))
+    monkeypatch.setattr(webapp, "dispatch_ai_review", lambda tok, cmd: pytest.fail("help must not start a run"))
+    r = client.post("/telegram/ai-webhook", json=upd("/help"), headers={"X-Telegram-Bot-Api-Secret-Token": "ai-s3cret"}).json()
+    assert r["method"] == "sendMessage" and "/analyze" in r["text"] and "/ai_stats" in r["text"]

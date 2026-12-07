@@ -576,7 +576,7 @@ async def telegram_webhook(request: Request):
 # (secret_token = AI_REVIEW_WEBHOOK_SECRET); owner commands are then forwarded to the ai-review workflow at once
 # through GH_DISPATCH_TOKEN instead of waiting for the hourly poll. Reply is returned in the webhook body.
 import re as _re
-_AI_CMD = _re.compile(r"^/(analy[sz]e|ai_pause|ai_resume|ai_status|ai_stats|ai_review|pause|resume|status|stats)(?:@\w+)?(?:\s+([A-Za-z0-9._/-]{1,32}))?\s*$")
+_AI_CMD = _re.compile(r"^/(analy[sz]e|help|start|ai_pause|ai_resume|ai_status|ai_stats|ai_review|pause|resume|status|stats)(?:@\w+)?(?:\s+([A-Za-z0-9._/-]{1,32}))?\s*$")
 
 
 def ai_command(update: dict):
@@ -590,6 +590,8 @@ def ai_command(update: dict):
     if not m:
         return None
     name, arg = m.group(1), m.group(2)
+    if name in ("help", "start"):
+        return "", "Commands:\n/analyze PAIR - analysis now with fresh cTrader candles (e.g. /analyze EURUSD or /analyze JP225)\n/ai_stats - results of AI proposals (wins, losses, net R)\n/ai_status - what each pair is waiting for\n/ai_review - review all aligned pairs now\n/ai_pause and /ai_resume - pause or resume automatic reviews\n/help - this list\nShadow only: nothing here places a trade."
     if name.startswith("analy"):
         pair = _re.sub(r"[/._-]", "", arg or "").upper()
         if not _re.fullmatch(r"[A-Z0-9]{3,12}", pair):

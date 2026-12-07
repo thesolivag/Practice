@@ -188,6 +188,7 @@ def handle(text,now):
     elif text in ('/ai_status','/status'):
         cap=daily_cap()
         notify('AI shadow review: '+('paused' if get('paused',False) else 'active')+'\nWatching '+str(len(PAIRS))+' pairs.\nCalls today: '+str(get('calls:'+now.strftime('%Y-%m-%d'),0))+(' of cap '+str(cap) if cap else ' (no daily cap)')+'.\n'+waiting_text()+'\nOn-demand: /analyze PAIR uses fresh cTrader candles. No order-placement access.')
+    elif text in ('/help','/start'):notify('Commands:\n/analyze PAIR - analysis now with fresh cTrader candles (e.g. /analyze EURUSD or /analyze JP225)\n/ai_stats - results of AI proposals (wins, losses, net R)\n/ai_status - what each pair is waiting for\n/ai_review - review all aligned pairs now\n/ai_pause and /ai_resume - pause or resume automatic reviews\n/help - this list\nShadow only: nothing here places a trade.')
     elif text in ('/ai_stats','/stats'):notify(stats_text())
     elif text=='/ai_review':return True,None
     elif text.startswith('/analyze'):
