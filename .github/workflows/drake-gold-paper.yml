@@ -8,7 +8,7 @@ name: Drake gold paper signals (Telegram, alerts only)
 # GitHub's own schedule does not fire in this repo, so the sessions chain themselves (public repo: no minute cost):
 #   live until 12:25 UTC  -> starts live until 16:10 UTC
 #   live until 16:10 UTC  -> starts a wait job
-#   wait (<= 5h45 each)   -> starts another wait, or at 06:40 UTC Mon-Fri the morning live session
+#   wait (<= 5h45 each, answers /risk etc.) -> another wait, or at 06:40 UTC Mon-Fri the morning live session
 # A session never chains if another run of this workflow is already queued or running (no double chains).
 # To stop the chain: disable this workflow in the Actions tab. To restart it: run it with mode = wait.
 on:
@@ -32,39 +32,21 @@ jobs:
       - name: Which bot
         run: |
           if [ -n "${{ secrets.DRAKE_TELEGRAM_BOT_TOKEN }}" ]; then echo "Using DRAKE_TELEGRAM_BOT_TOKEN"; else echo "::warning::DRAKE_TELEGRAM_BOT_TOKEN not set: using TELEGRAM_BOT_TOKEN"; fi
-      - name: Wait for the next morning session
-        id: wait
-        if: inputs.mode == 'wait'
-        run: |
-          python3 - <<'PY'
-          import datetime as dt, os, time
-          now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
-          t = now.replace(hour=6, minute=40, second=0, microsecond=0)
-          if now >= t:
-              t += dt.timedelta(days=1)
-          while t.weekday() >= 5:
-              t += dt.timedelta(days=1)
-          secs, cap = (t - now).total_seconds(), 345 * 60
-          print(f"next morning session {t:%a %Y-%m-%d %H:%M} UTC, in {secs/3600:.1f} h; sleeping {min(secs, cap)/60:.0f} min")
-          time.sleep(max(0, min(secs, cap)))
-          open(os.environ["GITHUB_OUTPUT"], "a").write(f"next={'morning' if secs <= cap else 'wait'}\n")
-          PY
       - uses: actions/checkout@v4
-        if: inputs.mode != 'wait'
         with: {ref: 'claude/adoring-planck-pxd372'}
       - uses: actions/setup-python@v5
-        if: inputs.mode != 'wait'
         with: {python-version: '3.12'}
       - run: pip install -q pandas numpy websocket-client
-        if: inputs.mode != 'wait'
-      - name: Paper signals
-        if: inputs.mode != 'wait'
+      - name: Paper signals (wait = answer Telegram commands until the next morning session)
+        id: wait
         working-directory: drake_paper
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "${{ inputs.mode }}" = "live" ]; then
             python paper/gold_signals.py --until "${{ inputs.until }}" --push
+          elif [ "${{ inputs.mode }}" = "wait" ]; then
+            python paper/gold_signals.py --wait --push
           else
             python paper/gold_signals.py --selftest
           fi
