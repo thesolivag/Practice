@@ -367,7 +367,8 @@ def run():
             second=None
             if secondary and (not first or first['decision']['action'] in ('BUY','SELL') or first['decision'].get('engine_agreement')=='DISAGREE'):
                 try:second=ask(secondary,p,png,False,now)
-                except (ValueError,RuntimeError,KeyError,json.JSONDecodeError) as exc:error=(error or '')+' Secondary: '+type(exc).__name__
+                except (ValueError,RuntimeError,KeyError,json.JSONDecodeError) as exc:error=(error or '')+' Secondary: '+type(exc).__name__+': '+str(exc)[:120]
+            if error:print(pair,'review error:',error[:300])
             record={'packet':p,'primary':first,'secondary':second,'error':error,'commit':os.environ.get('GITHUB_SHA'),'mode':'shadow','manual_request':manual}
             db.execute('INSERT INTO ai_review_runs (id,pair,created_at,payload) VALUES (%s,%s,%s,%s)',(fingerprint,pair,now.to_pydatetime().replace(tzinfo=None),encode(record)))
             (output/(pair+'.json')).write_text(encode(record));(output/(pair+'.png')).write_bytes(png)
