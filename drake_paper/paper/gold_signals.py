@@ -365,6 +365,32 @@ def live(until_utc, push):
     save_state(st, push)
 
 
+def wait_mode(push):
+    """Between sessions: answer Telegram commands every ~20 s until the next weekday 06:40 UTC (max 5h45),
+    then tell the workflow whether the morning session is due (GITHUB_OUTPUT next=morning|wait)."""
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    t = now.replace(hour=6, minute=40, second=0, microsecond=0)
+    if now >= t:
+        t += dt.timedelta(days=1)
+    while t.weekday() >= 5:
+        t += dt.timedelta(days=1)
+    secs, cap = (t - now).total_seconds(), 345 * 60
+    end = time.time() + max(0, min(secs, cap))
+    print(f"next morning session {t:%a %Y-%m-%d %H:%M} UTC; answering commands until then (max 5h45)", flush=True)
+    st = load_state()
+    while time.time() < end:
+        try:
+            if poll_commands(st):
+                save_state(st, push)
+        except Exception as e:
+            print(f"wait loop error: {type(e).__name__}: {e}", flush=True)
+        time.sleep(max(1, min(20, end - time.time())))
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        open(out, "a").write(f"next={'morning' if secs <= cap else 'wait'}\n")
+
+
 def replay(day, step):
     """Walk a past day minute by minute on the cTrader CSV and print messages in order;
     then check the live engine ends where the backtest does."""
@@ -410,8 +436,11 @@ if __name__ == "__main__":
     ap.add_argument("--step", type=int, default=1)
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--push", action="store_true", help="commit state/ledger to main (CI)")
+    ap.add_argument("--wait", action="store_true", help="between sessions: answer commands until the next morning")
     a = ap.parse_args()
-    if a.replay:
+    if a.wait:
+        wait_mode(a.push)
+    elif a.replay:
         replay(a.replay, a.step)
     elif a.selftest:
         selftest()
