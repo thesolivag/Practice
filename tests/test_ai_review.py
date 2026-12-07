@@ -2,6 +2,10 @@ import pytest
 import pandas as pd
 from slk.ai_review import validate,parse,closed_bars
 
+@pytest.fixture(autouse=True)
+def _no_ambient_command(monkeypatch):
+ monkeypatch.delenv('AI_REVIEW_COMMAND',raising=False)
+
 def packet():return {'as_of':'2026-12-04T08:00Z','bars':{'H1':[
  {'start':'2026-12-04T06:00Z','end':'2026-12-04T07:00Z','open':100,'close':102,'low':95,'high':108},
  {'start':'2026-12-04T07:00Z','end':'2026-12-04T08:00Z','open':102,'close':110,'low':90,'high':120}]}}
