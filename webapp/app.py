@@ -576,7 +576,7 @@ async def telegram_webhook(request: Request):
 # (secret_token = AI_REVIEW_WEBHOOK_SECRET); owner commands are then forwarded to the ai-review workflow at once
 # through GH_DISPATCH_TOKEN instead of waiting for the hourly poll. Reply is returned in the webhook body.
 import re as _re
-_AI_CMD = _re.compile(r"^/(analy[sz]e|ai_pause|ai_resume|ai_status|ai_review|pause|resume|status)(?:@\w+)?(?:\s+([A-Za-z0-9._/-]{1,32}))?\s*$")
+_AI_CMD = _re.compile(r"^/(analy[sz]e|ai_pause|ai_resume|ai_status|ai_stats|ai_review|pause|resume|status|stats)(?:@\w+)?(?:\s+([A-Za-z0-9._/-]{1,32}))?\s*$")
 
 
 def ai_command(update: dict):

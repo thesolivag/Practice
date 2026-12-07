@@ -227,3 +227,34 @@ def test_teaching_sources_include_notes_and_worked_examples():
  src=a.sources();names=[x['source'] for x in src]
  assert sum('notes_' in n for n in names)==4 and any('cadjpy' in n for n in names) and any('eurgbp' in n for n in names)
  assert all(len(x['excerpt'])>1000 for x in src)
+
+def _h(rows,start='2026-12-07T10:00Z'):
+ idx=pd.date_range(start,periods=len(rows),freq='h',tz='UTC')
+ return pd.DataFrame([{'open':o,'high':h,'low':l,'close':c} for o,h,l,c in rows],index=idx)
+NOW=pd.Timestamp('2026-12-08T12:00Z');CR=pd.Timestamp('2026-12-07T09:30Z')
+
+def test_outcome_buy_win_after_entry_touch():
+ from slk.ai_review import evaluate
+ h=_h([(101,102,100.5,101),(101,101.5,99.8,100.5),(100.5,111,100.4,110)])   # touches 100, then reaches 110
+ assert evaluate('BUY',100,95,110,CR,h,NOW)==('WIN',2.0)
+
+def test_outcome_stop_first_when_same_candle_hits_both():
+ from slk.ai_review import evaluate
+ h=_h([(101,101.5,99.9,100.5),(100.5,111,94,100)])
+ assert evaluate('BUY',100,95,110,CR,h,NOW)==('LOSS',-1.0)
+
+def test_outcome_sell_and_untriggered_expiry():
+ from slk.ai_review import evaluate
+ h=_h([(99,99.5,98.5,99),(99,100.5,98.9,100),(100,100.1,89,90)])
+ assert evaluate('SELL',100,105,90,CR,h,NOW)==('WIN',2.0)
+ far=_h([(120,121,119,120)]*3)
+ assert evaluate('BUY',100,95,110,CR,far,pd.Timestamp('2026-12-20T00:00Z'))==('NOT_TRIGGERED',None)
+ assert evaluate('BUY',100,95,110,CR,far,pd.Timestamp('2026-12-07T14:00Z'))==('OPEN',None)
+
+def test_trade_proposal_is_tracked_on_delivery(monkeypatch):
+ from slk import ai_review as a,db
+ tracked=[];record={'packet':{**packet(),'pair':'GBPUSD'},'primary':{'model':'m','decision':decision()},'telegram_receipts':{'photo':1}}
+ monkeypatch.setattr(a,'save_receipt',lambda *x:None);monkeypatch.setattr(db,'execute',lambda *x:None)
+ monkeypatch.setattr(a,'notify',lambda t:{'message_id':2,'chat':{'id':a.OWNER}})
+ monkeypatch.setattr(a,'track',lambda *x:tracked.append(x))
+ assert a.deliver('abc',record) and tracked and tracked[0][1:3]==('GBPUSD',tracked[0][2]) and tracked[0][2]['action']=='BUY'

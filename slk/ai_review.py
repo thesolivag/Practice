@@ -51,6 +51,7 @@ def tg(method,payload=None,files=None):
 def init_db():
     from . import db
     db.execute('CREATE TABLE IF NOT EXISTS ai_review_state (k VARCHAR(120) PRIMARY KEY, v LONGTEXT NOT NULL)')
+    db.execute('CREATE TABLE IF NOT EXISTS ai_review_outcomes (id VARCHAR(64) PRIMARY KEY, pair VARCHAR(16), side VARCHAR(4), entry DOUBLE, stop DOUBLE, target DOUBLE, created_at DATETIME, status VARCHAR(16) NOT NULL, resolved_at DATETIME NULL, r DOUBLE NULL, model VARCHAR(80))')
     db.execute('CREATE TABLE IF NOT EXISTS ai_review_runs (id VARCHAR(64) PRIMARY KEY, pair VARCHAR(16), created_at DATETIME, payload LONGTEXT NOT NULL, notified TINYINT NOT NULL DEFAULT 0)')
 
 def get(k,default=None):
@@ -63,6 +64,54 @@ def put(k,v):
     db.execute('INSERT INTO ai_review_state (k,v) VALUES (%s,%s) ON DUPLICATE KEY UPDATE v=VALUES(v)',(k,encode(v)))
 
 def notify(text):return tg('sendMessage',{'chat_id':OWNER,'text':str(text)[:3900]})
+
+FINAL=('WIN','LOSS','NOT_TRIGGERED','EXPIRED')
+
+def evaluate(side,entry,stop,target,created,h,now,pending_days=5,open_days=14):
+    """Replay completed H1 bars after the proposal. Entry = price touching the entry level; a candle that hits both stop and
+    target (or touches entry and stop) counts as a LOSS, the conservative reading. Returns (status, R multiple or None)."""
+    buy=side=='BUY';start=created.ceil('h')
+    bars=h[(h.index>=start)&(h.index+pd.Timedelta(hours=1)<=now)]
+    triggered=False
+    for _,b in bars.iterrows():
+        lo,hi=float(b['low']),float(b['high'])
+        if not triggered:
+            if not lo<=entry<=hi:continue
+            triggered=True
+            if (lo<=stop) if buy else (hi>=stop):return 'LOSS',-1.0
+            continue
+        if (lo<=stop) if buy else (hi>=stop):return 'LOSS',-1.0
+        if (hi>=target) if buy else (lo<=target):return 'WIN',round(abs(target-entry)/abs(entry-stop),2)
+    age=now-created
+    if triggered:return ('EXPIRED' if age>pd.Timedelta(days=open_days) else 'TRIGGERED'),None
+    return ('NOT_TRIGGERED' if age>pd.Timedelta(days=pending_days) else 'OPEN'),None
+
+def track(record_id,pair,d,now,model):
+    from . import db
+    db.execute('INSERT IGNORE INTO ai_review_outcomes (id,pair,side,entry,stop,target,created_at,status,model) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)',
+               (record_id,pair,d['action'],d['entry'],d['stop'],d['target'],now.to_pydatetime().replace(tzinfo=None),'OPEN',model))
+
+def evaluate_outcomes(now):
+    from . import db,store
+    for r in db.query("SELECT id,pair,side,entry,stop,target,created_at,status FROM ai_review_outcomes WHERE status IN ('OPEN','TRIGGERED')"):
+        created=pd.Timestamp(r['created_at']);created=created.tz_localize('UTC') if created.tzinfo is None else created.tz_convert('UTC')
+        try:
+            if os.environ.get('CTRADER_CLIENT_ID'):store.update(r['pair'],now=now,days=10,source='ctrader')
+            h=store.load(r['pair']).frame()
+        except Exception as exc:
+            print('Outcome data unavailable for',r['pair'],type(exc).__name__);continue
+        status,rr=evaluate(r['side'],float(r['entry']),float(r['stop']),float(r['target']),created,h,now)
+        if status==r['status']:continue
+        db.execute('UPDATE ai_review_outcomes SET status=%s,r=%s,resolved_at=%s WHERE id=%s',(status,rr,now.to_pydatetime().replace(tzinfo=None) if status in FINAL else None,r['id']))
+        text={'WIN':'TARGET hit ('+('%+.1f'%rr)+'R)','LOSS':'STOP hit (-1R)','NOT_TRIGGERED':'entry never reached — expired','EXPIRED':'entry was reached but neither stop nor target within 14 days','TRIGGERED':'entry reached, running'}[status]
+        notify(r['pair']+' '+r['side']+' AI proposal from '+pd.Timestamp(r['created_at']).strftime('%d %b %H:%M')+' UTC: '+text+'. Ref '+r['id'][:10])
+
+def stats_text():
+    from . import db
+    m={x['status']:(int(x['n']),float(x['r'] or 0)) for x in db.query('SELECT status,COUNT(*) n,COALESCE(SUM(r),0) r FROM ai_review_outcomes GROUP BY status')}
+    n=lambda k:m.get(k,(0,0))[0];w,l=n('WIN'),n('LOSS');net=sum(v[1] for v in m.values())
+    return ('AI proposal results (shadow, simulated on completed candles): '+str(w)+' wins, '+str(l)+' losses'+(' — win rate '+str(round(100*w/(w+l)))+'%' if w+l else '')+', net '+('%+.1f'%net)+'R.\n'
+            'Waiting for entry: '+str(n('OPEN'))+' | in trade: '+str(n('TRIGGERED'))+' | never triggered: '+str(n('NOT_TRIGGERED'))+' | expired: '+str(n('EXPIRED'))+'.\nA small sample is not proof; judge after 30+ resolved proposals.')
 
 def daily_cap():
     """Optional safety ceiling on model calls per UTC day. 0 (default) = no cap. Set env AI_REVIEW_DAILY_CAP to enable."""
@@ -77,6 +126,7 @@ def handle(text,now):
     elif text in ('/ai_status','/status'):
         cap=daily_cap()
         notify('AI shadow review: '+('paused' if get('paused',False) else 'active')+'\nPairs: '+', '.join(PAIRS)+'\nCalls today: '+str(get('calls:'+now.strftime('%Y-%m-%d'),0))+(' of cap '+str(cap) if cap else ' (no daily cap)')+'.\nOn-demand: /analyze PAIR uses fresh cTrader candles. No order-placement access.')
+    elif text in ('/ai_stats','/stats'):notify(stats_text())
     elif text=='/ai_review':return True,None
     elif text.startswith('/analyze'):
         parts=text.split()
@@ -329,6 +379,7 @@ def deliver(record_id,record):
         if text['chat']['id']!=OWNER:raise ValueError('wrong_delivery_recipient')
         receipts['text']=text['message_id'];save_receipt(record_id,record)
     db.execute('UPDATE ai_review_runs SET notified=1 WHERE id=%s',(record_id,))
+    if d['action'] in ('BUY','SELL'):track(record_id,pair,d,now,selected['model'])
     print(pair,'review saved and delivered',selected['model'],'message_ids',receipts)
     return True
 
@@ -359,13 +410,15 @@ def run():
         print('Telegram connection-test receipt:',receipt['message_id'],'recipient_match:',receipt['chat']['id']==OWNER)
     if get('paused',False) and not manual:print('Reviewer paused');return
     recover_notifications()
+    try:evaluate_outcomes(now)
+    except Exception as exc:print('Outcome evaluation skipped:',type(exc).__name__)
     from .store import fx_closed
     if fx_closed(now) and not manual:print('FX session closed; review skipped');return
     catalog=model_catalog();print('NVIDIA catalog verified:',len(catalog),'models')
     primary=next((m for m in VISION if m in catalog),None);secondary=next((m for m in SECONDARY if m in catalog),None)
     if not primary:raise ValueError('no_supported_vision_model_in_catalog')
     if not get('introduced',False):
-        notify('Solivag AI reviewer connected — SHADOW ONLY.\nGBPUSD, USDJPY, gold. Four-hour reviews; hourly follow-up for watchlisted pairs. No daily call limit.\nCharts + teaching excerpts; recommendations are experimental. No orders.\n/analyze PAIR (fresh cTrader candles) /ai_pause /ai_resume /ai_status /ai_review');put('introduced',True)
+        notify('Solivag AI reviewer connected — SHADOW ONLY.\nGBPUSD, USDJPY, gold. Four-hour reviews; hourly follow-up for watchlisted pairs. No daily call limit.\nCharts + teaching excerpts; recommendations are experimental. No orders.\n/analyze PAIR (fresh cTrader candles) /ai_stats /ai_pause /ai_resume /ai_status /ai_review');put('introduced',True)
     output=Path('ai-review-output');output.mkdir(exist_ok=True);failed_reviews=0
     for pair in (requested if manual else (('GBPUSD',) if VERIFY else PAIRS)):
         last=get('last:'+pair,{});interval=3600 if last.get('watch') else 14400
