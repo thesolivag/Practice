@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 import pandas as pd
 import requests
 
-PAIRS=('GBPUSD','USDJPY','XAUUSD')
+CORE=('GBPUSD','USDJPY','XAUUSD')   # always scanned once a day even when idle, and every WAIT is sent to Telegram
+PAIRS=('EURUSD','GBPUSD','AUDUSD','NZDUSD','USDJPY','USDCAD','USDCHF','EURGBP','EURJPY','EURAUD','EURCAD','EURCHF','EURNZD','GBPJPY','GBPAUD','GBPCAD','GBPCHF','GBPNZD','AUDJPY','AUDCAD','AUDCHF','AUDNZD','NZDJPY','NZDCAD','NZDCHF','CADJPY','CADCHF','CHFJPY','XAUUSD')
 OWNER=int(os.environ.get('TELEGRAM_CHAT_ID') or '1410229777')
 VERIFY=os.environ.get('AI_REVIEW_VERIFY')=='1'
 BASE='https://integrate.api.nvidia.com/v1'
@@ -143,11 +144,36 @@ def review_due(pair,now,last):
     return mark!=last.get('closed'),state,tf,mark
 
 def waiting_text():
-    out=[]
+    active=[];idle=0
     for pair in PAIRS:
-        try:state,tf=focus(pair);out.append(pair+' '+state+' (next review at '+tf+' close)')
-        except Exception:out.append(pair+' ?')
-    return 'Waiting: '+'; '.join(out)
+        try:state,tf=focus(pair)
+        except Exception:continue
+        if state=='IDLE':idle+=1
+        else:active.append(pair+' '+state+' ('+tf+' close)')
+    return 'Waiting on: '+('; '.join(active) or 'nothing set up')+'. Idle pairs: '+str(idle)+' (only '+', '.join(CORE)+' get a daily scan).'
+
+RANK={'CONFIRMED':0,'TAPPED':1,'?':1,'IDLE':2}
+
+def plan_reviews(now,force):
+    """Which pairs get an AI review this run, most advanced first, capped per run (AI_REVIEW_MAX_PER_RUN, default 8) so a
+    busy candle close cannot overrun the job; the rest stay due and go next run. Idle non-core pairs are never reviewed."""
+    try:cap=max(1,int(os.environ.get('AI_REVIEW_MAX_PER_RUN') or 8))
+    except ValueError:cap=8
+    due=[]
+    for pair in PAIRS:
+        last=get('last:'+pair,{})
+        try:ok,state,tf,mark=review_due(pair,now,last)
+        except Exception as exc:
+            print(pair,'schedule check failed:',type(exc).__name__,'- falling back to every 4 hours')
+            ok,state,tf,mark=now.timestamp()-last.get('time',0)>=14400,'?','?',None
+        if force:ok=state!='IDLE' or pair in CORE
+        elif state=='IDLE' and pair not in CORE:ok=False
+        if ok:due.append((RANK.get(state,1),PAIRS.index(pair),pair,state,tf,mark))
+        elif state!='IDLE':print(pair,'not due:',state,'- waits for next',tf,'close')
+    due.sort()
+    for _,_i,pair,state,tf,_m in due[cap:]:print(pair,'due but deferred to the next run (per-run limit',cap,')')
+    for _,_i,pair,state,tf,_m in due[:cap]:print(pair,'due:',state,'- reviewing on',tf,'close')
+    return [(pair,state,tf,mark) for _,_i,pair,state,tf,mark in due[:cap]]
 
 def daily_cap():
     """Optional safety ceiling on model calls per UTC day. 0 (default) = no cap. Set env AI_REVIEW_DAILY_CAP to enable."""
@@ -161,7 +187,7 @@ def handle(text,now):
     elif text in ('/ai_resume','/resume'):put('paused',False);notify('AI shadow review resumed.');return True,None
     elif text in ('/ai_status','/status'):
         cap=daily_cap()
-        notify('AI shadow review: '+('paused' if get('paused',False) else 'active')+'\nPairs: '+', '.join(PAIRS)+'\nCalls today: '+str(get('calls:'+now.strftime('%Y-%m-%d'),0))+(' of cap '+str(cap) if cap else ' (no daily cap)')+'.\n'+waiting_text()+'\nOn-demand: /analyze PAIR uses fresh cTrader candles. No order-placement access.')
+        notify('AI shadow review: '+('paused' if get('paused',False) else 'active')+'\nWatching '+str(len(PAIRS))+' pairs.\nCalls today: '+str(get('calls:'+now.strftime('%Y-%m-%d'),0))+(' of cap '+str(cap) if cap else ' (no daily cap)')+'.\n'+waiting_text()+'\nOn-demand: /analyze PAIR uses fresh cTrader candles. No order-placement access.')
     elif text in ('/ai_stats','/stats'):notify(stats_text())
     elif text=='/ai_review':return True,None
     elif text.startswith('/analyze'):
@@ -406,6 +432,10 @@ def deliver(record_id,record):
     lines.append('No trade placed. Ref '+fingerprint[:10])
     if not record.get('primary'):lines.append('Text-only fallback: primary chart model did not produce a validated review.')
     receipts=record.setdefault('telegram_receipts',{})
+    if d['action']=='WAIT' and pair not in CORE and not record.get('manual_request'):
+        receipts['silent']=True;save_receipt(record_id,record)   # saved for the record, not sent: only proposals and core pairs ping you
+        db.execute('UPDATE ai_review_runs SET notified=1 WHERE id=%s',(record_id,))
+        print(pair,'WAIT saved silently (non-core pair)');return True
     if 'photo' not in receipts:
         photo=tg('sendPhoto',{'chat_id':OWNER,'caption':pair+' completed-candle context — shadow review'},files={'photo':(pair+'.png',chart(p),'image/png')})
         if photo['chat']['id']!=OWNER:raise ValueError('wrong_delivery_recipient')
@@ -454,17 +484,12 @@ def run():
     primary=next((m for m in VISION if m in catalog),None);secondary=next((m for m in SECONDARY if m in catalog),None)
     if not primary:raise ValueError('no_supported_vision_model_in_catalog')
     if not get('introduced',False):
-        notify('Solivag AI reviewer connected — SHADOW ONLY.\nGBPUSD, USDJPY, gold. Reviews follow the bias chain: daily close when nothing is set up, confirming-timeframe close once a story is tapped, entry-timeframe close once aligned. No daily call limit.\nCharts + teaching excerpts; recommendations are experimental. No orders.\n/analyze PAIR (fresh cTrader candles) /ai_stats /ai_pause /ai_resume /ai_status /ai_review');put('introduced',True)
+        notify('Solivag AI reviewer connected — SHADOW ONLY.\n28 FX pairs + gold. Reviews follow the bias chain: daily close when nothing is set up, confirming-timeframe close once a story is tapped, entry-timeframe close once aligned. No daily call limit.\nCharts + teaching excerpts; recommendations are experimental. No orders.\n/analyze PAIR (fresh cTrader candles) /ai_stats /ai_pause /ai_resume /ai_status /ai_review');put('introduced',True)
     output=Path('ai-review-output');output.mkdir(exist_ok=True);failed_reviews=0
-    for pair in (requested if manual else (('GBPUSD',) if VERIFY else PAIRS)):
-        last=get('last:'+pair,{});mark=None
-        if not manual:
-            try:due,state,tf,mark=review_due(pair,now,last)
-            except Exception as exc:
-                print(pair,'schedule check failed:',type(exc).__name__,'- falling back to every 4 hours')
-                due,state,tf=now.timestamp()-last.get('time',0)>=14400,'?','?'
-            if not force and not due:print(pair,'not due:',state,'- waits for next',tf,'close');continue
-            print(pair,'due:',state,'- reviewing on',tf,'close')
+    if manual:targets=[(x,'MANUAL','-',None) for x in requested]
+    elif VERIFY:targets=[('GBPUSD','VERIFY','-',None)]
+    else:targets=plan_reviews(now,force)
+    for pair,state,tf,mark in targets:
         cap=daily_cap()
         if cap and not manual and get('calls:'+now.strftime('%Y-%m-%d'),0)>=cap:
             print('Daily call cap reached')

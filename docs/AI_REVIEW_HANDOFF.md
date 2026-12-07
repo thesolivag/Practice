@@ -62,3 +62,8 @@ Owner can message `/analyze EURUSD` (slash/dot symbols such as EUR/USD normalize
   - **TAPPED** (higher timeframe tapped and rejected, waiting for confirmation): the close of the confirming timeframe (D story -> H4, W -> D, M -> W).
   - **CONFIRMED** (aligned): the close of the lowest timeframe an unfinished entry is being worked on (H4, H2 or H1); the confirming timeframe if no entry exists yet.
 - Ended or no-trade stories are ignored. If the schedule check itself fails, it falls back to every 4 hours. `/analyze` and `/ai_review` always run immediately. `/ai_status` lists what each pair is waiting for.
+
+## 28 FX pairs + gold — 2026-12-07
+- `PAIRS` is now the engine's 28 FX pairs plus XAUUSD, so proposals accumulate faster. `plan_reviews()` picks what to review each run: most advanced stage first (CONFIRMED, then TAPPED), at most `AI_REVIEW_MAX_PER_RUN` (default 8) per run so the 15-minute job cannot overrun; the rest stay due for the next hour.
+- Idle pairs outside `CORE` (GBPUSD, USDJPY, XAUUSD) are never reviewed — nothing is set up, so no tokens are spent. Core pairs keep the daily scan.
+- Telegram noise: a non-core WAIT is saved to the database but not sent. Proposals (BUY/SELL), core pairs and manual `/analyze` requests are always sent.

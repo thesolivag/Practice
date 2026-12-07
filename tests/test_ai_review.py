@@ -292,3 +292,23 @@ def test_review_only_when_the_focus_candle_has_closed(monkeypatch):
  assert a.review_due('GBPUSD',now,{'closed':'2026-12-07T12:00Z'})[0] is False     # same H4 close: stay quiet at 13:00
  monkeypatch.setattr(a,'closed_bars',lambda h,tf,now:bars('2026-12-07T16:00Z'))
  assert a.review_due('GBPUSD',now,{'closed':'2026-12-07T12:00Z'})[:3]==(True,'TAPPED','H4')   # next H4 close: review
+
+def test_plan_orders_by_chain_stage_caps_and_skips_idle_noncore(monkeypatch):
+ from slk import ai_review as a
+ monkeypatch.setattr(a,'get',lambda k,d=None:d)
+ info={'EURUSD':('IDLE','D'),'GBPUSD':('IDLE','D'),'AUDUSD':('TAPPED','H4'),'NZDJPY':('CONFIRMED','H1'),'EURJPY':('TAPPED','D'),'CADJPY':('CONFIRMED','H4')}
+ monkeypatch.setattr(a,'review_due',lambda pair,now,last:(True,)+info.get(pair,('IDLE','D'))+('m',))
+ monkeypatch.setenv('AI_REVIEW_MAX_PER_RUN','4')
+ plan=a.plan_reviews(pd.Timestamp('2026-12-07T12:00Z'),False)
+ assert [x[0] for x in plan]==['NZDJPY','CADJPY','AUDUSD','EURJPY']      # confirmed first, then tapped (list order within a stage); capped at 4
+ monkeypatch.setenv('AI_REVIEW_MAX_PER_RUN','20')
+ names=[x[0] for x in a.plan_reviews(pd.Timestamp('2026-12-07T12:00Z'),False)]
+ assert 'GBPUSD' in names and 'XAUUSD' in names and 'EURUSD' not in names  # core idle pairs still get the daily scan
+
+def test_non_core_wait_is_saved_but_not_sent(monkeypatch):
+ from slk import ai_review as a,db
+ d=decision();d.update(action='WAIT',bias='UNCLEAR',entry=None,stop=None,target=None,invalidation='',assessment='WAIT_CONFIRMATION')
+ record={'packet':{**packet(),'pair':'EURCAD'},'primary':{'model':'m','decision':d}}
+ monkeypatch.setattr(a,'save_receipt',lambda *x:None);monkeypatch.setattr(db,'execute',lambda *x:None)
+ monkeypatch.setattr(a,'tg',lambda *x,**k:pytest.fail('must stay silent'));monkeypatch.setattr(a,'notify',lambda t:pytest.fail('must stay silent'))
+ assert a.deliver('abc',record) is True
