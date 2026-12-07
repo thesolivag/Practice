@@ -206,3 +206,24 @@ def test_manual_analyze_run_fetches_ctrader_and_delivers(monkeypatch):
  a.run()
  assert fetched==[('EURUSD',{'now':fetched[0][1]['now'],'days':60,'source':'ctrader'})]
  assert delivered==['EURUSD'] and asked and not notes
+
+def test_lenient_keeps_ai_call_and_drops_unverifiable_claims():
+ d=decision();d['reasoning']='Daily tapped and rejected the level; waiting for the H1 break.'
+ d['claims']=d['claims']+[{'kind':'sweep_low_reclaim','tf':'H1','candle_start':'2026-12-04T05:00:00Z','reference_start':'2026-12-04T04:00:00Z'}]  # not in packet
+ with pytest.raises(ValueError):validate(d,packet())
+ v=validate(d,packet(),lenient=True)
+ assert v['action']=='BUY' and v['dropped_claims']==1 and len(v['claims'])==1
+ assert 'tapped and rejected' in v['ai_reasoning']
+ assert validate(v,packet(),lenient=True)['dropped_claims']==1   # idempotent when delivered
+
+def test_lenient_still_enforces_price_sanity():
+ d=decision();d['stop']=105   # stop above entry for a BUY
+ with pytest.raises(ValueError,match='invalid_price_order'):validate(d,packet(),lenient=True)
+ d=decision();d['claims']=[]
+ assert validate(d,packet(),lenient=True)['evidence']==['No verified candle event supplied.']   # trade kept, flagged unverified
+
+def test_teaching_sources_include_notes_and_worked_examples():
+ from slk import ai_review as a
+ src=a.sources();names=[x['source'] for x in src]
+ assert sum('notes_' in n for n in names)==4 and any('cadjpy' in n for n in names) and any('eurgbp' in n for n in names)
+ assert all(len(x['excerpt'])>1000 for x in src)

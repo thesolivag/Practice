@@ -17,6 +17,10 @@ SYSTEM += '''
 ADDITIONAL REQUIRED SCHEMA: assessment must be WAIT_RETRACE, WAIT_CONFIRMATION, NO_ALIGNMENT, INSUFFICIENT_CONTEXT or SETUP_CANDIDATE. Include claims (array, max12). Each claim must contain kind, tf, candle_start and reference_start copied exactly from supplied timestamped bars. Supported kinds: sweep_low_reclaim (low below prior candle low AND close above that low); sweep_high_reclaim (high above prior candle high AND close below that high); close_above or close_below (include reference_field=open,close,body_high,body_low). References must be earlier candles in the same timeframe. A wick-only crossing cannot be called a body break. These checks prove numerical relationships only, not that the reference is a valid structural swing. For BUY/SELL require at least one verified claim and assessment SETUP_CANDIDATE. If context is insufficient use WAIT and no claims. Engine agreement is computed by code from active CONFIRMED non-NO_TRADE D/W stories; TARGET_HIT/MISSED/INVALIDATED are historical context only. Free-form numerical assertions and invalidation explanations are not published: notifications use computed candle facts and explicitly unverified AI assessment. Never describe a completed story as current approval.
 '''
 
+SYSTEM += '''
+ANALYST MODE (supersedes earlier statements about unpublished free text and default caution): act as an experienced discretionary analyst who has studied Kevin King's method from the supplied notes and the two worked video examples. Charts never repeat exactly, so reason from the principles instead of matching patterns literally: two-timeframe storyline (HTF tap + reject + close, then confirmation on the next TF by a QM/sweep-and-break or a breakout), A/V-shape key levels, liquidity sweeps, entry on the confirming TF, and when two entries compete prefer the one with rejection. When the principles are met, propose BUY or SELL with entry, stop and target and explain your reasoning in Kevin's terms in the reasoning field (max 900 characters). When you WAIT, say plainly what is missing. Your reasoning and invalidation text are shown to the owner labelled as unverified AI opinion; only the claims you list are checked by code and unverifiable ones are dropped, so copy candle timestamps verbatim from the supplied bars. Do not default to WAIT when the principles are met.
+'''
+
 def encode(x):return json.dumps(x,default=str,allow_nan=False)
 def tg(method,payload=None,files=None):
     import time
@@ -146,11 +150,22 @@ def chart(p):
         ax.set_title(tf);ax.grid(alpha=.2);ticks=list(range(0,len(rows),12));ax.set_xticks(ticks,[rows[i]['start'][:16].replace('T','\n') for i in ticks],fontsize=6);ax.ticklabel_format(axis='y',style='plain',useOffset=False)
     fig.tight_layout();buf=io.BytesIO();fig.savefig(buf,format='png',dpi=110);plt.close(fig);return buf.getvalue()
 
+def spoken(md):
+    """Transcript column of a frames index.md table, as plain text."""
+    out=[]
+    for line in md.splitlines():
+        cells=[c.strip() for c in line.split('|')]
+        if len(cells)>=5 and cells[1].isdigit() and cells[3] and cells[3][:50] not in ' '.join(out[-3:]):out.append(cells[3])
+    return ' '.join(out)
+
 def sources():
     root=Path(__file__).resolve().parents[1];out=[]
-    for name in ('knowledge-base/study/notes_entry.md','knowledge-base/study/notes_structure.md','knowledge-base/study/notes_liquidity_levels.md'):
-        path=root/name
-        if path.exists():out.append({'source':name,'excerpt':path.read_text()[:3000]})
+    for n in ('notes_entry','notes_structure','notes_liquidity_levels','notes_storyline'):
+        path=root/'knowledge-base'/'study'/(n+'.md')
+        if path.exists():out.append({'source':'knowledge-base/study/'+n+'.md','kind':'distilled course notes','excerpt':path.read_text()[:12500]})
+    for v in ('kevin-cadjpy-bd','kevin-eurgbp-bd'):
+        path=root/'knowledge-base'/'frames'/v/'index.md'
+        if path.exists():out.append({'source':'knowledge-base/frames/'+v,'kind':'worked example: Kevin explains a real chart top-down (noisy speech transcript)','excerpt':spoken(path.read_text())[:8000]})
     if not out:raise ValueError('missing_teaching_notes')
     return out
 
@@ -161,10 +176,10 @@ ASSESSMENTS = {
  'INSUFFICIENT_CONTEXT': 'AI assessment: supplied context is insufficient.',
  'SETUP_CANDIDATE': 'AI assessment: possible setup for human review, not an approved trade.'
 }
-def check_claims(result,p):
+def check_claims(result,p,allow_empty=False):
     claims=result.get('claims')
     if not isinstance(claims,list) or len(claims)>12:raise ValueError('structured_claims_required')
-    if not claims and result.get('action') in ('BUY','SELL'):raise ValueError('trade_requires_verified_claims')
+    if not claims and not allow_empty and result.get('action') in ('BUY','SELL'):raise ValueError('trade_requires_verified_claims')
     evidence=[]
     for claim in claims:
         if not isinstance(claim,dict):raise ValueError('invalid_claim')
@@ -206,12 +221,31 @@ def engine_alignment(p,bias):
     return ('UNCLEAR' if bias=='UNCLEAR' else 'AGREE' if side==bias else 'DISAGREE'), 'Active confirmed engine direction: '+side+'. Direction only; not entry approval.'
 
 
-def validate(result,p):
+def filter_claims(result,p):
+    """Keep only claims that code verifies against OHLC; returns (result, number dropped)."""
+    claims=result.get('claims');claims=claims[:12] if isinstance(claims,list) else []
+    keep=[]
+    for c in claims:
+        try:check_claims({'claims':[c],'action':'WAIT'},p);keep.append(c)
+        except (ValueError,TypeError,KeyError,AttributeError):pass
+    return {**result,'claims':keep},len(claims)-len(keep)
+
+def validate(result,p,lenient=False):
+    """Strict (default): any unverifiable claim rejects the answer. Lenient: keep the AI's own call and reasoning,
+    drop claims code cannot verify, and keep every price/direction sanity check."""
     if not isinstance(result,dict):raise ValueError('response_not_object')
-    evidence=check_claims(result,p)
+    own=''
+    if lenient:
+        prior=result.get('dropped_claims') if isinstance(result.get('dropped_claims'),int) else 0
+        own=str(result.get('ai_reasoning') or result.get('reasoning') or '')[:900]
+        result,n=filter_claims(result,p);result['dropped_claims']=prior+n
+        if result.get('action') in ('BUY','SELL'):result['assessment']='SETUP_CANDIDATE'
+        elif result.get('assessment') not in ASSESSMENTS:result['assessment']='INSUFFICIENT_CONTEXT'
+    evidence=check_claims(result,p,allow_empty=lenient)
     if result.get('assessment') not in ASSESSMENTS:raise ValueError('invalid_assessment')
     if result.get('action') in ('BUY','SELL') and result['assessment']!='SETUP_CANDIDATE':raise ValueError('inconsistent_assessment')
     result={**result,'evidence':evidence or ['No verified candle event supplied.'],'reasoning':ASSESSMENTS[result['assessment']]}
+    if lenient:result['ai_reasoning']=own
     result['engine_agreement'],result['engine_context']=engine_alignment(p,result.get('bias'))
     if result.get('action') not in ('BUY','SELL','WAIT','NO_TRADE'):raise ValueError('invalid_action')
     if result.get('bias') not in ('BUY','SELL','UNCLEAR'):raise ValueError('invalid_bias')
@@ -251,7 +285,7 @@ def ask(model,p,png,vision,now):
     market={**p,'bars':{tf:[{k:(round(v,6) if isinstance(v,float) else v) for k,v in b.items()} for b in rows[-24:]] for tf,rows in p['bars'].items()}}
     text=encode({'sources':sources(),'market':market})
     # Bound cost; all OHLC data remains available in the persisted evidence packet.
-    if len(text)>65000:raise ValueError('input_budget_exceeded')
+    if len(text)>150000:raise ValueError('input_budget_exceeded')
     content=[{'type':'text','text':text}]
     if vision:content.append({'type':'image_url','image_url':{'url':'data:image/png;base64,'+base64.b64encode(png).decode()}})
     body={'model':model,'messages':[{'role':'system','content':SYSTEM},{'role':'user','content':content if vision else text}],'temperature':.1,'max_tokens':4096,'stream':False,'chat_template_kwargs':{'enable_thinking':False}}
@@ -259,7 +293,7 @@ def ask(model,p,png,vision,now):
     try:
         r=requests.post(BASE+'/chat/completions',headers={'Authorization':'Bearer '+os.environ['NVIDIA_API_KEY'].strip()},json=body,timeout=100)
         if not r.ok:raise RuntimeError('NVIDIA inference HTTP '+str(r.status_code))
-        data=r.json();print('Model response',model,'finish',data['choices'][0].get('finish_reason'),'usage',data.get('usage',{}));raw_decision=parse(data['choices'][0]['message']['content']);result=validate(raw_decision,p)
+        data=r.json();print('Model response',model,'finish',data['choices'][0].get('finish_reason'),'usage',data.get('usage',{}));raw_decision=parse(data['choices'][0]['message']['content']);result=validate(raw_decision,p,lenient=True)
         return {'model':model,'vision':vision,'decision':result,'raw_decision':raw_decision,'usage':data.get('usage',{})}
     except requests.RequestException:raise RuntimeError('NVIDIA inference connection failed') from None
 
@@ -271,15 +305,19 @@ def deliver(record_id,record):
     from . import db
     selected=record.get('primary') or record.get('secondary')
     if not selected:return False
-    p=record['packet'];pair=p['pair'];now=pd.Timestamp(p['as_of']);d=validate(selected['decision'],p);second=record.get('secondary');fingerprint=record_id
-    lines=[pair+' · AI SHADOW REVIEW · '+now.strftime('%d %b %H:%M UTC'),d['action']+' | HTF bias: '+d['bias'],'Model: '+selected['model'],
+    p=record['packet'];pair=p['pair'];now=pd.Timestamp(p['as_of']);d=validate(selected['decision'],p,lenient=True);second=record.get('secondary');fingerprint=record_id
+    lines=[pair+' · AI OPINION (shadow) · '+now.strftime('%d %b %H:%M UTC'),d['action']+' | HTF bias: '+d['bias'],'Model: '+selected['model'],
            'Engine direction: '+d['engine_agreement']+' — '+d['engine_context']]
     if d['action'] in ('BUY','SELL'):lines.append('Entry '+str(d['entry'])+' | SL '+str(d['stop'])+' | TP '+str(d['target']))
-    lines.extend([d['reasoning'][:1000],('Proposed price stop: '+str(d['stop'])+'; structural justification is not verified.' if d['action'] in ('BUY','SELL') else 'No validated entry or structural invalidation is established.'),
-                  'Evidence: '+'; '.join(map(str,d['evidence']))[:700]])
+    trade=d['action'] in ('BUY','SELL');dropped=d.get('dropped_claims',0)
+    lines.append(d['reasoning'][:200])
+    if d.get('ai_reasoning'):lines.append('AI reasoning (unverified): '+d['ai_reasoning'])
+    if trade:lines.extend(['Invalidation (AI): '+str(d.get('invalidation',''))[:400],"Levels are the AI's proposal; structural validity is not verified."])
+    else:lines.append('No entry proposed.')
+    lines.append('Verified candle facts: '+'; '.join(map(str,d['evidence']))[:700]+(' | unverifiable claims dropped: '+str(dropped) if dropped else ''))
     if second and record.get('primary'):
-        sd=validate(second['decision'],p);lines.append('Second model: '+sd['action']+' — '+sd['reasoning'])
-    lines.extend(['Listed candle relationships checked against OHLC. Structural interpretation and proposed levels remain unverified.','No trade placed. Ref '+fingerprint[:10]])
+        sd=validate(second['decision'],p,lenient=True);lines.append('Second model: '+sd['action']+' — '+sd['reasoning'])
+    lines.append('No trade placed. Ref '+fingerprint[:10])
     if not record.get('primary'):lines.append('Text-only fallback: primary chart model did not produce a validated review.')
     receipts=record.setdefault('telegram_receipts',{})
     if 'photo' not in receipts:
