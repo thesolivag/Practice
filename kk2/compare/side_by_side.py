@@ -68,13 +68,15 @@ def m15(pair):
 
 
 # ------------------------------------------------------------------ shared M15 exit walk (kk2 engine rules, engine.py _exit_check)
-def exit_walk(M, k, d, entry, stop, target, t_cap=None):
+def exit_walk(M, k, d, entry, stop, target, t_cap=None, W=None):
     """Position filled on M15 bar k at `entry` (direction d=+1/-1).  Returns (R, reason, exit index, ambiguous).
     Stop-first on a same-bar stop/target (fill bar included); later-bar stop gaps fill at the open; t_cap (datetime64) = close at market
     at the close of the last bar that opens before t_cap (the bot's max_trade_bars holding time); None = no timeout."""
     risk = abs(entry - stop)
     n = len(M["t"])
     end = n if t_cap is None else int(np.searchsorted(M["t"], t_cap, "left"))
+    if W is not None and end > k + W:           # control window (m15_eval: 12000 M15 bars); unresolved inside it -> nan
+        end, t_cap = k + W, None
     H, L, O = M["h"][k:end], M["l"][k:end], M["o"][k:end]
     hs = (L <= stop) if d > 0 else (H >= stop)
     ht = (H >= target) if d > 0 else (L <= target)
@@ -269,7 +271,7 @@ def controls(d, hold_hours=None, K=K_CTRL, window_days=30):
             stop = e - s * r.risk
             tgt = e + s * r.rr * r.risk
             t_cap = (M["t"][k] + np.timedelta64(cap, "h")) if cap else None
-            R, reason, _, _ = exit_walk(M, k, s, e, stop, tgt, t_cap)
+            R, reason, _, _ = exit_walk(M, k, s, e, stop, tgt, t_cap, W=12000)
             v.append(R)
         v = np.array(v, float)
         out[i] = np.nanmean(v) if np.isfinite(v).any() else np.nan
