@@ -7,6 +7,11 @@ Two tracks, both the frozen rules from the backtest (tools/replicate.py):
   HIS     his full method (replica v2): up to 4 attempts, each sized to recover prior losses
           plus 1 unit, stop at the first win.
 
+Pre-fill alerts: as soon as a 50% setup is armed (the next minute touching its level would fill it),
+the bot sends SETUP READY with the limit entry, SL, TP and lot, an UPDATE when the leg extends and the
+level moves 0.5 pt or more, and a CANCEL if it stops being valid without filling. Checked every minute,
+~5 s after each M1 candle closes.
+
 Prices come from Deriv's public gold feed (frxXAUUSD, no account). They differ from your
 broker's by a few tenths, so treat levels as approximate. Chart clock is UTC+1 (his clock).
 
@@ -211,7 +216,8 @@ def live_trades(D, d, p, now_t):
         if not out and s["t"] >= d * 1440 + p.get("we_first", p["we"]):
             break
         r, why, tx = RP.resolve(D, s, d, p)
-        if np.isnan(r):
+        if np.isnan(r):  # filled on the last closed bar: no bar after it yet -> open
+            out.append(dict(s, r=0.0, why="open", t_exit=None, att=len(out) + 1, status="open"))
             break
         status = "closed" if why in ("sl", "tp") or now_t >= d * 1440 + p["day_end"] else "open"
         out.append(dict(s, r=r, why=why, t_exit=tx, att=len(out) + 1, status=status))
@@ -233,7 +239,137 @@ def his_stakes(trs):
     return st
 
 
-def events(D, d, now_t):
+# ------------------------------------------------------------------ pre-fill setups
+def armed_legs(D, d, p):
+    """Replays day_signals_ma's leg bookkeeping up to the last closed bar and returns the legs that are
+    armed right now: if the NEXT minute touches their 50% level, the backtest fills them there.
+    Each: dict(side, entry, sl, tp, A, B, tA, tB, leg)."""
+    base = d * 1440
+    i0 = np.searchsorted(D.t, base + p["scan_from"])
+    i1 = min(len(D.t), np.searchsorted(D.t, base + p["we"]))
+    if i1 - i0 < 30:
+        return []
+    t, h, l = D.t, D.h, D.l
+    W = p.get("wpre", 60)
+    atr = D.D.atr.get(d, np.nan)
+    minleg = max(p["minleg"], p["minleg_atr"] * atr if not np.isnan(atr) else 0)
+    maxleg = p["maxleg"] if p["maxleg"] else 1e9
+    f = p["f"]
+    act = {1: [], -1: []}
+    for i in range(i0, i1):
+        hi, lo, ti = h[i], l[i], t[i]
+        for side in (-1, 1):
+            keep = []
+            for leg in act[side]:
+                A, tA, B, tB, iB = leg
+                if side == -1:
+                    if hi > A:
+                        continue
+                    mid = B + f * (A - B)
+                    if iB < i and hi >= mid and minleg <= A - B <= maxleg and (tB - tA) <= p["maxdur"]:
+                        leg[4] = 10 ** 12
+                    if lo < B:
+                        leg[2], leg[3], leg[4] = lo, ti, i
+                else:
+                    if lo < A:
+                        continue
+                    mid = B - f * (B - A)
+                    if iB < i and lo <= mid and minleg <= B - A <= maxleg and (tB - tA) <= p["maxdur"]:
+                        leg[4] = 10 ** 12
+                    if hi > B:
+                        leg[2], leg[3], leg[4] = hi, ti, i
+                if ti - tA <= p["maxdur"] + 60:
+                    keep.append(leg)
+            act[side] = keep
+        k0 = np.searchsorted(t, ti - W)
+        if hi >= h[k0:i + 1].max():
+            act[-1].append([hi, ti, lo, ti, i])
+        if lo <= l[k0:i + 1].min():
+            act[1].append([lo, ti, hi, ti, i])
+    out = []
+    for side in (-1, 1):
+        for A, tA, B, tB, iB in act[side]:
+            size = (A - B) * -side
+            if iB >= 10 ** 12 or not (minleg <= size <= maxleg) or (tB - tA) > p["maxdur"]:
+                continue
+            mid = B + f * (A - B)
+            s = dict(side=side, entry=mid, sl=A - side * p["buf"], A=A, B=B, tA=int(tA), tB=int(tB), leg=size)
+            s["tp"] = mid + side * p["tp_r"] * abs(mid - s["sl"])
+            if p.get("sbmin") and RP.extreme_age(D, s) < p["sbmin"]:
+                continue
+            out.append(s)
+    return out
+
+
+def pending(D, d, p, now_t, trs):
+    """Setups the track would take on the next minute, nearest entry per side; [] if the day is done,
+    a trade is open, or the entry window is closed. trs = live_trades(D, d, p, now_t)."""
+    base = d * 1440
+    if trs and (trs[-1]["status"] == "open" or trs[-1]["r"] > 0 or len(trs) >= p["max_att"]):
+        return []
+    if now_t + 1 >= base + (p.get("we_first", p["we"]) if not trs else p["we"]) or now_t + 1 < base + p["ws"]:
+        return []
+    px = D.c[-1]
+    best = {}
+    for s in armed_legs(D, d, p):
+        if not RP.bias_ok(D, d, s["side"], p, now_t + 1):
+            continue
+        k = s["side"]
+        if k not in best or abs(s["entry"] - px) < abs(best[k]["entry"] - px):
+            best[k] = s
+    return list(best.values())
+
+
+def setup_events(D, d, now_t, h, f1, memo):
+    """SETUP / UPDATE / CANCEL messages. memo (persisted) holds what was last announced per side."""
+    ev = []
+    ds = RP.tstr(d * 1440)[:10]
+    memo = memo.setdefault(ds, {})
+    hp = {s["side"]: s for s in pending(D, d, HIS, now_t, h)}
+    fp = {s["side"]: s for s in pending(D, d, FILT, now_t, f1)}
+    att = len(h) + 1
+    for side in (-1, 1):
+        k = str(side)
+        s = hp.get(side) or fp.get(side)
+        last = memo.get(k)
+        if s is None:
+            if last and not last.get("gone"):
+                filled = any(tr["side"] == side and tr["t"] >= last.get("t", 0) for tr in h + f1)
+                last["gone"] = 1
+                if not filled:
+                    n = last["n"]
+                    ev.append((f"{ds}-S{k}-{n}-cancel", (
+                        f"CANCEL {side_s(side)} LIMIT {last['entry']:.2f} (setup {n})\n"
+                        f"Not filled and no longer valid ({hm(now_t)}). Delete the order.")))
+            continue
+        trk = ("H" if side in hp else "") + ("F" if side in fp else "")
+        if (last and not last.get("gone") and abs(last["A"] - s["A"]) < 0.01 and abs(last["entry"] - s["entry"]) < 0.5
+                and last.get("trk") == trk):
+            continue
+        n = (last["n"] + 1) if last else 1
+        upd = last and not last.get("gone")
+        memo[k] = dict(entry=float(s["entry"]), A=float(s["A"]), n=n, trk=trk, t=int(now_t), sl=float(s["sl"]), tp=float(s["tp"]))
+        tracks = []
+        if side in hp:
+            u = his_stakes(h)
+            L = sum(x * -tr["r"] for x, tr in zip(u, h) if tr["r"] <= 0)
+            risk = abs(s["entry"] - s["sl"])
+            units = (L + 1.0) / max((risk - COST) / risk, 0.05)
+            tracks.append(f"HIS attempt {att}/4, size {units:.2f} units" + lot_line(units, s["entry"], s["sl"]))
+        if side in fp:
+            tracks.append(f"FILTER trade (1 unit, alt TP 1:2 {s['entry'] + side * 2 * abs(s['entry'] - s['sl']):.2f})"
+                          + lot_line(1.0, s["entry"], s["sl"]))
+        near = "\nPrice is already at/through the entry: it fills at market now." if (D.c[-1] - s["entry"]) * side <= 0 else ""
+        ev.append((f"{ds}-S{k}-{n}", (
+            f"{'UPDATE (replaces setup ' + str(n - 1) + ')' if upd else 'SETUP READY'} | {side_s(side)} LIMIT XAUUSD (paper)\n"
+            f"Entry {s['entry']:.2f}  SL {s['sl']:.2f} ({abs(s['entry'] - s['sl']):.1f} pt)  TP {s['tp']:.2f}\n"
+            f"Leg {s['A']:.2f} -> {s['B']:.2f}; price now {D.c[-1]:.2f}; as of {hm(now_t)}\n"
+            + "\n".join(tracks) + near
+            + "\nPlace as a limit order; you'll get a CANCEL if it stops being valid.")))
+    return ev
+
+
+def events(D, d, now_t, memo=None):
     """All messages that are due for chart day d as of chart minute now_t: list of (id, text)."""
     ev = []
     base = d * 1440
@@ -248,6 +384,14 @@ def events(D, d, now_t):
             f"Asian range {row['asia_w']:.1f} pt, ATR14 {row['atr']:.1f} pt\n"
             f"Entries 08:00-12:00 chart (UTC+1); his re-entries until 17:00.\n"
             f"Paper only. Prices: Deriv feed, your broker may differ by a few tenths.")))
+    mm = (memo or {}).get(ds, {})
+
+    def differs(tr):
+        a = mm.get(str(tr["side"]))
+        if not a or a.get("t", 10 ** 12) > tr["t"] or abs(a["entry"] - tr["entry"]) <= 0.5:
+            return ""
+        return (f"\nNote: the alerted limit was {a['entry']:.2f} (SL {a['sl']:.2f}, TP {a['tp']:.2f}); a nearby leg"
+                f" filled first in the backtest. If your order at {a['entry']:.2f} filled, keep ITS SL/TP.")
     # ---- filtered track (1 trade, 1:1 and 1:2 tracked together)
     f1 = live_trades(D, d, FILT, now_t)
     if f1:
@@ -259,7 +403,7 @@ def events(D, d, now_t):
             f"Filled {hm(t['t'])}\nEntry {t['entry']:.2f}\nSL {t['sl']:.2f} ({risk:.1f} pt)\n"
             f"TP 1:1 {t['tp']:.2f}\nTP 1:2 {f2['tp']:.2f}\n"
             f"Leg {t['A']:.2f} -> {t['B']:.2f}, entry at 50%. 1 trade only, flat 1R."
-            + lot_line(1.0, t["entry"], t["sl"]))))
+            + lot_line(1.0, t["entry"], t["sl"]) + differs(t))))
         for tag, x in (("1:1", t), ("1:2", f2)):
             if x["status"] == "closed":
                 res = {"tp": "TARGET HIT", "sl": "STOPPED", "time": "closed at 17:00"}[x["why"]]
@@ -275,12 +419,14 @@ def events(D, d, now_t):
             f"HIS method attempt {a}/4 | {side_s(tr['side'])} XAUUSD (paper)\n"
             f"Filled {hm(tr['t'])}\nEntry {tr['entry']:.2f}  SL {tr['sl']:.2f}  TP {tr['tp']:.2f}\n"
             f"Size {s:.2f} units" + ("" if a == 1 else " (sized to recover earlier losses + 1 unit)")
-            + lot_line(s, tr["entry"], tr["sl"]))))
+            + lot_line(s, tr["entry"], tr["sl"]) + differs(tr))))
         if tr["status"] == "closed":
             res = {"tp": "WIN", "sl": "LOSS", "time": "closed at 17:00"}[tr["why"]]
             ev.append((f"{ds}-H-{a}-exit", (
                 f"HIS attempt {a} | {res} {tr['r']:+.2f}R x {s:.2f}u = {tr['r'] * s:+.2f} units\n"
                 f"exit candle {hm(tr['t_exit'] - 1)}" + ("\nRe-entry allowed on the next setup." if tr["r"] <= 0 and a < 4 else ""))))
+    if memo is not None:
+        ev += setup_events(D, d, now_t, h, f1, memo)
     if now_t >= base + DAY_END + 2:
         ev.append((f"{ds}-summary", summary(ds, f1, d, D, now_t, h, st)))
     return ev
@@ -353,7 +499,10 @@ def live(until_utc, push):
             D = build(df[df.time >= df.time.max() - pd.Timedelta(days=HIST_DAYS)])
             nt = now_chart_min()
             d = nt // 1440
-            new = [(i, t) for i, t in events(D, d, nt) if i not in st["sent"]]
+            memo = st.setdefault("setups", {})
+            for k in [k for k in memo if k < RP.tstr((d - 3) * 1440)[:10]]:
+                memo.pop(k)
+            new = [(i, t) for i, t in events(D, d, nt, memo) if i not in st["sent"]]
             for i, t in new:
                 if send(t):
                     st["sent"].append(i)
@@ -401,14 +550,28 @@ def replay(day, step):
     df = df[(df.time >= pd.Timestamp(day) - pd.Timedelta(days=HIST_DAYS)) & (df.time < end)]
     global LEDGER
     LEDGER = os.path.join("/tmp", "replay_ledger.csv")
-    sent = set()
+    sent, memo, log = set(), {}, []
     for m in range(7 * 60, DAY_END + 3, step):
         cut = pd.Timestamp(day) + pd.Timedelta(minutes=m - OFF)
         D = build(df[df.time < cut])
-        for i, t in events(D, d, d * 1440 + m):
+        for i, t in events(D, d, d * 1440 + m, memo):
             if i not in sent:
                 sent.add(i)
+                log.append((m, i, t))
                 print(f"[sent at {hm(d * 1440 + m)}]\n{t}\n", flush=True)
+    # lead time: for every fill, the last setup alert at that entry price sent before it
+    import re
+    for m, i, t in log:
+        if "-entry" not in i:
+            continue
+        e = float(re.search(r"Entry (\d+\.\d+)", t).group(1))
+        tf = int(re.search(r"Filled (\d+):(\d+)", t).group(1)) * 60 + int(re.search(r"Filled (\d+):(\d+)", t).group(2))
+        sd = "BUY" if "| BUY" in t else "SELL"
+        pre = [mm for mm, ii, tt in log if "-S" in ii and "cancel" not in ii and mm <= tf and f"{sd} LIMIT" in tt
+               and abs(float(re.search(r"Entry (\d+\.\d+)", tt).group(1)) - e) <= 0.5]
+        print(f"LEAD {i}: fill {tf // 60:02d}:{tf % 60:02d} entry {e:.2f} -> "
+              + (f"setup alert {tf - min(pre)} min before (first sent {min(pre) // 60:02d}:{min(pre) % 60:02d})" if pre else "NO prior setup alert"))
+    print(f"messages: {sum('-S' in i for _, i, _ in log)} setup/update/cancel, {len(log)} total")
     Dfull = build(df)
     bt = RP.day_trades(Dfull, d, HIS)
     print("backtest HIS:", [(side_s(x["side"]), round(x["entry"], 2), x["why"]) for x in bt])
