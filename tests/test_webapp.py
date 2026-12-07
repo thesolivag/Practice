@@ -264,6 +264,29 @@ def test_terms_webhook_owner_only(client, monkeypatch):
     assert webapp.bot_reply(upd("/terms")) is None
 
 
+def test_ai_webhook_instant_analyze(client, monkeypatch):
+    url, ok = "/telegram/ai-webhook", {"X-Telegram-Bot-Api-Secret-Token": "ai-s3cret"}
+    monkeypatch.delenv("AI_REVIEW_WEBHOOK_SECRET", raising=False)
+    assert client.post(url, json=upd("/analyze EURUSD"), headers=ok).status_code == 403   # off without secret
+    monkeypatch.setenv("AI_REVIEW_WEBHOOK_SECRET", "ai-s3cret")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", str(OWNER))
+    monkeypatch.setenv("GH_DISPATCH_TOKEN", "tok")
+    sent = []
+    monkeypatch.setattr(webapp, "dispatch_ai_review", lambda tok, cmd: sent.append((tok, cmd)) or 204)
+    assert client.post(url, json=upd("/analyze EURUSD")).status_code == 403             # header missing
+    r = client.post(url, json=upd("/analyze eur/usd"), headers=ok).json()
+    assert sent == [("tok", "/analyze EURUSD")] and r["method"] == "sendMessage" and "EURUSD" in r["text"]
+    sent.clear()
+    assert client.post(url, json=upd("/analyze EURUSD", chat=123), headers=ok).json() == {"ok": True}  # not the owner
+    assert client.post(url, json=upd("hello"), headers=ok).json() == {"ok": True}
+    assert client.post(url, content=b"junk", headers=ok).json() == {"ok": True}
+    assert not sent
+    r = client.post(url, json=upd("/analyze"), headers=ok).json()                        # no pair: usage, no dispatch
+    assert "Usage" in r["text"] and not sent
+    monkeypatch.setattr(webapp, "dispatch_ai_review", lambda tok, cmd: 403)
+    assert "403" in client.post(url, json=upd("/ai_status"), headers=ok).json()["text"]
+
+
 def test_new_settings_in_schema(client):
     s = {x["name"]: x for x in client.get("/api/settings/schema", headers=hdr(make_init_data())).json()["settings"]}
     assert s["next_day_rule"]["choices"] == ["flag"] and s["next_day_rule"]["default"] == "flag"

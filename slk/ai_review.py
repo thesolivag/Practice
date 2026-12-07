@@ -1,4 +1,4 @@
-"""NVIDIA chart reviewer. Shadow only. No broker client, orders or strategy writes."""
+"""NVIDIA chart reviewer. Shadow only. Reads candles (cached, or fresh from cTrader for on-demand requests); never places or changes orders and never writes strategy state."""
 import base64, hashlib, io, json, math, os, re
 from pathlib import Path
 from datetime import datetime, timezone
@@ -60,34 +60,50 @@ def put(k,v):
 
 def notify(text):return tg('sendMessage',{'chat_id':OWNER,'text':str(text)[:3900]})
 
+def daily_cap():
+    """Optional safety ceiling on model calls per UTC day. 0 (default) = no cap. Set env AI_REVIEW_DAILY_CAP to enable."""
+    try:return max(0,int(os.environ.get('AI_REVIEW_DAILY_CAP') or 0))
+    except ValueError:return 0
+
+def handle(text,now):
+    """Run one owner command. Returns (force_review, pair_or_None). Used by Telegram polling and by the instant webhook path."""
+    text=re.sub(r'^(/\w+)@\w+',r'\1',text.strip())
+    if text in ('/ai_pause','/pause'):put('paused',True);notify('AI review paused. Trading bot unchanged. (/analyze still works on request.)')
+    elif text in ('/ai_resume','/resume'):put('paused',False);notify('AI shadow review resumed.');return True,None
+    elif text in ('/ai_status','/status'):
+        cap=daily_cap()
+        notify('AI shadow review: '+('paused' if get('paused',False) else 'active')+'\nPairs: '+', '.join(PAIRS)+'\nCalls today: '+str(get('calls:'+now.strftime('%Y-%m-%d'),0))+(' of cap '+str(cap) if cap else ' (no daily cap)')+'.\nOn-demand: /analyze PAIR uses fresh cTrader candles. No order-placement access.')
+    elif text=='/ai_review':return True,None
+    elif text.startswith('/analyze'):
+        parts=text.split()
+        raw=parts[1] if len(parts)==2 else ''
+        pair=re.sub(r'[/._-]','',raw).upper()
+        if not re.fullmatch(r'[A-Za-z0-9._/-]{1,32}',raw) or not re.fullmatch(r'[A-Z0-9]{3,12}',pair):notify('Usage: /analyze GBPUSD')
+        else:return False,pair
+    return False,None
+
 def commands(now):
-    requested=[]
-    force=False
+    requested=[];force=False
+    def apply(text,announce):
+        nonlocal force
+        f,pair=handle(text,now);force=force or f
+        if pair and pair not in requested:
+            requested.append(pair)
+            if announce:notify('Analysing '+pair+' now with fresh cTrader candles. No trade will be placed.')
+    # Instant path: the web service forwards an owner command through workflow_dispatch (it already replied to the owner).
+    direct=os.environ.get('AI_REVIEW_COMMAND','').strip()[:80]
+    if direct:apply(direct,False)
     # Never delete an existing webhook or redirect another bot application.
     if tg('getWebhookInfo').get('url'):
         print('Existing webhook: command polling disabled; notification delivery remains available')
-        return (False,[])
+        return (force,requested)
     offset=get('telegram_offset',0)
     updates=tg('getUpdates',{'offset':offset,'timeout':0,'allowed_updates':'["message"]'})
-    force=False
     for u in updates:
-        m=u.get('message',{});text=m.get('text','').strip().split('@')[0]
+        m=u.get('message',{});text=m.get('text','')
         own=m.get('from',{}).get('id')==OWNER and m.get('chat',{}).get('id')==OWNER
         fresh=0<=now.timestamp()-m.get('date',0)<=3600
-        if own and fresh:
-            if text in ('/ai_pause','/pause'):put('paused',True);notify('AI review paused. Trading bot unchanged.')
-            elif text in ('/ai_resume','/resume'):put('paused',False);force=True;notify('AI shadow review resumed.')
-            elif text in ('/ai_status','/status'):notify('AI shadow review: '+('paused' if get('paused',False) else 'active')+'\nPairs: '+', '.join(PAIRS)+'\nCalls today: '+str(get('calls:'+now.strftime('%Y-%m-%d'),0))+'/24; verification: '+str(get('verification_calls:'+now.strftime('%Y-%m-%d'),0))+'/2.\nNo order-placement access. Commands are checked on hourly runs.')
-            elif text=='/ai_review':force=True
-            elif text.startswith('/analyze'):
-                parts=text.split()
-                if len(parts)!=2 or not re.fullmatch(r'[A-Za-z0-9._/-]{1,32}',parts[1]):
-                    notify('Usage: /analyze GBPUSD')
-                else:
-                    pair=parts[1].upper().replace('/','').replace('.','')
-                    allowed=sorted(set(PAIRS)|{'EURUSD','GBPUSD','AUDUSD','NZDUSD','USDCAD','USDCHF','USDJPY','EURJPY','GBPJPY','XAUUSD','XAGUSD','BTCUSD','ETHUSD'})
-                    if pair not in allowed:notify('Unsupported pair. Request one of: '+', '.join(allowed))
-                    else:requested.append(pair);notify('Analysis queued for '+pair+' using latest completed candles. No trade will be placed.')
+        if own and fresh:apply(text,True)
         offset=max(offset,u['update_id']+1)
     if updates:put('telegram_offset',offset)
     return (force,requested)
@@ -98,10 +114,10 @@ def closed_bars(h,tf,now):
     b=candles.resample(h,tf)
     return b[[candles.nominal_end(pd.Timestamp(t),tf)<=now for t in b['start']]]
 
-def packet(pair,now):
+def packet(pair,now,relaxed=False):
     from . import store,live,candles,db
     h=store.load(pair).frame();h=h[h.index+pd.Timedelta(hours=1)<=now]
-    if h.empty or now-(h.index[-1]+pd.Timedelta(hours=1))>pd.Timedelta(hours=2):raise ValueError('stale_or_missing_candles')
+    if h.empty or (now-(h.index[-1]+pd.Timedelta(hours=1))>pd.Timedelta(hours=2) and not (relaxed and store.fx_closed(now))):raise ValueError('stale_or_missing_candles')
     bars={}
     with candles.market(pair):
         for tf in ('D','H4','H2','H1'):
@@ -227,8 +243,8 @@ def model_catalog():
 
 def reserve(now):
     day=now.strftime('%Y-%m-%d');key=('verification_calls:' if VERIFY else 'calls:')+day
-    n=get(key,0);limit=2 if VERIFY else 24
-    if n>=limit:raise ValueError('daily_call_limit')
+    n=get(key,0);limit=daily_cap()
+    if limit and n>=limit:raise ValueError('daily_call_limit')
     put(key,n+1)
 
 def ask(model,p,png,vision,now):
@@ -299,37 +315,50 @@ def run():
     if me.get('username','').lower()!='solivag_bot':raise ValueError('wrong_telegram_bot')
     chat=tg('getChat',{'chat_id':OWNER})
     if chat.get('id')!=OWNER or chat.get('type')!='private':raise ValueError('wrong_destination_chat')
-    print('Owner private chat verified; destination username:',chat.get('username','(no username)'));force,requested=commands(now);force=force or VERIFY;print('Command check complete')
+    print('Owner private chat verified; destination username:',chat.get('username','(no username)'));force,requested=commands(now);manual=bool(requested);force=force or VERIFY;print('Command check complete')
     if VERIFY:
         receipt=notify('Delivery check: Solivag AI shadow reviewer. This is a connection test, not a trade. A GBPUSD chart review will follow if the model returns a valid assessment.')
         print('Telegram connection-test receipt:',receipt['message_id'],'recipient_match:',receipt['chat']['id']==OWNER)
-    if get('paused',False):print('Reviewer paused');return
+    if get('paused',False) and not manual:print('Reviewer paused');return
     recover_notifications()
     from .store import fx_closed
-    if fx_closed(now):print('FX session closed; review skipped');return
+    if fx_closed(now) and not manual:print('FX session closed; review skipped');return
     catalog=model_catalog();print('NVIDIA catalog verified:',len(catalog),'models')
     primary=next((m for m in VISION if m in catalog),None);secondary=next((m for m in SECONDARY if m in catalog),None)
     if not primary:raise ValueError('no_supported_vision_model_in_catalog')
     if not get('introduced',False):
-        notify('Solivag AI reviewer connected — SHADOW ONLY.\nGBPUSD, USDJPY, gold. Four-hour reviews; hourly follow-up for watchlisted pairs. Maximum 24 model calls/day.\nCharts + teaching excerpts; recommendations are experimental. No orders.\n/ai_pause /ai_resume /ai_status /ai_review\nCommands checked hourly when this bot has no existing webhook.');put('introduced',True)
+        notify('Solivag AI reviewer connected — SHADOW ONLY.\nGBPUSD, USDJPY, gold. Four-hour reviews; hourly follow-up for watchlisted pairs. No daily call limit.\nCharts + teaching excerpts; recommendations are experimental. No orders.\n/analyze PAIR (fresh cTrader candles) /ai_pause /ai_resume /ai_status /ai_review');put('introduced',True)
     output=Path('ai-review-output');output.mkdir(exist_ok=True);failed_reviews=0
-    for pair in (('GBPUSD',) if VERIFY else PAIRS):
+    for pair in (requested if manual else (('GBPUSD',) if VERIFY else PAIRS)):
         last=get('last:'+pair,{});interval=3600 if last.get('watch') else 14400
-        if not force and now.timestamp()-last.get('time',0)<interval:continue
-        if not VERIFY and not manual and get('calls:'+now.strftime('%Y-%m-%d'),0)>=24:
+        if not force and not manual and now.timestamp()-last.get('time',0)<interval:continue
+        cap=daily_cap()
+        if cap and not manual and get('calls:'+now.strftime('%Y-%m-%d'),0)>=cap:
             print('Daily call cap reached')
             k='cap_notice:'+now.strftime('%Y-%m-%d')
             if not get(k,False):
                 notify('AI reviews paused at the daily request limit. Next reset: 00:00 UTC. Trading bot remains separate.');put(k,True)
             break
         try:
-            try:p=packet(pair,now)
+            if manual:
+                # Explicit request: pull fresh completed H1 bars straight from cTrader (read-only market data).
+                try:
+                    from . import store
+                    store.update(pair,now=now,days=60,source='ctrader')
+                except Exception as exc:
+                    print(pair,'cTrader candle fetch failed:',type(exc).__name__)
+                    notify(pair+' — could not fetch candles from cTrader ('+type(exc).__name__+'). The symbol may not exist on your broker or the connection failed. No analysis sent.');continue
+            try:p=packet(pair,now,relaxed=manual)
             except ValueError as exc:
                 if str(exc).startswith(('stale_or_missing','insufficient_')):
-                    print(pair,'skipped:',str(exc));continue
+                    print(pair,'skipped:',str(exc))
+                    if manual:notify(pair+' — not enough completed candle history to analyse ('+str(exc)+'). No analysis sent.')
+                    continue
                 raise
             png=chart(p)
-            fingerprint=hashlib.sha256(encode({'pair':pair,'end':p['closed_h1_end'],'verification':VERIFY,'manual':manual}).encode()).hexdigest()
+            key={'pair':pair,'end':p['closed_h1_end'],'verification':VERIFY,'manual':manual}
+            if manual:key['request']=str(now)  # every explicit request runs, even within the same candle hour
+            fingerprint=hashlib.sha256(encode(key).encode()).hexdigest()
             if db.query('SELECT id FROM ai_review_runs WHERE id=%s',(fingerprint,)):continue
             if not manual:put('last:'+pair,{'time':now.timestamp(),'watch':False})  # failed attempts also observe the four-hour cooldown
             first=None;error=None

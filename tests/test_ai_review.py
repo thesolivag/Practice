@@ -50,17 +50,15 @@ def test_outbox_retries_text_without_resending_photo(monkeypatch):
  assert a.deliver('abc',record)
  assert len(sent)==1
 
-def test_budget_does_not_reset_regular_calls(monkeypatch):
+def test_no_daily_cap_by_default_and_optional_ceiling(monkeypatch):
  from slk import ai_review as a
- state={'calls:2026-12-04':24}
+ state={'calls:2026-12-04':500}
  monkeypatch.setattr(a,'get',lambda k,d=None:state.get(k,d))
  monkeypatch.setattr(a,'put',lambda k,v:state.__setitem__(k,v))
- monkeypatch.setattr(a,'VERIFY',True)
+ monkeypatch.delenv('AI_REVIEW_DAILY_CAP',raising=False)
  now=pd.Timestamp('2026-12-04T08:00Z')
- a.reserve(now);a.reserve(now)
- with pytest.raises(ValueError):a.reserve(now)
- assert state['calls:2026-12-04']==24
- monkeypatch.setattr(a,'VERIFY',False)
+ a.reserve(now);assert state['calls:2026-12-04']==501
+ monkeypatch.setenv('AI_REVIEW_DAILY_CAP','501')
  with pytest.raises(ValueError):a.reserve(now)
 
 def test_reported_false_reclaim_is_rejected():
@@ -138,7 +136,7 @@ def test_analyze_command_normalizes_pair_and_restricts_owner(monkeypatch):
   [{'update_id':1,'message':{'text':'/analyze EUR/USD','from':{'id':a.OWNER},'chat':{'id':a.OWNER},'date':int(now.timestamp())}}])
  monkeypatch.setattr(a,'notify',lambda x:notes.append(x))
  assert a.commands(now)==(False,['EURUSD'])
- assert any('queued' in n for n in notes)
+ assert any('Analysing EURUSD' in n for n in notes)
 
 def test_analyze_command_ignores_non_owner(monkeypatch):
  from slk import ai_review as a
@@ -150,11 +148,57 @@ def test_analyze_command_ignores_non_owner(monkeypatch):
  monkeypatch.setattr(a,'notify',lambda x:pytest.fail('not owner'))
  assert a.commands(now)==(False,[])
 
-def test_analyze_command_rejects_unsupported(monkeypatch):
+def test_analyze_command_rejects_malformed(monkeypatch):
  from slk import ai_review as a
  now=pd.Timestamp('2026-12-07T12:00Z');notes=[]
  monkeypatch.setattr(a,'get',lambda k,d=None:d);monkeypatch.setattr(a,'put',lambda *args:None)
  monkeypatch.setattr(a,'tg',lambda *args,**kwargs:{'url':''} if args[0]=='getWebhookInfo' else
-  [{'update_id':1,'message':{'text':'/analyze USDXYZ','from':{'id':a.OWNER},'chat':{'id':a.OWNER},'date':int(now.timestamp())}}])
+  [{'update_id':1,'message':{'text':'/analyze EUR$USD','from':{'id':a.OWNER},'chat':{'id':a.OWNER},'date':int(now.timestamp())}}])
  monkeypatch.setattr(a,'notify',lambda x:notes.append(x))
- assert a.commands(now)==(False,[]) and any('Unsupported' in x for x in notes)
+ assert a.commands(now)==(False,[]) and any('Usage' in x for x in notes)
+
+def test_instant_command_from_workflow_dispatch_works_with_webhook_set(monkeypatch):
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-07T12:00Z')
+ monkeypatch.setenv('AI_REVIEW_COMMAND','/analyze eur/usd')
+ monkeypatch.setattr(a,'get',lambda k,d=None:d);monkeypatch.setattr(a,'put',lambda *args:None)
+ monkeypatch.setattr(a,'tg',lambda *args,**kwargs:{'url':'https://example.com/hook'})
+ monkeypatch.setattr(a,'notify',lambda x:pytest.fail('web service already replied'))
+ assert a.commands(now)==(False,['EURUSD'])
+
+def test_bot_suffix_and_resume_force(monkeypatch):
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-07T12:00Z');state={}
+ monkeypatch.setattr(a,'get',lambda k,d=None:state.get(k,d));monkeypatch.setattr(a,'put',lambda k,v:state.__setitem__(k,v))
+ monkeypatch.setattr(a,'notify',lambda x:None)
+ assert a.handle('/analyze@Solivag_bot XAU/USD',now)==(False,'XAUUSD')
+ assert a.handle('/ai_resume',now)==(True,None) and state['paused'] is False
+
+def test_reviewer_has_no_order_capability():
+ import pathlib,re
+ src=pathlib.Path(__file__).resolve().parents[1].joinpath('slk','ai_review.py').read_text()
+ assert not re.search(r'place_market_order|place_limit_order|amend_position|close_position|cancel_order|CTraderClient|get_positions|get_orders',src)
+
+def test_manual_analyze_run_fetches_ctrader_and_delivers(monkeypatch):
+ from slk import ai_review as a, store, db
+ state={'introduced':True};notes=[];fetched=[];delivered=[];asked=[]
+ monkeypatch.setenv('AI_REVIEW_COMMAND','/analyze EURUSD');monkeypatch.delenv('AI_REVIEW_DAILY_CAP',raising=False)
+ monkeypatch.setattr(a,'init_db',lambda:None)
+ monkeypatch.setattr(a,'get',lambda k,d=None:state.get(k,d));monkeypatch.setattr(a,'put',lambda k,v:state.__setitem__(k,v))
+ def tg(method,payload=None,files=None):
+  return {'getMe':{'username':'solivag_bot'},'getChat':{'id':a.OWNER,'type':'private'},'getWebhookInfo':{'url':''},'getUpdates':[]}[method]
+ monkeypatch.setattr(a,'tg',tg);monkeypatch.setattr(a,'notify',lambda x:notes.append(x))
+ monkeypatch.setattr(a,'recover_notifications',lambda:None)
+ monkeypatch.setattr(a,'model_catalog',lambda:{a.VISION[0],a.SECONDARY[0]})
+ monkeypatch.setattr(store,'fx_closed',lambda t:True)   # weekend: an explicit request must still run
+ monkeypatch.setattr(store,'update',lambda pair,**kw:fetched.append((pair,kw)))
+ monkeypatch.setattr(a,'packet',lambda pair,now,relaxed=False:{'pair':pair,'as_of':str(now),'closed_h1_end':'2026-12-07T08:00Z','bars':{}})
+ monkeypatch.setattr(a,'chart',lambda p:b'png')
+ dec={'action':'WAIT','bias':'UNCLEAR','watch':False,'engine_agreement':'UNCLEAR'}
+ monkeypatch.setattr(a,'ask',lambda model,p,png,vision,now:asked.append(model) or {'model':model,'decision':dec})
+ monkeypatch.setattr(a,'deliver',lambda fp,rec:delivered.append(rec['packet']['pair']) or True)
+ monkeypatch.setattr(db,'query',lambda *x,**k:[]);monkeypatch.setattr(db,'execute',lambda *x,**k:1)
+ monkeypatch.chdir(__import__('tempfile').mkdtemp())
+ a.run()
+ assert fetched==[('EURUSD',{'now':fetched[0][1]['now'],'days':60,'source':'ctrader'})]
+ assert delivered==['EURUSD'] and asked and not notes

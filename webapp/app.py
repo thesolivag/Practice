@@ -571,6 +571,82 @@ async def telegram_webhook(request: Request):
     return reply or {"ok": True}
 
 
+# ------------------------------------------------------- AI reviewer bot (@Solivag_bot) instant commands
+# The AI reviewer is a separate bot with its own token. Register its webhook at POST /telegram/ai-webhook
+# (secret_token = AI_REVIEW_WEBHOOK_SECRET); owner commands are then forwarded to the ai-review workflow at once
+# through GH_DISPATCH_TOKEN instead of waiting for the hourly poll. Reply is returned in the webhook body.
+import re as _re
+_AI_CMD = _re.compile(r"^/(analy[sz]e|ai_pause|ai_resume|ai_status|ai_review|pause|resume|status)(?:@\w+)?(?:\s+([A-Za-z0-9._/-]{1,32}))?\s*$")
+
+
+def ai_command(update: dict):
+    """(command_text, ack_text) for an owner command to the AI reviewer, else None. Owner private chat only."""
+    msg = update.get("message") or {}
+    chat = (msg.get("chat") or {}).get("id")
+    sender = (msg.get("from") or {}).get("id")
+    if chat is None or str(chat) != owner_chat_id() or (sender is not None and str(sender) != owner_chat_id()):
+        return None
+    m = _AI_CMD.match((msg.get("text") or "").strip())
+    if not m:
+        return None
+    name, arg = m.group(1), m.group(2)
+    if name.startswith("analy"):
+        pair = _re.sub(r"[/._-]", "", arg or "").upper()
+        if not _re.fullmatch(r"[A-Z0-9]{3,12}", pair):
+            return "", "Usage: /analyze GBPUSD"
+        return f"/analyze {pair}", f"Analysing {pair} now with fresh cTrader candles. Result in about 1-2 minutes. No trade will be placed."
+    return "/" + name, "On it."
+
+
+def dispatch_ai_review(token, command, opener=None):
+    """workflow_dispatch of ai-review.yml with the owner command as input. Returns the HTTP status (204 = started)."""
+    import urllib.request
+    import urllib.error
+    wf = os.environ.get("AI_REVIEW_WORKFLOW", "ai-review.yml")
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{GH_REPO}/actions/workflows/{wf}/dispatches",
+        data=json.dumps({"ref": GH_REF, "inputs": {"command": command}}).encode(), method="POST",
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                 "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "slk-miniapp"})
+    try:
+        with (opener or urllib.request.urlopen)(req, timeout=20) as r:
+            return r.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+
+
+@app.post("/telegram/ai-webhook")
+async def telegram_ai_webhook(request: Request):
+    secret = os.environ.get("AI_REVIEW_WEBHOOK_SECRET", "")
+    got = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not secret or not hmac.compare_digest(got.encode(), secret.encode()):
+        raise HTTPException(status_code=403, detail="forbidden")
+    try:
+        update = await request.json()
+    except Exception:  # noqa: BLE001 - junk body: acknowledge so Telegram does not retry
+        return {"ok": True}
+    parsed = ai_command(update if isinstance(update, dict) else {})
+    if not parsed:
+        return {"ok": True}
+    command, ack = parsed
+    chat = update["message"]["chat"]["id"]
+    reply = {"method": "sendMessage", "chat_id": chat, "text": ack}
+    if not command:
+        return reply
+    token = os.environ.get("GH_DISPATCH_TOKEN", "")
+    if not token:
+        reply["text"] = "Cannot start the reviewer: GH_DISPATCH_TOKEN is not set on the web service."
+        return reply
+    try:
+        status = await run_in_threadpool(dispatch_ai_review, token, command)
+    except Exception as e:  # noqa: BLE001 - never echo the token
+        log.warning("ai dispatch failed: %s", type(e).__name__)
+        status = 0
+    if status != 204:
+        reply["text"] = f"Could not start the reviewer (GitHub HTTP {status})."
+    return reply
+
+
 # ------------------------------------------------------------------ hourly tick (GitHub cron is unreliable)
 # GitHub's own "hourly" schedule fired only every 4-5 hours (Oct 2026). An outside timer (cron-job.org, free) calls
 # /cron/tick every hour with the CRON_SECRET; this server then starts the live workflow through the GitHub API with
