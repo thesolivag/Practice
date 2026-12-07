@@ -279,12 +279,15 @@ def draw(t, m, v, mtf, path):
     sig_x = v["i"]
     pv_x = v["pv_idx"] if v["pv_idx"] is not None else sig_x
     ent_x, ex_x = idx_at(Eb, t["entry_time"]), idx_at(Eb, t["exit_time"])
-    a2, b2 = min(r_x, tap_x, pv_x) - 6, max(ex_x, ent_x + 8) + 6
+    MAXP = 70                                                   # entry-TF candles shown after the entry; a later exit is marked at the right edge
+    far_exit = ex_x > ent_x + MAXP
+    x_vis = min(ex_x, ent_x + MAXP)
+    a2, b2 = min(r_x, tap_x, pv_x, c_x) - 6, max(x_vis, ent_x + 8) + 6
     if b2 - a2 < 80:
         need = 80 - (b2 - a2)
         a2 -= int(need * 0.55); b2 += need - int(need * 0.55)
     if b2 - a2 > 170:
-        a2 = max(a2, min(pv_x, c_x, ent_x) - 40, b2 - 170)
+        a2 = min(max(a2, b2 - 170), pv_x - 5)
     a2, b2 = max(0, a2), min(Eb.n, b2)
     style(axR)
     candles(axR, Eb, a2, b2)
@@ -298,7 +301,7 @@ def draw(t, m, v, mtf, path):
                label=f"{L} breakout reference: last {PIV[ref['kind']]} {F(m['broken_level'])}" + (" (formed off chart)" if r_x < a2 else ""))
     cy = Lb.c[m["confirm_idx"]]
     axR.plot([c_x], [cy], ls="none", marker="*", markersize=16, color="#ef6c00", markeredgecolor="black", markeredgewidth=0.6, zorder=8,
-             label=f"{L} breakout close {F(cy)} ({day(m['confirm_end'], L)})")
+             label=f"{L} breakout close {F(cy)} ({day(m['confirm_end'], L)})" + (" (off chart)" if c_x < a2 else ""))
     # entry-TF BOS that armed the zone (when it is not the storyline breakout itself)
     b = v["brk"]
     if b is not None and not (E == L and b["idx"] == m["confirm_idx"]):
@@ -310,8 +313,15 @@ def draw(t, m, v, mtf, path):
     z = v["zone"]
     axR.add_patch(Rectangle((pv_x - 0.45, z[0]), max(ent_x, sig_x) - pv_x + 0.9, max(z[1] - z[0], 1e-9), fc="#42a5f5", ec="#1565c0", alpha=0.3, lw=1.2, zorder=3,
                             label=f"{E} entry zone (origin body) {F(z[0])}-{F(z[1])}"))
+    ylo = min(Eb.l[a2:b2].min(), t["stop"], t["target"], m["broken_level"])
+    yhi = max(Eb.h[a2:b2].max(), t["stop"], t["target"], m["broken_level"])
+    if Eb.l[a2:b2].min() - (yhi - ylo) * 0.3 < K["price"] < Eb.h[a2:b2].max() + (yhi - ylo) * 0.3:
+        ylo, yhi = min(ylo, K["price"]), max(yhi, K["price"])
+    pad = (yhi - ylo) * 0.06
+    axR.set_ylim(ylo - pad, yhi + pad)
+    yr = yhi - ylo + 2 * pad
     # position box
-    x0, x1 = ent_x - 0.45, max(ex_x, ent_x + 8) + 0.45
+    x0, x1 = ent_x - 0.45, max(x_vis, ent_x + 8) + 0.45
     w = x1 - x0
     axR.add_patch(Rectangle((x0, min(t["entry"], t["target"])), w, abs(t["target"] - t["entry"]), fc=UP, alpha=0.16, ec=UP, lw=1, zorder=2))
     axR.add_patch(Rectangle((x0, min(t["entry"], t["stop"])), w, abs(t["stop"] - t["entry"]), fc=DN, alpha=0.22, ec=DN, lw=1, zorder=2))
@@ -320,24 +330,29 @@ def draw(t, m, v, mtf, path):
     xl = x1 + 0.6
     tag(axR, xl, t["target"], f"TP {F(t['target'])}  +{tp_p:.1f} pips", "#1b5e20", size=9, weight="bold")
     lim = v["zone"][1] if long else v["zone"][0]
-    tag(axR, xl, t["entry"], f"Entry {F(t['entry'])}   RR {tp_p / sl_p:.1f}" + (f"\n(limit {F(lim)}: RR {t['planned_rr']:.1f})" if abs(lim - t["entry"]) > 1e-9 else ""),
-        "#37474f", size=9, weight="bold")
-    tag(axR, xl, t["stop"], f"SL {F(t['stop'])}  -{sl_p:.1f} pips", "#b71c1c", size=9, weight="bold",
-        va="top" if long else "bottom")
+    etxt = f"Entry {F(t['entry'])}   RR {tp_p / sl_p:.1f}" + (f"\n(limit {F(lim)}: RR {t['planned_rr']:.1f})" if abs(lim - t["entry"]) > 1e-9 else "")
+    stxt = f"SL {F(t['stop'])}  -{sl_p:.1f} pips"
+    sgn = 1 if long else -1                                       # target side
+    if abs(t["stop"] - t["entry"]) < 0.07 * yr:                   # stop too close to the entry for two tags: stack them on the stop side
+        tag(axR, xl, t["entry"] + sgn * 0.004 * yr, etxt, "#37474f", size=9, weight="bold", va="bottom" if long else "top")
+        tag(axR, xl, t["stop"] - sgn * 0.004 * yr, stxt, "#b71c1c", size=9, weight="bold", va="top" if long else "bottom")
+    else:
+        tag(axR, xl, t["entry"], etxt, "#37474f", size=9, weight="bold")
+        tag(axR, xl, t["stop"], stxt, "#b71c1c", size=9, weight="bold")
     axR.plot([ent_x], [t["entry"]], marker="^" if long else "v", markersize=11, color="#37474f", zorder=8)
     axR.axvline(sig_x + 0.5, color="#78909c", linestyle=":", linewidth=1, zorder=1)
     axR.text(sig_x + 0.6, 0.0, " order placed", transform=axR.get_xaxis_transform(), fontsize=8, color="#546e7a", va="bottom")
     ec = "#1b5e20" if t["reason"] == "target" else "#b71c1c" if t["reason"] == "stop" else "#f57f17"
-    axR.plot([ex_x], [t["exit"]], marker="X", markersize=14, color=ec, markeredgecolor="white", zorder=9)
-    tag(axR, ex_x - 0.8, t["exit"] + (1 if (t["exit"] > t["entry"]) else -1) * 0.03 * span,
-        f"{why} {day(t['exit_time'], '4H')}  {t['r']:+.2f} R", ec, ha="right", va="bottom" if t["exit"] > t["entry"] else "top", size=9, weight="bold")
-    ylo = min(Eb.l[a2:b2].min(), t["stop"], t["target"], m["broken_level"])
-    yhi = max(Eb.h[a2:b2].max(), t["stop"], t["target"], m["broken_level"])
-    if Eb.l[a2:b2].min() - (yhi - ylo) * 0.3 < K["price"] < Eb.h[a2:b2].max() + (yhi - ylo) * 0.3:
-        ylo, yhi = min(ylo, K["price"]), max(yhi, K["price"])
-    pad = (yhi - ylo) * 0.06
-    axR.set_ylim(ylo - pad, yhi + pad)
-    axR.set_xlim(a2 - 1, b2 + 0.03 * (b2 - a2) + 14)
+    up = t["exit"] > t["entry"]
+    if far_exit:
+        axR.plot([x1 - 0.2], [t["exit"]], marker=">", markersize=13, color=ec, zorder=9)
+        tag(axR, x1 - 1.2, t["exit"] - (1 if up else -1) * 0.02 * yr, f"{why} hit later: {day(t['exit_time'], '4H')}\n"
+            f"{ex_x - ent_x} {E} candles after entry (off chart)  {t['r']:+.2f} R", ec, ha="right", va="top" if up else "bottom", size=9, weight="bold")
+    else:
+        axR.plot([ex_x], [t["exit"]], marker="X", markersize=14, color=ec, markeredgecolor="white", zorder=9)
+        tag(axR, ex_x - 0.8, t["exit"] + (1 if up else -1) * 0.025 * yr,
+            f"{why} {day(t['exit_time'], '4H')}  {t['r']:+.2f} R", ec, ha="right", va="bottom" if up else "top", size=9, weight="bold")
+    axR.set_xlim(a2 - 1, b2 + 0.1 * (b2 - a2) + 12)
     date_ticks(axR, Eb, a2, b2, E)
     axR.legend(loc="best", fontsize=8.6, framealpha=0.93, edgecolor="#b0bec5", borderpad=0.5, labelspacing=0.45)
     axR.set_title(f"{E} (entry TF): breakout, entry zone, position and exit  -  times UTC", fontsize=11, loc="left", color="#263238")
