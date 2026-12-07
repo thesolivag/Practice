@@ -61,10 +61,12 @@ def put(k,v):
 def notify(text):return tg('sendMessage',{'chat_id':OWNER,'text':str(text)[:3900]})
 
 def commands(now):
+    requested=[]
+    force=False
     # Never delete an existing webhook or redirect another bot application.
     if tg('getWebhookInfo').get('url'):
         print('Existing webhook: command polling disabled; notification delivery remains available')
-        return False
+        return (False,[])
     offset=get('telegram_offset',0)
     updates=tg('getUpdates',{'offset':offset,'timeout':0,'allowed_updates':'["message"]'})
     force=False
@@ -77,9 +79,18 @@ def commands(now):
             elif text in ('/ai_resume','/resume'):put('paused',False);force=True;notify('AI shadow review resumed.')
             elif text in ('/ai_status','/status'):notify('AI shadow review: '+('paused' if get('paused',False) else 'active')+'\nPairs: '+', '.join(PAIRS)+'\nCalls today: '+str(get('calls:'+now.strftime('%Y-%m-%d'),0))+'/24; verification: '+str(get('verification_calls:'+now.strftime('%Y-%m-%d'),0))+'/2.\nNo order-placement access. Commands are checked on hourly runs.')
             elif text=='/ai_review':force=True
+            elif text.startswith('/analyze'):
+                parts=text.split()
+                if len(parts)!=2 or not re.fullmatch(r'[A-Za-z0-9._/-]{1,32}',parts[1]):
+                    notify('Usage: /analyze GBPUSD')
+                else:
+                    pair=parts[1].upper().replace('/','').replace('.','')
+                    allowed=sorted(set(PAIRS)|{'EURUSD','GBPUSD','AUDUSD','NZDUSD','USDCAD','USDCHF','USDJPY','EURJPY','GBPJPY','XAUUSD','XAGUSD','BTCUSD','ETHUSD'})
+                    if pair not in allowed:notify('Unsupported pair. Request one of: '+', '.join(allowed))
+                    else:requested.append(pair);notify('Analysis queued for '+pair+' using latest completed candles. No trade will be placed.')
         offset=max(offset,u['update_id']+1)
     if updates:put('telegram_offset',offset)
-    return force
+    return (force,requested)
 
 def closed_bars(h,tf,now):
     from . import candles
@@ -288,7 +299,7 @@ def run():
     if me.get('username','').lower()!='solivag_bot':raise ValueError('wrong_telegram_bot')
     chat=tg('getChat',{'chat_id':OWNER})
     if chat.get('id')!=OWNER or chat.get('type')!='private':raise ValueError('wrong_destination_chat')
-    print('Owner private chat verified; destination username:',chat.get('username','(no username)'));force=commands(now) or VERIFY;print('Command check complete')
+    print('Owner private chat verified; destination username:',chat.get('username','(no username)'));force,requested=commands(now);force=force or VERIFY;print('Command check complete')
     if VERIFY:
         receipt=notify('Delivery check: Solivag AI shadow reviewer. This is a connection test, not a trade. A GBPUSD chart review will follow if the model returns a valid assessment.')
         print('Telegram connection-test receipt:',receipt['message_id'],'recipient_match:',receipt['chat']['id']==OWNER)
@@ -305,7 +316,7 @@ def run():
     for pair in (('GBPUSD',) if VERIFY else PAIRS):
         last=get('last:'+pair,{});interval=3600 if last.get('watch') else 14400
         if not force and now.timestamp()-last.get('time',0)<interval:continue
-        if not VERIFY and get('calls:'+now.strftime('%Y-%m-%d'),0)>=24:
+        if not VERIFY and not manual and get('calls:'+now.strftime('%Y-%m-%d'),0)>=24:
             print('Daily call cap reached')
             k='cap_notice:'+now.strftime('%Y-%m-%d')
             if not get(k,False):
@@ -318,9 +329,9 @@ def run():
                     print(pair,'skipped:',str(exc));continue
                 raise
             png=chart(p)
-            fingerprint=hashlib.sha256(encode({'pair':pair,'end':p['closed_h1_end'],'verification':VERIFY}).encode()).hexdigest()
+            fingerprint=hashlib.sha256(encode({'pair':pair,'end':p['closed_h1_end'],'verification':VERIFY,'manual':manual}).encode()).hexdigest()
             if db.query('SELECT id FROM ai_review_runs WHERE id=%s',(fingerprint,)):continue
-            put('last:'+pair,{'time':now.timestamp(),'watch':False})  # failed attempts also observe the four-hour cooldown
+            if not manual:put('last:'+pair,{'time':now.timestamp(),'watch':False})  # failed attempts also observe the four-hour cooldown
             first=None;error=None
             try:first=ask(primary,p,png,True,now)
             except (ValueError,RuntimeError,KeyError,json.JSONDecodeError) as exc:error=type(exc).__name__+': '+str(exc)[:120]
@@ -328,14 +339,15 @@ def run():
             if secondary and (not first or first['decision']['action'] in ('BUY','SELL') or first['decision'].get('engine_agreement')=='DISAGREE'):
                 try:second=ask(secondary,p,png,False,now)
                 except (ValueError,RuntimeError,KeyError,json.JSONDecodeError) as exc:error=(error or '')+' Secondary: '+type(exc).__name__
-            record={'packet':p,'primary':first,'secondary':second,'error':error,'commit':os.environ.get('GITHUB_SHA'),'mode':'shadow'}
+            record={'packet':p,'primary':first,'secondary':second,'error':error,'commit':os.environ.get('GITHUB_SHA'),'mode':'shadow','manual_request':manual}
             db.execute('INSERT INTO ai_review_runs (id,pair,created_at,payload) VALUES (%s,%s,%s,%s)',(fingerprint,pair,now.to_pydatetime().replace(tzinfo=None),encode(record)))
             (output/(pair+'.json')).write_text(encode(record));(output/(pair+'.png')).write_bytes(png)
             selected=first or second
             if not selected:
                 failed_reviews+=1
                 notify(pair+' — AI review unavailable; no proposal. Reference '+fingerprint[:10]);continue
-            d=selected['decision'];put('last:'+pair,{'time':now.timestamp(),'watch':d['watch']})
+            d=selected['decision']
+            if not manual:put('last:'+pair,{'time':now.timestamp(),'watch':d['watch']})
             deliver(fingerprint,record)
         except Exception as exc:
             # Never emit request URLs/headers or arbitrary provider exception strings.

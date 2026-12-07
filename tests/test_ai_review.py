@@ -128,3 +128,33 @@ def test_telegram_read_does_not_retry_forbidden(monkeypatch):
  monkeypatch.setattr(a.requests,'post',post)
  with pytest.raises(RuntimeError,match='403'):a.tg('getChat',{})
  assert len(calls)==1
+
+def test_analyze_command_normalizes_pair_and_restricts_owner(monkeypatch):
+ from slk import ai_review as a
+ state={'telegram_offset':0};notes=[];now=pd.Timestamp('2026-12-07T12:00Z')
+ monkeypatch.setattr(a,'get',lambda k,d=None:state.get(k,d))
+ monkeypatch.setattr(a,'put',lambda k,v:state.__setitem__(k,v))
+ monkeypatch.setattr(a,'tg',lambda *args,**kwargs:{'url':''} if args[0]=='getWebhookInfo' else
+  [{'update_id':1,'message':{'text':'/analyze EUR/USD','from':{'id':a.OWNER},'chat':{'id':a.OWNER},'date':int(now.timestamp())}}])
+ monkeypatch.setattr(a,'notify',lambda x:notes.append(x))
+ assert a.commands(now)==(False,['EURUSD'])
+ assert any('queued' in n for n in notes)
+
+def test_analyze_command_ignores_non_owner(monkeypatch):
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-07T12:00Z')
+ monkeypatch.setattr(a,'get',lambda k,d=None:d)
+ monkeypatch.setattr(a,'put',lambda *args:None)
+ monkeypatch.setattr(a,'tg',lambda *args,**kwargs:{'url':''} if args[0]=='getWebhookInfo' else
+  [{'update_id':1,'message':{'text':'/analyze EURUSD','from':{'id':123},'chat':{'id':123},'date':int(now.timestamp())}}])
+ monkeypatch.setattr(a,'notify',lambda x:pytest.fail('not owner'))
+ assert a.commands(now)==(False,[])
+
+def test_analyze_command_rejects_unsupported(monkeypatch):
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-07T12:00Z');notes=[]
+ monkeypatch.setattr(a,'get',lambda k,d=None:d);monkeypatch.setattr(a,'put',lambda *args:None)
+ monkeypatch.setattr(a,'tg',lambda *args,**kwargs:{'url':''} if args[0]=='getWebhookInfo' else
+  [{'update_id':1,'message':{'text':'/analyze USDXYZ','from':{'id':a.OWNER},'chat':{'id':a.OWNER},'date':int(now.timestamp())}}])
+ monkeypatch.setattr(a,'notify',lambda x:notes.append(x))
+ assert a.commands(now)==(False,[]) and any('Unsupported' in x for x in notes)
