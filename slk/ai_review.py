@@ -113,6 +113,42 @@ def stats_text():
     return ('AI proposal results (shadow, simulated on completed candles): '+str(w)+' wins, '+str(l)+' losses'+(' — win rate '+str(round(100*w/(w+l)))+'%' if w+l else '')+', net '+('%+.1f'%net)+'R.\n'
             'Waiting for entry: '+str(n('OPEN'))+' | in trade: '+str(n('TRIGGERED'))+' | never triggered: '+str(n('NOT_TRIGGERED'))+' | expired: '+str(n('EXPIRED'))+'.\nA small sample is not proof; judge after 30+ resolved proposals.')
 
+CONFIRM_TF={'M':'W','W':'D','D':'H4','H4':'H1'}   # origin story -> timeframe that confirms it (slk/story.py STORIES)
+TF_ORDER={'M':0,'W':1,'D':2,'H4':3,'H2':4,'H1':5}
+DONE=('EXPIRED','CANCELLED','INVALIDATED','COMPLETE','TARGET_HIT','STOPPED','CLOSED')
+
+def focus(pair):
+    """Where the engine's bias chain stands, and which timeframe close should trigger the next AI review.
+    IDLE (no live story) -> daily close | TAPPED (HTF tapped, waiting for confirmation) -> close of the confirming TF |
+    CONFIRMED (aligned) -> close of the lowest timeframe an entry is being worked on (confirm TF if none yet)."""
+    from . import db
+    live=[r for r in db.get_bias(pair) if r.get('status') in ('TAPPED','CONFIRMED') and not r.get('no_trade') and not r.get('end_reason')]
+    lowest=lambda tfs:max(tfs,key=TF_ORDER.get)
+    confirmed=[r for r in live if r['status']=='CONFIRMED']
+    if confirmed:
+        stories={r['story'] for r in confirmed}
+        entry_tfs=[e['tf'] for e in db.get_entries(pair) if e.get('story') in stories and e.get('status') not in DONE and e.get('tf') in TF_ORDER]
+        return 'CONFIRMED',lowest(entry_tfs or [CONFIRM_TF.get(r['story'],'H4') for r in confirmed])
+    if live:return 'TAPPED',lowest([CONFIRM_TF.get(r['story'],'H4') for r in live])
+    return 'IDLE','D'
+
+def review_due(pair,now,last):
+    """(due, state, tf, mark): due once a new candle of the focus timeframe has closed since the last review. No AI call."""
+    from . import store,candles
+    state,tf=focus(pair)
+    with candles.market(pair):
+        b=closed_bars(store.load(pair).frame(),tf,now)
+    if b.empty:return True,state,tf,None
+    mark=str(b.iloc[-1]['end'])
+    return mark!=last.get('closed'),state,tf,mark
+
+def waiting_text():
+    out=[]
+    for pair in PAIRS:
+        try:state,tf=focus(pair);out.append(pair+' '+state+' (next review at '+tf+' close)')
+        except Exception:out.append(pair+' ?')
+    return 'Waiting: '+'; '.join(out)
+
 def daily_cap():
     """Optional safety ceiling on model calls per UTC day. 0 (default) = no cap. Set env AI_REVIEW_DAILY_CAP to enable."""
     try:return max(0,int(os.environ.get('AI_REVIEW_DAILY_CAP') or 0))
@@ -125,7 +161,7 @@ def handle(text,now):
     elif text in ('/ai_resume','/resume'):put('paused',False);notify('AI shadow review resumed.');return True,None
     elif text in ('/ai_status','/status'):
         cap=daily_cap()
-        notify('AI shadow review: '+('paused' if get('paused',False) else 'active')+'\nPairs: '+', '.join(PAIRS)+'\nCalls today: '+str(get('calls:'+now.strftime('%Y-%m-%d'),0))+(' of cap '+str(cap) if cap else ' (no daily cap)')+'.\nOn-demand: /analyze PAIR uses fresh cTrader candles. No order-placement access.')
+        notify('AI shadow review: '+('paused' if get('paused',False) else 'active')+'\nPairs: '+', '.join(PAIRS)+'\nCalls today: '+str(get('calls:'+now.strftime('%Y-%m-%d'),0))+(' of cap '+str(cap) if cap else ' (no daily cap)')+'.\n'+waiting_text()+'\nOn-demand: /analyze PAIR uses fresh cTrader candles. No order-placement access.')
     elif text in ('/ai_stats','/stats'):notify(stats_text())
     elif text=='/ai_review':return True,None
     elif text.startswith('/analyze'):
@@ -418,11 +454,17 @@ def run():
     primary=next((m for m in VISION if m in catalog),None);secondary=next((m for m in SECONDARY if m in catalog),None)
     if not primary:raise ValueError('no_supported_vision_model_in_catalog')
     if not get('introduced',False):
-        notify('Solivag AI reviewer connected — SHADOW ONLY.\nGBPUSD, USDJPY, gold. Four-hour reviews; hourly follow-up for watchlisted pairs. No daily call limit.\nCharts + teaching excerpts; recommendations are experimental. No orders.\n/analyze PAIR (fresh cTrader candles) /ai_stats /ai_pause /ai_resume /ai_status /ai_review');put('introduced',True)
+        notify('Solivag AI reviewer connected — SHADOW ONLY.\nGBPUSD, USDJPY, gold. Reviews follow the bias chain: daily close when nothing is set up, confirming-timeframe close once a story is tapped, entry-timeframe close once aligned. No daily call limit.\nCharts + teaching excerpts; recommendations are experimental. No orders.\n/analyze PAIR (fresh cTrader candles) /ai_stats /ai_pause /ai_resume /ai_status /ai_review');put('introduced',True)
     output=Path('ai-review-output');output.mkdir(exist_ok=True);failed_reviews=0
     for pair in (requested if manual else (('GBPUSD',) if VERIFY else PAIRS)):
-        last=get('last:'+pair,{});interval=3600 if last.get('watch') else 14400
-        if not force and not manual and now.timestamp()-last.get('time',0)<interval:continue
+        last=get('last:'+pair,{});mark=None
+        if not manual:
+            try:due,state,tf,mark=review_due(pair,now,last)
+            except Exception as exc:
+                print(pair,'schedule check failed:',type(exc).__name__,'- falling back to every 4 hours')
+                due,state,tf=now.timestamp()-last.get('time',0)>=14400,'?','?'
+            if not force and not due:print(pair,'not due:',state,'- waits for next',tf,'close');continue
+            print(pair,'due:',state,'- reviewing on',tf,'close')
         cap=daily_cap()
         if cap and not manual and get('calls:'+now.strftime('%Y-%m-%d'),0)>=cap:
             print('Daily call cap reached')
@@ -451,7 +493,7 @@ def run():
             if manual:key['request']=str(now)  # every explicit request runs, even within the same candle hour
             fingerprint=hashlib.sha256(encode(key).encode()).hexdigest()
             if db.query('SELECT id FROM ai_review_runs WHERE id=%s',(fingerprint,)):continue
-            if not manual:put('last:'+pair,{'time':now.timestamp(),'watch':False})  # failed attempts also observe the four-hour cooldown
+            if not manual:put('last:'+pair,{'time':now.timestamp(),'watch':False,'closed':mark})  # failed attempts also wait for the next close
             first=None;error=None
             try:first=ask(primary,p,png,True,now)
             except (ValueError,RuntimeError,KeyError,json.JSONDecodeError) as exc:error=type(exc).__name__+': '+str(exc)[:120]
@@ -468,7 +510,7 @@ def run():
                 failed_reviews+=1
                 notify(pair+' — AI review unavailable; no proposal. Reference '+fingerprint[:10]);continue
             d=selected['decision']
-            if not manual:put('last:'+pair,{'time':now.timestamp(),'watch':d['watch']})
+            if not manual:put('last:'+pair,{'time':now.timestamp(),'watch':d['watch'],'closed':mark})
             deliver(fingerprint,record)
         except Exception as exc:
             # Never emit request URLs/headers or arbitrary provider exception strings.

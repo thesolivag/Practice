@@ -258,3 +258,37 @@ def test_trade_proposal_is_tracked_on_delivery(monkeypatch):
  monkeypatch.setattr(a,'notify',lambda t:{'message_id':2,'chat':{'id':a.OWNER}})
  monkeypatch.setattr(a,'track',lambda *x:tracked.append(x))
  assert a.deliver('abc',record) and tracked and tracked[0][1:3]==('GBPUSD',tracked[0][2]) and tracked[0][2]['action']=='BUY'
+
+def _bias(story,status,**k):return {'story':story,'status':status,'no_trade':0,'end_reason':None,**k}
+
+def test_focus_follows_the_bias_chain(monkeypatch):
+ from slk import ai_review as a,db
+ ents=[]
+ monkeypatch.setattr(db,'get_entries',lambda pair:ents)
+ monkeypatch.setattr(db,'get_bias',lambda pair:[])
+ assert a.focus('GBPUSD')==('IDLE','D')                                           # nothing set up: look once per daily close
+ monkeypatch.setattr(db,'get_bias',lambda pair:[_bias('D','TAPPED'),_bias('W','CONFIRMED',no_trade=1)])
+ assert a.focus('GBPUSD')==('TAPPED','H4')                                        # daily tapped: wait for the H4 close
+ monkeypatch.setattr(db,'get_bias',lambda pair:[_bias('D','CONFIRMED')])
+ assert a.focus('GBPUSD')==('CONFIRMED','H4')                                     # aligned, no entry yet: H4 close
+ ents.append({'story':'D','status':'PENDING','tf':'H2'});assert a.focus('GBPUSD')==('CONFIRMED','H2')
+ ents.append({'story':'D','status':'PENDING','tf':'H1'});assert a.focus('GBPUSD')==('CONFIRMED','H1')
+ ents[:]=[{'story':'D','status':'EXPIRED','tf':'H1'}];assert a.focus('GBPUSD')==('CONFIRMED','H4')   # finished entries ignored
+ monkeypatch.setattr(db,'get_bias',lambda pair:[_bias('W','TAPPED'),_bias('D','TAPPED')])
+ assert a.focus('GBPUSD')==('TAPPED','H4')                                        # lowest confirming TF wins
+ monkeypatch.setattr(db,'get_bias',lambda pair:[_bias('D','TAPPED',end_reason='target')])
+ assert a.focus('GBPUSD')==('IDLE','D')                                           # ended stories do not count
+
+def test_review_only_when_the_focus_candle_has_closed(monkeypatch):
+ from slk import ai_review as a,store,candles
+ import contextlib
+ monkeypatch.setattr(a,'focus',lambda pair:('TAPPED','H4'))
+ monkeypatch.setattr(store,'load',lambda pair:type('S',(),{'frame':lambda self:None})())
+ monkeypatch.setattr(candles,'market',lambda pair:contextlib.nullcontext())
+ bars=lambda end:pd.DataFrame([{'start':'x','end':end}])
+ monkeypatch.setattr(a,'closed_bars',lambda h,tf,now:bars('2026-12-07T12:00Z'))
+ now=pd.Timestamp('2026-12-07T13:05Z')
+ assert a.review_due('GBPUSD',now,{})[0] is True                                  # never reviewed
+ assert a.review_due('GBPUSD',now,{'closed':'2026-12-07T12:00Z'})[0] is False     # same H4 close: stay quiet at 13:00
+ monkeypatch.setattr(a,'closed_bars',lambda h,tf,now:bars('2026-12-07T16:00Z'))
+ assert a.review_due('GBPUSD',now,{'closed':'2026-12-07T12:00Z'})[:3]==(True,'TAPPED','H4')   # next H4 close: review

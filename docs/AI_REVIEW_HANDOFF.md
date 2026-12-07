@@ -55,3 +55,10 @@ Owner can message `/analyze EURUSD` (slash/dot symbols such as EUR/USD normalize
 - Every delivered BUY/SELL proposal is stored in MySQL `ai_review_outcomes` (entry, stop, target, model, time). Each run (hourly and on demand) replays completed H1 bars after the proposal: entry = price touching the entry level; stop or target hit first decides WIN (+R) or LOSS (-1R). A candle that hits both stop and target counts as a LOSS (conservative). Never-triggered proposals expire after 5 days, running trades after 14.
 - The owner gets a Telegram message when a proposal resolves. `/ai_stats` shows wins, losses, win rate and net R (also forwarded by the web service webhook). The hourly job now gets the CTRADER_* secrets only to refresh candles for open proposals (market data calls only).
 - This is a simulation on candles, not execution: spreads, slippage and fills are not modelled. Judge the AI after 30+ resolved proposals, not before.
+
+## Chain-driven scheduling — 2026-12-07 (replaces "4-hour reviews, hourly when watchlisted")
+- The hourly job still starts every hour, but a pair is only sent to the AI when a new candle of its *focus timeframe* has closed since its last review (`focus()` / `review_due()` in `slk/ai_review.py`, zero token cost). Focus comes from the engine's own bias chain (`bias` + `entries` tables):
+  - **IDLE** (no live story): the daily close, once a day.
+  - **TAPPED** (higher timeframe tapped and rejected, waiting for confirmation): the close of the confirming timeframe (D story -> H4, W -> D, M -> W).
+  - **CONFIRMED** (aligned): the close of the lowest timeframe an unfinished entry is being worked on (H4, H2 or H1); the confirming timeframe if no entry exists yet.
+- Ended or no-trade stories are ignored. If the schedule check itself fails, it falls back to every 4 hours. `/analyze` and `/ai_review` always run immediately. `/ai_status` lists what each pair is waiting for.
