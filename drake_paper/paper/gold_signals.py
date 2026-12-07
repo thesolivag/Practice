@@ -81,6 +81,79 @@ def send(text):
     return False
 
 
+# ------------------------------------------------------------------ risk setting (Telegram /risk command)
+RISK = {"usd": None, "contract": 100.0}  # $ per 1 unit (1R); XAUUSD contract: 100 oz per lot (IC Markets)
+
+
+def lot_line(units, entry, sl):
+    """Lot size for `units` x the set $ risk, given the stop distance. Empty when no risk is set."""
+    if not RISK["usd"]:
+        return "\nLot: send /risk 50 to the bot to see lot sizes (50 = $ risked per trade)"
+    dist = abs(entry - sl)
+    want = units * RISK["usd"]
+    raw = want / (dist * RISK["contract"])
+    lot = max(0.01, int(raw * 100 + 1e-9) / 100)  # round DOWN: never risk more than set
+    note = " - minimum lot, ABOVE your risk" if raw < 0.01 else ""
+    return f"\nLot: {lot:.2f}  (risk ${lot * dist * RISK['contract']:.2f}; 1 unit = ${RISK['usd']:g}){note}"
+
+
+def tg_api(method, params):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    if not token:
+        return None
+    try:
+        body = urllib.parse.urlencode(params).encode()
+        with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/{method}", body, timeout=20) as r:
+            return json.loads(r.read())
+    except Exception as e:  # never print the URL: it holds the token
+        print(f"telegram {method} failed: {type(e).__name__} {getattr(e, 'code', '')}", flush=True)
+        return None
+
+
+def poll_commands(st):
+    """Read /risk, /contract, /help sent to the bot by the owner chat only. Returns True if state changed."""
+    owner = str(os.environ.get("TELEGRAM_CHAT_ID", ""))
+    r = tg_api("getUpdates", {"offset": st.get("tg_offset", 0), "timeout": 0, "allowed_updates": '["message"]'})
+    if not r or not r.get("ok") or not r.get("result"):
+        return False
+    for u in r["result"]:
+        st["tg_offset"] = u["update_id"] + 1
+        m = u.get("message") or {}
+        if str((m.get("chat") or {}).get("id")) != owner:
+            continue
+        parts = (m.get("text") or "").strip().lower().replace("$", "").split()
+        if not parts:
+            continue
+        cmd, arg = parts[0].split("@")[0], (parts[1] if len(parts) > 1 else None)
+        if cmd in ("/risk", "risk"):
+            if arg in ("off", "0"):
+                st["risk_usd"] = None
+                send("Risk cleared: alerts show units only.")
+            elif arg:
+                try:
+                    v = float(arg)
+                    assert 0 < v <= 100000
+                    st["risk_usd"] = v
+                    send(f"Risk set: ${v:g} per trade (1 unit). New alerts show the lot size.\n"
+                         f"FILTER trades risk 1 unit. HIS attempts risk their unit size (attempt 2 ~2x, 3 ~4x, 4 ~9x).")
+                except (ValueError, AssertionError):
+                    send("Send it like this: /risk 50   (50 = dollars risked per trade)")
+            else:
+                send(f"Risk now: {'$%g per unit' % st['risk_usd'] if st.get('risk_usd') else 'not set'}; "
+                     f"contract {st.get('contract', 100):g} oz per lot. Change: /risk 50")
+        elif cmd == "/contract" and arg:
+            try:
+                st["contract"] = float(arg)
+                send(f"Contract size set: {float(arg):g} oz per lot (IC Markets gold = 100).")
+            except ValueError:
+                send("Send it like this: /contract 100")
+        elif cmd in ("/help", "/start"):
+            send("Drake gold paper bot.\n/risk 50 - risk $50 per trade; alerts then show the lot\n/risk - show the setting\n"
+                 "/risk off - units only\n/contract 100 - oz per lot (IC Markets gold 100)\n"
+                 "Commands are read while a session runs (06:40-16:10 UTC, Mon-Fri).")
+    RISK["usd"], RISK["contract"] = st.get("risk_usd"), st.get("contract", 100.0)
+    return True
+
 # ------------------------------------------------------------------ feed
 def deriv_m1(start, end):
     """Closed M1 candles of frxXAUUSD for UTC epoch seconds [start, end). Same public
@@ -185,7 +258,8 @@ def events(D, d, now_t):
             f"FILTER signal | {side_s(t['side'])} XAUUSD (paper)\n"
             f"Filled {hm(t['t'])}\nEntry {t['entry']:.2f}\nSL {t['sl']:.2f} ({risk:.1f} pt)\n"
             f"TP 1:1 {t['tp']:.2f}\nTP 1:2 {f2['tp']:.2f}\n"
-            f"Leg {t['A']:.2f} -> {t['B']:.2f}, entry at 50%. 1 trade only, flat 1R.")))
+            f"Leg {t['A']:.2f} -> {t['B']:.2f}, entry at 50%. 1 trade only, flat 1R."
+            + lot_line(1.0, t["entry"], t["sl"]))))
         for tag, x in (("1:1", t), ("1:2", f2)):
             if x["status"] == "closed":
                 res = {"tp": "TARGET HIT", "sl": "STOPPED", "time": "closed at 17:00"}[x["why"]]
@@ -200,7 +274,8 @@ def events(D, d, now_t):
         ev.append((f"{ds}-H-{a}-entry", (
             f"HIS method attempt {a}/4 | {side_s(tr['side'])} XAUUSD (paper)\n"
             f"Filled {hm(tr['t'])}\nEntry {tr['entry']:.2f}  SL {tr['sl']:.2f}  TP {tr['tp']:.2f}\n"
-            f"Size {s:.2f} units" + ("" if a == 1 else " (sized to recover earlier losses + 1 unit)"))))
+            f"Size {s:.2f} units" + ("" if a == 1 else " (sized to recover earlier losses + 1 unit)")
+            + lot_line(s, tr["entry"], tr["sl"]))))
         if tr["status"] == "closed":
             res = {"tp": "WIN", "sl": "LOSS", "time": "closed at 17:00"}[tr["why"]]
             ev.append((f"{ds}-H-{a}-exit", (
@@ -262,6 +337,9 @@ def build(df):
 def live(until_utc, push):
     hh, mm = map(int, until_utc.split(":"))
     st = load_state()
+    RISK["usd"], RISK["contract"] = st.get("risk_usd"), st.get("contract", 100.0)
+    if poll_commands(st):
+        save_state(st, push)
     feed = Feed()
     print(f"history: {len(feed.df)} M1 bars {feed.df.time.min()} .. {feed.df.time.max()}", flush=True)
     while True:
@@ -269,6 +347,8 @@ def live(until_utc, push):
         if (now.hour, now.minute) >= (hh, mm):
             break
         try:
+            if poll_commands(st):
+                save_state(st, push)
             df = feed.refresh()
             D = build(df[df.time >= df.time.max() - pd.Timedelta(days=HIST_DAYS)])
             nt = now_chart_min()
