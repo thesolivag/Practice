@@ -110,14 +110,17 @@ def bot_cfg():
 
 
 def bot_pair(args):
-    pair, thr = args
+    pair, thr, upto = (tuple(args) + (None,))[:3]          # upto: cut the data before this UTC time (look-ahead check), not cached
     os.makedirs(CACHE, exist_ok=True)
     f = os.path.join(CACHE, f"bot_{pair}_{thr}.pkl")
-    if os.path.exists(f):
+    if upto is None and os.path.exists(f):
         return pickle.load(open(f, "rb"))
     live, kk_paper, S, E = _bot_modules()
     cfg, ecfg, vals = bot_cfg()
     m, M = m15(pair)
+    if upto is not None:
+        m = m[m.time < pd.Timestamp(upto, tz="UTC")].reset_index(drop=True)
+        M = {k: v[:len(m)] for k, v in M.items()}
     h1 = m15_to_h1(m).set_index("time")[["open", "high", "low", "close"]]
     h1.index = pd.DatetimeIndex(h1.index).tz_convert("UTC")
     h1.index.name = "t"
@@ -190,8 +193,25 @@ def bot_pair(args):
     if len(sig):
         sig["rr"] = 3.0
     out = {"sig": sig, "trades": trades, "stories": nstories}
-    pickle.dump(out, open(f, "wb"))
+    if upto is None:
+        pickle.dump(out, open(f, "wb"))
     return out
+
+
+def lookahead_check(pairs=("EURUSD", "GBPJPY", "AUDCAD", "XAUUSD"), cuts=("2023-09-15", "2024-06-12", "2025-03-19", "2026-02-11")):
+    """Bot orders created before a data cut must be identical with and without the later data (no look-ahead)."""
+    full = {p: bot_pair((p, 0.0)) for p in pairs}
+    res = []
+    key = lambda d: set(zip(d.time.astype(str), d.dir, d.entry.round(6), d.stop.round(6)))
+    for p in pairs:
+        for c in cuts:
+            cut = bot_pair((p, 0.0, c))
+            a, b = full[p]["sig"], cut["sig"]
+            t = pd.Timestamp(c, tz="UTC")
+            ka, kb = key(a[a.time < t]), key(b[b.time < t]) if len(b) else set()
+            res.append(dict(pair=p, cut=c, full=len(ka), truncated=len(kb), only_full=len(ka - kb), only_truncated=len(kb - ka)))
+            print(res[-1], flush=True)
+    return res
 
 
 def bot_trades(run, variant):
@@ -435,5 +455,8 @@ if __name__ == "__main__":
         stage_bot()
     elif what == "kk2":
         stage_kk2()
+    elif what == "lookahead":
+        r = lookahead_check()
+        json.dump(r, open(os.path.join(HERE, "bot_lookahead.json"), "w"), indent=1)
     else:
         report()
