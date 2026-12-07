@@ -31,16 +31,18 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q "protobuf>=3.20" pandas requests pymysql
-      - name: Export M1 candles
+      - name: Compare Deriv and IC Markets gold M1 for 2026-12-07
         working-directory: kk
-        run: PYTHONPATH=. python ../self/tools/drake_fetch_ctrader.py --jobs "XAUUSD:2022-01-01:2024-12-05" --out ../self/data/drake-candles/older
+        run: |
+          pip install -q websocket-client numpy
+          PYTHONPATH=. python ../self/tools/drake_compare_feeds.py 2026-12-07 ../self/findings-drake/feeds_2026-12-07.csv
       - name: Commit results to this branch
         working-directory: self
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/drake-candles
+          git add findings-drake
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
-          git commit -m "Drake study: gold M1 2022-2024"
+          git commit -m "Drake study: Deriv vs IC gold M1 2026-12-07"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
