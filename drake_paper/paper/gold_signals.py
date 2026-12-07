@@ -191,7 +191,7 @@ def events(D, d, now_t):
                 res = {"tp": "TARGET HIT", "sl": "STOPPED", "time": "closed at 17:00"}[x["why"]]
                 ev.append((f"{ds}-F-exit-{tag}", (
                     f"FILTER {tag} | {res} {x['r']:+.2f}R (after costs)\n{side_s(x['side'])} from {x['entry']:.2f}, "
-                    f"exit {hm(x['t_exit'])}")))
+                    f"exit candle {hm(x['t_exit'] - 1)}")))
     # ---- his method
     h = live_trades(D, d, HIS, now_t)
     st = his_stakes(h)
@@ -205,7 +205,7 @@ def events(D, d, now_t):
             res = {"tp": "WIN", "sl": "LOSS", "time": "closed at 17:00"}[tr["why"]]
             ev.append((f"{ds}-H-{a}-exit", (
                 f"HIS attempt {a} | {res} {tr['r']:+.2f}R x {s:.2f}u = {tr['r'] * s:+.2f} units\n"
-                f"exit {hm(tr['t_exit'])}" + ("\nRe-entry allowed on the next setup." if tr["r"] <= 0 and a < 4 else ""))))
+                f"exit candle {hm(tr['t_exit'] - 1)}" + ("\nRe-entry allowed on the next setup." if tr["r"] <= 0 and a < 4 else ""))))
     if now_t >= base + DAY_END + 2:
         ev.append((f"{ds}-summary", summary(ds, f1, d, D, now_t, h, st)))
     return ev
