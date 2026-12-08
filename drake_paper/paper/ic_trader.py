@@ -25,10 +25,10 @@ COMM_PER_LOT = 7.0      # IC raw spread round-trip commission, USD per lot (appr
 MAX_ATT = 4
 KEY = "drake_accounts"
 HELP = ("Accounts (IC Markets cTrader):\n"
-        "/account list\n/account add NAME LOGIN demo|live\n/account remove NAME\n"
-        "/account pause NAME   /account resume NAME\n/account risk NAME USD   (1 unit; default = /risk)\n"
-        "/account live NAME CONFIRM   (allow a live account to trade)\n/account test NAME   (place + delete a far order)\n"
-        "/maxlot NAME LOTS   /daylimit NAME USD")
+        "/account_list\n/account_add NAME LOGIN demo|live\n/account_test NAME   (place + delete a far order)\n"
+        "/account_pause NAME   /account_resume NAME\n/account_risk NAME USD   (1 unit; default = /risk)\n"
+        "/account_live NAME CONFIRM   (allow a live account to trade)\n/account_remove NAME\n"
+        "/maxlot NAME LOTS   /daylimit NAME USD\n(\"/account add ...\" with a space works too)")
 
 
 def lots_for(loss_usd, unit_usd, dist, maxlot):
@@ -67,11 +67,13 @@ class Executor:
     def command(self, text, default_risk):
         """Telegram command -> reply text, or None if not ours."""
         p = text.split()
+        if p and p[0].lower().split("@")[0].startswith("/account_"):  # menu form: /account_add x -> /account add x
+            p = ["/account", p[0].lower().split("@")[0][len("/account_"):]] + p[1:]
         cmd = p[0].lower().split("@")[0] if p else ""
         if cmd not in ("/account", "/accounts", "/maxlot", "/daylimit"):
             return None
         acc = self.accounts()
-        if cmd == "/accounts" or len(p) == 1 or (cmd == "/account" and p[1].lower() == "list"):
+        if cmd == "/accounts" or (cmd == "/account" and (len(p) == 1 or p[1].lower() == "list")):
             if not acc:
                 return "No accounts yet.\n\n" + HELP
             rows = []
