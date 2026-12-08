@@ -1,11 +1,11 @@
 name: Drake study - export cTrader candles (read-only)
 # Runs on push to this branch only. Uses the live bot's cTrader client from
 # claude-kevin-king and the same DB-backed tokens (so a token refresh is stored
-# for the bot). History requests only; no orders.
+# for the bot). The order test trades the DEMO account only (0.01 lot, closed at once).
 on:
   push:
     branches: [claude/adoring-planck-pxd372]
-    paths: [".github/workflows/drake-candles.yml", "tools/drake_fetch_ctrader.py", "tools/drake/**", "tools/drake_feed_check.py", "tools/drake_ctrader_accounts.py"]
+    paths: [".github/workflows/drake-candles.yml", "tools/drake_fetch_ctrader.py", "tools/drake/**", "tools/drake_feed_check.py", "tools/drake_ctrader_accounts.py", "tools/drake_ctrader_ordertest.py"]
 permissions:
   contents: write
 concurrency: {group: slk-live, cancel-in-progress: false}  # never race the live bot's token refresh
@@ -31,11 +31,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q "protobuf>=3.20" pandas requests pymysql
-      - name: Check the new Drake demo account (read-only)
+      - name: Drake demo order test (place+delete, fill, move SL, close) - DEMO ONLY
         working-directory: kk
         run: |
           pip install -q websocket-client numpy
-          PYTHONPATH=. python ../self/tools/drake_ctrader_accounts.py 10146800 
+          PYTHONPATH=.:../self/drake_paper/paper python ../self/tools/drake_ctrader_ordertest.py 10146800
       - name: Commit results to this branch
         working-directory: self
         run: |
