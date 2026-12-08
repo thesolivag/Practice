@@ -166,6 +166,7 @@ def deriv_m1(start, end):
     import websocket
     ws = websocket.create_connection("wss://api.derivws.com/trading/v1/options/ws/public", timeout=30)
     rows, rid = [], 0
+    start = int(start) // 60 * 60  # Deriv cuts the first candle at `start`: ask on a minute boundary
     try:
         s = start
         while s < end:
@@ -179,7 +180,7 @@ def deriv_m1(start, end):
                     break
             if r.get("error"):
                 raise RuntimeError(f"deriv: {r['error'].get('message')}")
-            rows += [c for c in r.get("candles", []) if s <= int(c["epoch"]) < e]
+            rows += [c for c in r.get("candles", []) if s <= int(c["epoch"]) < e and int(c["epoch"]) % 60 == 0]
             s = e
     finally:
         ws.close()
@@ -200,7 +201,9 @@ class Feed:
     def refresh(self):
         now = int(time.time())
         new = deriv_m1(now - 20 * 60, now)
-        self.df = (pd.concat([self.df, new]).drop_duplicates("time", keep="last").sort_values("time"))
+        df = pd.concat([self.df, new])
+        df = df[df.time.dt.second == 0]  # never keep a partial (off-minute) candle
+        self.df = df.drop_duplicates("time", keep="last").sort_values("time").reset_index(drop=True)
         return self.df
 
 
@@ -543,8 +546,12 @@ def wait_mode(push):
 def replay(day, step):
     """Walk a past day minute by minute on the cTrader CSV and print messages in order;
     then check the live engine ends where the backtest does."""
-    df = pd.read_csv(os.path.join(ROOT, "data/candles/XAUUSD_M1.csv.gz"),
-                     usecols=["time", "open", "high", "low", "close"], parse_dates=["time"])
+    if os.environ.get("REPLAY_FEED") == "deriv":
+        t0 = int(pd.Timestamp(day).timestamp())
+        df = deriv_m1(t0 - HIST_DAYS * 86400, min(t0 + 86400, int(time.time())))
+    else:
+        df = pd.read_csv(os.path.join(ROOT, "data/candles/XAUUSD_M1.csv.gz"),
+                         usecols=["time", "open", "high", "low", "close"], parse_dates=["time"])
     d = R.dnum(day)
     end = pd.Timestamp(day) + pd.Timedelta(minutes=DAY_END + 10 - OFF)
     df = df[(df.time >= pd.Timestamp(day) - pd.Timedelta(days=HIST_DAYS)) & (df.time < end)]
