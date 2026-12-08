@@ -1,6 +1,9 @@
-name: Drake gold paper signals (Telegram, alerts only)
-# Paper alerts for gold: the 07:00 filter rule and Drake's method. No orders, no broker or cTrader
-# login, no database: public Deriv gold feed + Telegram sendMessage.
+name: Drake gold signals (Telegram alerts + IC Markets cTrader trading)
+# Gold alerts (the 07:00 filter rule and Drake's method) on Telegram, and, for accounts added with
+# /account add (stored in the DB, not in this repo), limit orders on IC Markets cTrader with SL/TP, recovery sizing
+# and stop at the first win. Live accounts trade only after /account live NAME CONFIRM.
+# Prices: IC Markets cTrader M1 when an account is on (the backtest's source), else the public Deriv feed.
+# cTrader client: branch claude-kevin-king (shared token with the Kevin King bot; refreshes are DB-locked).
 # Bot: DRAKE_TELEGRAM_BOT_TOKEN (falls back to TELEGRAM_BOT_TOKEN). Chat: DRAKE_TELEGRAM_CHAT_ID, else
 # TELEGRAM_CHAT_ID, else the owner id. A new bot can only message you after you press Start in it.
 # Code lives on branch claude/adoring-planck-pxd372 (drake_paper/); state/ledger are committed there.
@@ -28,19 +31,28 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.DRAKE_TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.DRAKE_TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID || '1410229777' }}
       PAPER_BRANCH: claude/adoring-planck-pxd372
+      DRAKE_TRADE: "1"
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
     steps:
       - name: Which bot
         run: |
           if [ -n "${{ secrets.DRAKE_TELEGRAM_BOT_TOKEN }}" ]; then echo "Using DRAKE_TELEGRAM_BOT_TOKEN"; else echo "::warning::DRAKE_TELEGRAM_BOT_TOKEN not set: using TELEGRAM_BOT_TOKEN"; fi
       - uses: actions/checkout@v4
         with: {ref: 'claude/adoring-planck-pxd372'}
+      - uses: actions/checkout@v4
+        with: {ref: 'claude-kevin-king', path: kk}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install -q pandas numpy websocket-client
+      - run: pip install -q pandas numpy websocket-client "protobuf>=3.20" requests pymysql
       - name: Paper signals (wait = answer Telegram commands until the next morning session)
         id: wait
         working-directory: drake_paper
         run: |
+          export PYTHONPATH="$GITHUB_WORKSPACE/kk"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "${{ inputs.mode }}" = "live" ]; then
