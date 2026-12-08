@@ -5,7 +5,7 @@ name: Drake study - export cTrader candles (read-only)
 on:
   push:
     branches: [claude/adoring-planck-pxd372]
-    paths: [".github/workflows/drake-candles.yml", "tools/drake_fetch_ctrader.py", "tools/drake/**", "tools/drake_feed_check.py"]
+    paths: [".github/workflows/drake-candles.yml", "tools/drake_fetch_ctrader.py", "tools/drake/**", "tools/drake_feed_check.py", "tools/drake_ctrader_accounts.py"]
 permissions:
   contents: write
 concurrency: {group: slk-live, cancel-in-progress: false}  # never race the live bot's token refresh
@@ -31,12 +31,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q "protobuf>=3.20" pandas requests pymysql
-      - name: Deriv feed check + clean replay of 2026-12-08
+      - name: Check the new Drake demo account (read-only)
+        working-directory: kk
         run: |
           pip install -q websocket-client numpy
-          mkdir -p self/findings-drake
-          python self/tools/drake_feed_check.py | tee self/findings-drake/replay_2026-12-08.txt
-          cd self/drake_paper && REPLAY_FEED=deriv python paper/gold_signals.py --replay 2026-12-08 --step 1 | tee -a ../findings-drake/replay_2026-12-08.txt
+          PYTHONPATH=. python ../self/tools/drake_ctrader_accounts.py 10124283
       - name: Commit results to this branch
         working-directory: self
         run: |
