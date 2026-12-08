@@ -13,11 +13,14 @@ name: Drake gold signals (Telegram alerts + IC Markets cTrader trading)
 #   live until 16:10 UTC  -> starts a wait job
 #   wait (<= 5h45 each, answers /risk etc.) -> another wait, or at 06:40 UTC Mon-Fri the morning live session
 # A session never chains if another run of this workflow is already queued or running (no double chains).
+# Self-healing: each session queues a mode=auto successor as it starts. The concurrency group holds it until this
+# run ends, so if GitHub's runner dies mid-session (no end step runs) the successor still starts, picks live or
+# wait from the clock, and carries on. A guard stops pre-queuing if runs are crash-looping.
 # To stop the chain: disable this workflow in the Actions tab. To restart it: run it with mode = wait.
 on:
   workflow_dispatch:
     inputs:
-      mode: {description: "selftest | live | wait", default: "selftest"}
+      mode: {description: "selftest | live | wait | auto (auto = pick live or wait from the UTC clock)", default: "selftest"}
       until: {description: "live: UTC stop time HH:MM", default: "16:10"}
 permissions:
   contents: write
@@ -48,6 +51,29 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q pandas numpy websocket-client "protobuf>=3.20" requests pymysql
+      - name: Decide mode
+        id: mode
+        run: |
+          M="${{ inputs.mode }}"; U="${{ inputs.until }}"
+          if [ "$M" = "auto" ]; then
+            hm=$(date -u +%H%M); dow=$(date -u +%u)
+            if [ "$dow" -le 5 ] && [ "$hm" -ge 0640 ] && [ "$hm" -lt 1225 ]; then M=live; U=12:25
+            elif [ "$dow" -le 5 ] && [ "$hm" -ge 1225 ] && [ "$hm" -lt 1610 ]; then M=live; U=16:10
+            else M=wait; U=00:00; fi
+          fi
+          echo "mode $M until $U"; echo "m=$M" >> "$GITHUB_OUTPUT"; echo "u=$U" >> "$GITHUB_OUTPUT"
+      - name: Queue a successor (takes over if this runner dies)
+        if: steps.mode.outputs.m == 'live' || steps.mode.outputs.m == 'wait'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          W="repos/${{ github.repository }}/actions/workflows/drake-gold-paper.yml"
+          since=$(date -u -d '-30 min' +%Y-%m-%dT%H:%M:%SZ)
+          recent=$(gh api "$W/runs?per_page=20" --jq "[.workflow_runs[] | select(.created_at > \"$since\")] | length")
+          if [ "$recent" -gt 5 ]; then echo "::warning::$recent runs in 30 min: not pre-queuing (crash loop guard)"; exit 0; fi
+          others=$(gh api "$W/runs?per_page=20" --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }}) | select(.status != \"completed\")] | length")
+          if [ "$others" != "0" ]; then echo "a successor is already queued"; exit 0; fi
+          gh api -X POST "$W/dispatches" -f ref=main -f "inputs[mode]=auto" -f "inputs[until]=00:00" && echo "queued auto successor" || echo "::warning::could not queue successor"
       - name: Paper signals (wait = answer Telegram commands until the next morning session)
         id: wait
         working-directory: drake_paper
@@ -55,20 +81,20 @@ jobs:
           export PYTHONPATH="$GITHUB_WORKSPACE/kk"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "${{ inputs.mode }}" = "live" ]; then
-            python paper/gold_signals.py --until "${{ inputs.until }}" --push
-          elif [ "${{ inputs.mode }}" = "wait" ]; then
+          if [ "${{ steps.mode.outputs.m }}" = "live" ]; then
+            python paper/gold_signals.py --until "${{ steps.mode.outputs.u }}" --push
+          elif [ "${{ steps.mode.outputs.m }}" = "wait" ]; then
             python paper/gold_signals.py --wait --push
           else
             python paper/gold_signals.py --selftest
           fi
       - name: Start the next session
-        if: always() && (inputs.mode == 'live' || inputs.mode == 'wait')
+        if: always() && (steps.mode.outputs.m == 'live' || steps.mode.outputs.m == 'wait')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ inputs.mode }}" = "live" ] && [ "${{ inputs.until }}" = "12:25" ]; then M=live; U=16:10
-          elif [ "${{ inputs.mode }}" = "live" ]; then M=wait; U=00:00
+          if [ "${{ steps.mode.outputs.m }}" = "live" ] && [ "${{ steps.mode.outputs.u }}" = "12:25" ]; then M=live; U=16:10
+          elif [ "${{ steps.mode.outputs.m }}" = "live" ]; then M=wait; U=00:00
           elif [ "${{ steps.wait.outputs.next }}" = "morning" ]; then M=live; U=12:25
           else M=wait; U=00:00; fi
           W="repos/${{ github.repository }}/actions/workflows/drake-gold-paper.yml"
