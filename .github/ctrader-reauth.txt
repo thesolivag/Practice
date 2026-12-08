@@ -1,2 +1,0 @@
-9ab3414347b71026a7964867681e45425219baf6c8b2147947abeb63e7d8d203e61c4caa17299186d09ed0
-https://slk-backtest-viewer.onrender.com/ctrader/callback

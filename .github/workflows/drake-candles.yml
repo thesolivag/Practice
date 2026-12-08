@@ -35,7 +35,7 @@ jobs:
         working-directory: kk
         run: |
           pip install -q websocket-client numpy
-          PYTHONPATH=. python ../self/tools/drake_ctrader_accounts.py 10146800
+          PYTHONPATH=. python ../self/tools/drake_ctrader_accounts.py 10146800 
       - name: Commit results to this branch
         working-directory: self
         run: |
