@@ -1,0 +1,43 @@
+name: cTrader re-authorize (exchange OAuth code, store token in DB)
+# Runs when .github/ctrader-reauth.txt changes on this branch (line 1: code, line 2: redirect URI; the code
+# is single-use and expires in ~1 minute, so it is worthless once this has run). Exchanges a one-time cTrader OAuth code for a token covering all granted accounts and stores
+# it where the Kevin King bot keeps its tokens. Tokens are never printed.
+on:
+  push:
+    branches: [claude/adoring-planck-pxd372]
+    paths: [".github/ctrader-reauth.txt"]
+permissions:
+  contents: read
+# no concurrency group on purpose: the code expires in a minute and must not queue behind the live bot
+jobs:
+  exchange:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: self}
+      - uses: actions/checkout@v4
+        with: {ref: claude-kevin-king, path: kk}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q "protobuf>=3.20" requests pymysql
+      - name: Exchange and store (token not printed)
+        working-directory: kk
+        run: |
+          export CODE="$(sed -n 1p ../self/.github/ctrader-reauth.txt)" REDIRECT="$(sed -n 2p ../self/.github/ctrader-reauth.txt)"
+          python - <<'PY'
+          import os
+          from ctrader import tokens
+          d = tokens.exchange_code(os.environ["CODE"], os.environ["REDIRECT"], os.environ["CTRADER_CLIENT_ID"],
+                                   os.environ["CTRADER_CLIENT_SECRET"])
+          if not d.get("accessToken"):
+              raise SystemExit(f"exchange failed: {d.get('errorCode') or d.get('description') or 'no token returned'}")
+          tokens._store(tokens.default_settings(), d)
+          print(f"stored new token; expires in {d.get('expiresIn')} s")
+          PY
