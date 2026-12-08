@@ -64,8 +64,15 @@ class Executor:
     def _save(self, acc):
         self.settings.set(KEY, json.dumps(acc))
 
+    @staticmethod
+    def _pick(acc, question, prefix):
+        """Reply with one button per account; tapping it sends '<prefix> NAME'."""
+        if not acc:
+            return "No accounts yet. Add one: /account_add demo1 10146800 demo"
+        return question, [[(n, f"{prefix} {n}")] for n in acc]
+
     def command(self, text, default_risk):
-        """Telegram command -> reply text, or None if not ours."""
+        """Telegram command -> reply text, (text, buttons), or None if not ours."""
         p = text.split()
         if p and p[0].lower().split("@")[0].startswith("/account_"):  # menu form: /account_add x -> /account add x
             p = ["/account", p[0].lower().split("@")[0][len("/account_"):]] + p[1:]
@@ -85,8 +92,13 @@ class Executor:
                             f"maxlot {a.get('maxlot', 1.0):g}, daylimit {('$' + str(a['daylimit'])) if a.get('daylimit') else 'none'}")
             return "\n".join(rows)
         if cmd in ("/maxlot", "/daylimit"):
+            if len(p) == 2 and p[1] in acc:
+                a = acc[p[1]]
+                cur = f"{a.get('maxlot', 1.0):g} lot" if cmd == "/maxlot" else (f"${a['daylimit']:g}" if a.get("daylimit") else "none")
+                ex = "0.5" if cmd == "/maxlot" else "200"
+                return f"{p[1]}: {cmd[1:]} now {cur}.\nTo change, type: {cmd} {p[1]} {ex}"
             if len(p) != 3 or p[1] not in acc:
-                return f"Use: {cmd} NAME VALUE (accounts: {', '.join(acc) or 'none'})"
+                return self._pick(acc, f"{cmd} for which account?", cmd)
             try:
                 v = float(p[2])
             except ValueError:
@@ -105,10 +117,15 @@ class Executor:
             self._save(acc)
             extra = ("\nLive accounts stay blocked until: /account live " + name + " CONFIRM") if p[4].lower() == "live" else ""
             return f"Added {name} (login {p[3]}, {p[4].lower()}). It trades from the next minute in a session.{extra}"
+        if sub not in ("remove", "pause", "resume", "risk", "live", "test"):
+            return HELP
         if len(p) < 3 or p[2] not in acc:
-            return f"Unknown account. Accounts: {', '.join(acc) or 'none'}\n\n{HELP}"
+            bad = f"No account named '{p[2]}'. " if len(p) >= 3 else ""
+            return self._pick(acc, f"{bad}{sub.capitalize()} which account?", "/account " + sub)
         name, a = p[2], acc[p[2]]
         if sub == "remove":
+            if len(p) < 4 or p[3].upper() != "YES":
+                return f"Remove {name} (login {a['login']})?", [[(f"Yes, remove {name}", f"/account remove {name} YES")]]
             acc.pop(name); self._save(acc)
             return f"Removed {name}. Its open orders/trades on IC are NOT touched; delete them in cTrader if needed."
         if sub in ("pause", "resume"):
@@ -118,8 +135,12 @@ class Executor:
             try:
                 a["risk"] = float(p[3]); self._save(acc)
                 return f"{name}: 1 unit = ${a['risk']:g}"
-            except (IndexError, ValueError):
-                return "Use: /account risk NAME USD"
+            except IndexError:
+                cur = a.get("risk") or default_risk
+                return f"{name}: 1 unit = {'$%g' % cur if cur else 'not set'}" + \
+                       (" (paper /risk)" if not a.get("risk") and cur else "") + f".\nTo change, type: /account_risk {name} 20"
+            except ValueError:
+                return f"Use: /account_risk {name} 20"
         if sub == "live":
             if a["env"] != "live":
                 return f"{name} is a demo account."

@@ -69,12 +69,17 @@ def now_chart_min():
     return int(time.time() // 60) + OFF
 
 
-def send(text):
+def send(text, buttons=None):
+    """buttons: rows of (label, command) -> tappable buttons that send that command back to the bot."""
     token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
-    print("-" * 60 + "\n" + text, flush=True)
+    print("-" * 60 + "\n" + text + ("".join(f"  [{l}]" for row in buttons or [] for l, _ in row)), flush=True)
     if not token or not chat:
         return True
-    body = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
+    q = {"chat_id": chat, "text": text, "disable_web_page_preview": "true"}
+    if buttons:
+        q["reply_markup"] = json.dumps({"inline_keyboard": [[{"text": l, "callback_data": d[:64]} for l, d in row]
+                                                            for row in buttons]})
+    body = urllib.parse.urlencode(q).encode()
     for i in range(3):
         try:
             with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", body, timeout=20) as r:
@@ -118,12 +123,18 @@ def tg_api(method, params):
 def poll_commands(st):
     """Read /risk, /contract, /help sent to the bot by the owner chat only. Returns True if state changed."""
     owner = str(os.environ.get("TELEGRAM_CHAT_ID", ""))
-    r = tg_api("getUpdates", {"offset": st.get("tg_offset", 0), "timeout": 0, "allowed_updates": '["message"]'})
+    r = tg_api("getUpdates", {"offset": st.get("tg_offset", 0), "timeout": 0,
+                              "allowed_updates": '["message","callback_query"]'})
     if not r or not r.get("ok") or not r.get("result"):
         return False
     for u in r["result"]:
         st["tg_offset"] = u["update_id"] + 1
-        m = u.get("message") or {}
+        cq = u.get("callback_query")
+        if cq:  # a tapped button: its data is the command to run
+            tg_api("answerCallbackQuery", {"callback_query_id": cq["id"]})
+            m = dict(cq.get("message") or {}, text=cq.get("data") or "")
+        else:
+            m = u.get("message") or {}
         if str((m.get("chat") or {}).get("id")) != owner:
             continue
         raw = (m.get("text") or "").strip()
@@ -133,7 +144,7 @@ def poll_commands(st):
             except Exception as e:
                 rep = f"Account command failed: {type(e).__name__}: {str(e)[:200]}"
             if rep is not None:
-                send(rep)
+                send(*rep) if isinstance(rep, tuple) else send(rep)
                 continue
         parts = raw.lower().replace("$", "").split()
         if not parts:
