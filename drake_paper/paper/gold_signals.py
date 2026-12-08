@@ -126,7 +126,16 @@ def poll_commands(st):
         m = u.get("message") or {}
         if str((m.get("chat") or {}).get("id")) != owner:
             continue
-        parts = (m.get("text") or "").strip().lower().replace("$", "").split()
+        raw = (m.get("text") or "").strip()
+        if EXEC is not None:
+            try:
+                rep = EXEC.command(raw.replace("$", ""), st.get("risk_usd"))
+            except Exception as e:
+                rep = f"Account command failed: {type(e).__name__}: {str(e)[:200]}"
+            if rep is not None:
+                send(rep)
+                continue
+        parts = raw.lower().replace("$", "").split()
         if not parts:
             continue
         cmd, arg = parts[0].split("@")[0], (parts[1] if len(parts) > 1 else None)
@@ -155,9 +164,69 @@ def poll_commands(st):
         elif cmd in ("/help", "/start"):
             send("Drake gold paper bot.\n/risk 50 - risk $50 per trade; alerts then show the lot\n/risk - show the setting\n"
                  "/risk off - units only\n/contract 100 - oz per lot (IC Markets gold 100)\n"
-                 "Commands are read while a session runs (06:40-16:10 UTC, Mon-Fri).")
+                 "Commands are read while a session runs (06:40-16:10 UTC, Mon-Fri)."
+                 + ("\n\n" + __import__("ic_trader").HELP if EXEC is not None else ""))
     RISK["usd"], RISK["contract"] = st.get("risk_usd"), st.get("contract", 100.0)
     return True
+
+# ------------------------------------------------------------------ IC Markets execution (optional)
+EXEC = None  # ic_trader.Executor when DRAKE_TRADE=1 and the cTrader client is importable
+
+
+def start_exec():
+    global EXEC
+    if os.environ.get("DRAKE_TRADE") != "1" or EXEC is not None:
+        return
+    try:
+        import ic_trader
+        EXEC = ic_trader.Executor(send)
+        print(f"trading on: {len(EXEC.accounts())} account(s) configured", flush=True)
+    except Exception as e:
+        print(f"trading OFF (executor unavailable: {type(e).__name__}: {e})", flush=True)
+        EXEC = None
+
+
+def setups_now(D, d, now_t, first):
+    """For the account executor: nearest armed leg per side, inside the entry window (first entry by 12:00
+    chart, re-entries by 17:00), skipping a level price has already passed."""
+    base = d * 1440
+    # now_t is the minute now forming: an order placed now can fill in it, so it must be inside the window
+    if now_t < base + HIS["ws"] or now_t >= base + (HIS.get("we_first", HIS["we"]) if first else HIS["we"]):
+        return []
+    px = D.c[-1]
+    best = {}
+    legs = [s for s in armed_legs(D, d, HIS) if (px - s["entry"]) * s["side"] > 0.05]  # not already through
+    for s in legs:
+        k = s["side"]
+        if k not in best or abs(s["entry"] - px) < abs(best[k]["entry"] - px):
+            best[k] = s
+    # a fast move through several close levels fills the BIGGER leg in the model (same-minute tie rule):
+    # prefer a bigger leg whose level is at most DEEP_PT beyond the nearest one
+    for k, n in list(best.items()):
+        for s in legs:
+            if s["side"] == k and s["leg"] > best[k]["leg"] and 0 < (n["entry"] - s["entry"]) * k <= DEEP_PT:
+                best[k] = s
+    return list(best.values())
+
+
+DEEP_PT = float(os.environ.get("DRAKE_DEEP_PT", "0"))
+
+
+class ICFeed:
+    """M1 from IC Markets cTrader (the backtest's own price source), via the executor's connection."""
+    def __init__(self):
+        now = int(time.time())
+        self.df = EXEC.m1(now - HIST_DAYS * 86400, now)
+        if self.df is None or len(self.df) < 1000:
+            raise RuntimeError("IC feed: no data")
+
+    def refresh(self):
+        now = int(time.time())
+        new = EXEC.m1(now - 20 * 60, now)
+        df = pd.concat([self.df, new])
+        self.df = df.drop_duplicates("time", keep="last").sort_values("time").reset_index(drop=True)
+        return self.df
+
 
 # ------------------------------------------------------------------ feed
 def deriv_m1(start, end):
@@ -487,10 +556,20 @@ def live(until_utc, push):
     hh, mm = map(int, until_utc.split(":"))
     st = load_state()
     RISK["usd"], RISK["contract"] = st.get("risk_usd"), st.get("contract", 100.0)
+    start_exec()
     if poll_commands(st):
         save_state(st, push)
-    feed = Feed()
-    print(f"history: {len(feed.df)} M1 bars {feed.df.time.min()} .. {feed.df.time.max()}", flush=True)
+    feed, ic = None, False
+    if EXEC is not None and any(a.get("on") for a in EXEC.accounts().values()):
+        try:
+            feed, ic = ICFeed(), True
+        except Exception as e:
+            print(f"IC feed failed ({type(e).__name__}: {e}); using Deriv, NO trading this session", flush=True)
+            send(f"Trading paused this session: IC price feed failed ({type(e).__name__}). Alerts continue on Deriv prices.")
+    if feed is None:
+        feed = Feed()
+    print(f"history ({'IC Markets' if ic else 'Deriv'}): {len(feed.df)} M1 bars {feed.df.time.min()} .. {feed.df.time.max()}",
+          flush=True)
     while True:
         now = datetime.now(timezone.utc)
         if (now.hour, now.minute) >= (hh, mm):
@@ -511,10 +590,18 @@ def live(until_utc, push):
                     st["sent"].append(i)
             if new:
                 save_state(st, push)
+            if ic and EXEC is not None:
+                before = json.dumps(st.get("exec_seen", {}), sort_keys=True)
+                EXEC.bind(st.setdefault("exec_seen", {}))
+                EXEC.step(D, d, nt, setups_now, st.get("risk_usd"), OFF)
+                if json.dumps(st["exec_seen"], sort_keys=True) != before:
+                    save_state(st, push)
         except Exception as e:
             print(f"loop error: {type(e).__name__}: {e}", flush=True)
         time.sleep(max(5, 65 - time.time() % 60))  # ~5 s after each minute closes
     save_state(st, push)
+    if EXEC is not None:
+        EXEC.close_all()
 
 
 def wait_mode(push):
@@ -531,6 +618,7 @@ def wait_mode(push):
     end = time.time() + max(0, min(secs, cap))
     print(f"next morning session {t:%a %Y-%m-%d %H:%M} UTC; answering commands until then (max 5h45)", flush=True)
     st = load_state()
+    start_exec()
     while time.time() < end:
         try:
             if poll_commands(st):
@@ -538,6 +626,8 @@ def wait_mode(push):
         except Exception as e:
             print(f"wait loop error: {type(e).__name__}: {e}", flush=True)
         time.sleep(max(1, min(20, end - time.time())))
+    if EXEC is not None:
+        EXEC.close_all()
     out = os.environ.get("GITHUB_OUTPUT")
     if out:
         open(out, "a").write(f"next={'morning' if secs <= cap else 'wait'}\n")

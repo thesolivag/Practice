@@ -1,0 +1,319 @@
+"""IC Markets cTrader execution for the Drake model (HIS method: recovery sizing, stop at the first win).
+
+What it does each minute, per enabled account, from the broker's own records (restart-safe):
+  * day state: our filled positions today (orders labelled DRAKE), their net results, attempts used
+  * no open trade, no win yet, attempts < 4, inside the window, not over the daily loss limit
+      -> keep one LIMIT order per side at the nearest armed 50% leg (entry, SL = leg start, TP 1:1),
+         sized so a win recovers today's losses + 1 unit (cost-aware), capped at maxlot
+  * a trade is open -> cancel the other pending order; SL/TP live on IC's server
+  * 17:00 chart (16:00 UTC) -> cancel pendings, close an open trade at market
+Accounts live in the DB settings key `drake_accounts` (not in the public repo). Live accounts trade only after
+`/account live NAME CONFIRM`. Needs the cTrader client from the claude-kevin-king branch on PYTHONPATH.
+"""
+from __future__ import annotations
+
+import json
+import time
+from datetime import datetime, timezone
+
+import pandas as pd
+
+LABEL = "DRAKE"
+SYMBOL = "XAUUSD"
+CONTRACT = 100.0        # oz per lot
+COMM_PER_LOT = 7.0      # IC raw spread round-trip commission, USD per lot (approx.)
+MAX_ATT = 4
+KEY = "drake_accounts"
+HELP = ("Accounts (IC Markets cTrader):\n"
+        "/account list\n/account add NAME LOGIN demo|live\n/account remove NAME\n"
+        "/account pause NAME   /account resume NAME\n/account risk NAME USD   (1 unit; default = /risk)\n"
+        "/account live NAME CONFIRM   (allow a live account to trade)\n/account test NAME   (place + delete a far order)\n"
+        "/maxlot NAME LOTS   /daylimit NAME USD")
+
+
+def lots_for(loss_usd, unit_usd, dist, maxlot):
+    """Lots so that a 1:1 win (dist points) pays back today's losses + 1 unit after commission."""
+    per_lot = dist * CONTRACT - COMM_PER_LOT
+    if per_lot <= 0:
+        return 0.0, "stop too small for costs"
+    raw = (loss_usd + unit_usd) / per_lot
+    lots = max(0.01, round(raw, 2))
+    note = ""
+    if raw < 0.005:
+        note = "minimum lot, ABOVE your risk"
+    if maxlot and lots > maxlot:
+        lots, note = maxlot, f"capped at maxlot {maxlot:g}"
+    return lots, note
+
+
+class Executor:
+    def __init__(self, send, settings=None):
+        from ctrader import tokens
+        self.send = send
+        self.settings = settings or tokens.default_settings()
+        self.clients = {}          # name -> CTraderClient
+        self.seen = {}             # name -> {"orders": {side: entry}, "pos": [ids], "closed": [ids]}; bind() to persist
+
+    # ------------------------------------------------------------ registry
+    def accounts(self):
+        try:
+            return json.loads(self.settings.get(KEY) or "{}")
+        except ValueError:
+            return {}
+
+    def _save(self, acc):
+        self.settings.set(KEY, json.dumps(acc))
+
+    def command(self, text, default_risk):
+        """Telegram command -> reply text, or None if not ours."""
+        p = text.split()
+        cmd = p[0].lower().split("@")[0] if p else ""
+        if cmd not in ("/account", "/accounts", "/maxlot", "/daylimit"):
+            return None
+        acc = self.accounts()
+        if cmd == "/accounts" or len(p) == 1 or (cmd == "/account" and p[1].lower() == "list"):
+            if not acc:
+                return "No accounts yet.\n\n" + HELP
+            rows = []
+            for n, a in acc.items():
+                st = "ON" if a.get("on") else "paused"
+                live = (" LIVE" + ("" if a.get("live_ok") else " (blocked: needs /account live " + n + " CONFIRM)")
+                        if a["env"] == "live" else " demo")
+                rows.append(f"{n}: login {a['login']}{live}, {st}, unit ${a.get('risk') or default_risk or '-'}, "
+                            f"maxlot {a.get('maxlot', 1.0):g}, daylimit {('$' + str(a['daylimit'])) if a.get('daylimit') else 'none'}")
+            return "\n".join(rows)
+        if cmd in ("/maxlot", "/daylimit"):
+            if len(p) != 3 or p[1] not in acc:
+                return f"Use: {cmd} NAME VALUE (accounts: {', '.join(acc) or 'none'})"
+            try:
+                v = float(p[2])
+            except ValueError:
+                return "Value must be a number."
+            if v <= 0 or (cmd == "/maxlot" and v > 50):
+                return "Value out of range."
+            acc[p[1]]["maxlot" if cmd == "/maxlot" else "daylimit"] = v
+            self._save(acc)
+            return f"{p[1]}: {cmd[1:]} set to {v:g}"
+        sub = p[1].lower()
+        if sub == "add":
+            if len(p) != 5 or not p[3].isdigit() or p[4].lower() not in ("demo", "live"):
+                return "Use: /account add NAME LOGIN demo|live   e.g. /account add demo1 10146800 demo"
+            name = p[2][:20]
+            acc[name] = dict(login=int(p[3]), env=p[4].lower(), on=True, live_ok=False, risk=None, maxlot=1.0, daylimit=None)
+            self._save(acc)
+            extra = ("\nLive accounts stay blocked until: /account live " + name + " CONFIRM") if p[4].lower() == "live" else ""
+            return f"Added {name} (login {p[3]}, {p[4].lower()}). It trades from the next minute in a session.{extra}"
+        if len(p) < 3 or p[2] not in acc:
+            return f"Unknown account. Accounts: {', '.join(acc) or 'none'}\n\n{HELP}"
+        name, a = p[2], acc[p[2]]
+        if sub == "remove":
+            acc.pop(name); self._save(acc)
+            return f"Removed {name}. Its open orders/trades on IC are NOT touched; delete them in cTrader if needed."
+        if sub in ("pause", "resume"):
+            a["on"] = sub == "resume"; self._save(acc)
+            return f"{name}: {'trading ON' if a['on'] else 'paused (pending orders are deleted next minute; an open trade keeps its SL/TP)'}"
+        if sub == "risk":
+            try:
+                a["risk"] = float(p[3]); self._save(acc)
+                return f"{name}: 1 unit = ${a['risk']:g}"
+            except (IndexError, ValueError):
+                return "Use: /account risk NAME USD"
+        if sub == "live":
+            if a["env"] != "live":
+                return f"{name} is a demo account."
+            if len(p) < 4 or p[3] != "CONFIRM":
+                return f"This lets {name} trade REAL money. Send exactly: /account live {name} CONFIRM"
+            a["live_ok"] = True; self._save(acc)
+            return f"{name}: LIVE trading allowed. /account pause {name} stops it."
+        if sub == "test":
+            return self.test_order(name, a)
+        return HELP
+
+    # ------------------------------------------------------------ broker
+    def client(self, name, a):
+        c = self.clients.get(name)
+        if c is not None:
+            return c
+        from ctrader import CTraderClient
+        c = CTraderClient(env=a["env"], account_id=str(a["login"]), settings=self.settings)
+        c.connect(); c.app_auth(); c.account_auth()
+        self.clients[name] = c
+        return c
+
+    def drop(self, name):
+        c = self.clients.pop(name, None)
+        if c is not None:
+            try:
+                c.close()
+            except Exception:
+                pass
+
+    def close_all(self):
+        for n in list(self.clients):
+            self.drop(n)
+
+    def m1(self, start_s, end_s):
+        """M1 bars from the first enabled account's connection (IC prices, the backtest's source)."""
+        acc = {n: a for n, a in self.accounts().items() if a.get("on")}
+        if not acc:
+            return None
+        n, a = next(iter(acc.items()))
+        try:
+            rows = self.client(n, a).trendbar_rows(SYMBOL, "M1", start_s, end_s)
+        except Exception:
+            self.drop(n)
+            raise
+        cut = int(time.time()) // 60 * 60  # drop the forming bar
+        rows = [r for r in rows if r[0] < cut]
+        df = pd.DataFrame([r[:5] for r in rows], columns=["t", "open", "high", "low", "close"])
+        df["time"] = pd.to_datetime(df.t, unit="s")
+        return df[["time", "open", "high", "low", "close"]]
+
+    def _history(self, c, start_ms, end_ms):
+        """Our positions since start: {position_id: dict(side, open_t, net, closed, close_t)}."""
+        from ctrader.framing import oa, model
+        orders = c.request(oa.ProtoOAOrderListReq(ctidTraderAccountId=c.account_id, fromTimestamp=start_ms,
+                                                  toTimestamp=end_ms)).order
+        ours = {o.positionId for o in orders if o.tradeData.label == LABEL and o.positionId}
+        if not ours:
+            return {}
+        deals = c.request(oa.ProtoOADealListReq(ctidTraderAccountId=c.account_id, fromTimestamp=start_ms,
+                                                toTimestamp=end_ms, maxRows=1000)).deal
+        out = {}
+        for dl in sorted(deals, key=lambda x: x.executionTimestamp):
+            if dl.positionId not in ours or model.ProtoOADealStatus.Name(dl.dealStatus) not in ("FILLED", "PARTIALLY_FILLED"):
+                continue
+            md = 10 ** (dl.moneyDigits or 2)
+            p = out.setdefault(dl.positionId, dict(side=model.ProtoOATradeSide.Name(dl.tradeSide), open_t=dl.executionTimestamp,
+                                                   net=0.0, closed=False, close_t=None, entry=dl.executionPrice))
+            p["net"] += dl.commission / md
+            if dl.HasField("closePositionDetail"):
+                cd = dl.closePositionDetail
+                cmd_ = 10 ** (cd.moneyDigits or dl.moneyDigits or 2)
+                p["net"] += (cd.grossProfit + cd.swap) / cmd_
+                p["closed"], p["close_t"], p["exit"] = True, dl.executionTimestamp, dl.executionPrice
+        return out
+
+    def test_order(self, name, a):
+        try:
+            c = self.client(name, a)
+            bid, ask = c.get_spot(SYMBOL)
+            px = round(bid * 0.8, 2)
+            cid = f"drktest-{a['login']}-{int(time.time())}"
+            r = c.place_limit_order(SYMBOL, "BUY", 100, px, stop_loss=px - 5, take_profit=px + 5, client_order_id=cid,
+                                    label=LABEL, allow_live=bool(a["env"] == "live" and a.get("live_ok")))
+            c.cancel_order(r["order_id"], allow_live=bool(a["env"] == "live" and a.get("live_ok")))
+            return (f"{name}: TEST OK. Placed BUY LIMIT 0.01 at {px:.2f} (far below price {bid:.2f}) and deleted it "
+                    f"(order {r['order_id']}). The account accepts orders.")
+        except Exception as e:
+            self.drop(name)
+            return f"{name}: TEST FAILED: {type(e).__name__}: {str(e)[:200]}"
+
+    def bind(self, store):
+        """Persist what was already reported (in the bot's state) so a session restart does not repeat it."""
+        self.seen = store
+
+    # ------------------------------------------------------------ the minute step
+    def step(self, D, d, now_t, setups_fn, default_risk, chart_off):
+        """setups_fn(D, d, now_t, first: bool) -> list of dict(side, entry, sl, tp) (nearest per side)."""
+        for name, a in self.accounts().items():
+            try:
+                self._step_one(name, a, D, d, now_t, setups_fn, default_risk, chart_off)
+            except Exception as e:
+                print(f"[{name}] step error: {type(e).__name__}: {e}", flush=True)
+                self.drop(name)
+
+    def _step_one(self, name, a, D, d, now_t, setups_fn, default_risk, chart_off):
+        allow_live = bool(a["env"] == "live" and a.get("live_ok"))
+        if a["env"] == "live" and not allow_live:
+            return
+        c = self.client(name, a)
+        base = d * 1440
+        day0_ms = (base - chart_off) * 60 * 1000
+        now_ms = int(time.time() * 1000)
+        pos = [p for p in c.get_positions() if p["label"] == LABEL]
+        orders = [o for o in c.get_orders() if o["label"] == LABEL and o["type"] == "LIMIT"]
+        hist = self._history(c, day0_ms, now_ms)
+        closed = sorted([h for h in hist.values() if h["closed"]], key=lambda h: h["close_t"])
+        attempts = len(hist) if hist else len(pos)
+        loss = sum(-h["net"] for h in closed if h["net"] <= 0)
+        won = any(h["net"] > 0 for h in closed)
+        unit = a.get("risk") or default_risk
+        mem = self.seen.setdefault(name, {})
+        mem.setdefault("orders", {}); mem.setdefault("pos", []); mem.setdefault("closed", [])
+        mem["pos"], mem["closed"] = mem["pos"][-50:], mem["closed"][-50:]
+        tag = f"{name} ({'LIVE' if a['env'] == 'live' else 'demo'})"
+
+        # report fills and closes
+        for p in pos:
+            if p["position_id"] not in mem["pos"]:
+                mem["pos"].append(p["position_id"])
+                mem["orders"] = {}
+                self.send(f"{tag} | FILLED {p['side']} {p['volume'] / 10000:.2f} lot at {p['price']:.2f}\n"
+                          f"SL {p['stop_loss'] or 0:.2f}  TP {p['take_profit'] or 0:.2f}  (attempt {attempts})")
+        for pid, h in hist.items():
+            if h["closed"] and pid not in mem["closed"]:
+                mem["closed"].append(pid)
+                self.send(f"{tag} | CLOSED {h['side']} from {h['entry']:.2f} at {h.get('exit', 0):.2f}: "
+                          f"{'WIN' if h['net'] > 0 else 'LOSS'} ${h['net']:+.2f}\n"
+                          f"Today: {len(closed)} closed, ${sum(x['net'] for x in closed):+.2f}"
+                          + ("  -> done for the day (first win)." if h["net"] > 0 else ""))
+
+        day_over = now_t >= base + 17 * 60
+        stop_reason = None
+        if not a.get("on"):
+            stop_reason = "paused"
+        elif day_over:
+            stop_reason = "day end"
+        elif won:
+            stop_reason = "won"
+        elif attempts >= MAX_ATT:
+            stop_reason = "4 attempts used"
+        elif a.get("daylimit") and loss >= a["daylimit"]:
+            stop_reason = f"daily loss limit ${a['daylimit']:g} reached"
+        elif not unit:
+            stop_reason = "no risk set (/risk N)"
+
+        if day_over:
+            for p in pos:
+                c.close_position(p["position_id"], allow_live=allow_live)
+                self.send(f"{tag} | 17:00 chart: closed {p['side']} at market (day end).")
+        want = {}
+        if stop_reason is None and not pos:
+            for s in setups_fn(D, d, now_t, first=attempts == 0):
+                lots, note = lots_for(loss, unit, abs(s["entry"] - s["sl"]), a.get("maxlot", 1.0))
+                if lots > 0:
+                    want["BUY" if s["side"] == 1 else "SELL"] = dict(s, lots=lots, note=note)
+        # reconcile pending orders: keep exact matches, cancel the rest, place what is missing
+        keep = set()
+        for o in orders:
+            w = want.get(o["side"])
+            if w and abs(o["limit_price"] - w["entry"]) < 0.015 and abs((o["stop_loss"] or 0) - w["sl"]) < 0.015 \
+                    and o["volume"] == int(round(w["lots"] * 10000)):
+                keep.add(o["side"]); continue
+            c.cancel_order(o["order_id"], allow_live=allow_live)
+            if not w:
+                mem["orders"].pop(o["side"], None)
+                why = "a trade is open" if pos else (stop_reason or "setup no longer valid")
+                self.send(f"{tag} | DELETED {o['side']} LIMIT {o['limit_price']:.2f} ({why})")
+        exp = (base - chart_off + 17 * 60) * 60  # epoch s of 17:00 chart
+        for side, w in want.items():
+            if side in keep:
+                continue
+            cid = f"drk{a['login']}-{RPday(base)}-{side[0]}-{w['entry']:.2f}-{w['lots']:.2f}"[:50]
+            r = c.place_limit_order(SYMBOL, side, int(round(w["lots"] * 10000)), w["entry"], stop_loss=w["sl"],
+                                    take_profit=w["tp"], client_order_id=cid, label=LABEL, allow_live=allow_live,
+                                    max_volume=int(round(a.get("maxlot", 1.0) * 10000)), expiry=exp)
+            moved = mem["orders"].get(side)
+            mem["orders"][side] = w["entry"]
+            if moved and abs(moved - w["entry"]) < 0.5:
+                mem["orders"][side] = moved  # small shift: order moved silently, no Telegram spam
+                continue
+            self.send(f"{tag} | {'MOVED' if moved else 'PLACED'} {side} LIMIT {w['lots']:.2f} lot at {w['entry']:.2f}\n"
+                      f"SL {w['sl']:.2f}  TP {w['tp']:.2f}  attempt {attempts + 1}/4"
+                      + (f"  (recovering ${loss:.2f})" if loss else "") + (f"\n{w['note']}" if w["note"] else "")
+                      + (f"\nstatus {r.get('status')}" if r.get("status") not in ("PENDING",) else ""))
+
+
+def RPday(base_min):
+    return datetime.fromtimestamp(base_min * 60, timezone.utc).strftime("%m%d")
