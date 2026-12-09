@@ -20,7 +20,7 @@ def _hhmm(m):
 
 
 def trade_png(D, side, entry, sl, tp, t_fill, t_close=None, exit_px=None, title="", subtitle="",
-              before=90, after=30, tf=3):
+              before=90, after=30, tf=3, pending=False):
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -30,6 +30,9 @@ def trade_png(D, side, entry, sl, tp, t_fill, t_close=None, exit_px=None, title=
         return None
     B = D.bars[tf]
     t_end_trade = t_close if t_close is not None else int(D.t[-1]) + 1
+    if pending:  # order not filled yet: box starts at the last bar and points 30 min ahead
+        t_fill = int(D.t[-1]) + 1
+        t_end_trade = t_fill + 30
     lo_t = t_fill - before
     hi_t = min(int(D.t[-1]) + 1, t_end_trade + after) if t_close is not None else int(D.t[-1]) + 1
     k = (B["t"] >= lo_t // tf * tf) & (B["t"] <= hi_t)
@@ -50,17 +53,23 @@ def trade_png(D, side, entry, sl, tp, t_fill, t_close=None, exit_px=None, title=
     x0, x1 = t_fill, max(t_end_trade, t_fill + 2 * tf)
     ax.add_patch(Rectangle((x0, min(entry, tp)), x1 - x0, abs(tp - entry), color=TP_FILL, alpha=0.22, linewidth=0))
     ax.add_patch(Rectangle((x0, min(entry, sl)), x1 - x0, abs(sl - entry), color=SL_FILL, alpha=0.22, linewidth=0))
-    ax.hlines(entry, x0, x1, color="#d1d4dc", linewidth=1.2)
-    ax.hlines([tp], x0, x1, color=TP_FILL, linewidth=0.8)
-    ax.hlines([sl], x0, x1, color=SL_FILL, linewidth=0.8)
+    ls = "--" if pending else "-"
+    ax.hlines(entry, x0, x1, color="#d1d4dc", linewidth=1.2, linestyles=ls)
+    ax.hlines([tp], x0, x1, color=TP_FILL, linewidth=0.8, linestyles=ls)
+    ax.hlines([sl], x0, x1, color=SL_FILL, linewidth=0.8, linestyles=ls)
+    if pending:
+        last = c[-1]
+        ax.hlines(last, t[0], x1, color="#2962ff", linewidth=0.7, linestyles=":")
+        ax.text(t[0], last, f" price {last:.2f}", color="#2962ff", fontsize=8, va="bottom")
     rr = abs(tp - entry) / abs(entry - sl) if entry != sl else 0
     lab = dict(fontsize=8, color="white", va="center", ha="left",
                bbox=dict(boxstyle="round,pad=0.25", linewidth=0))
     ax.text(x1 + 1, tp, f"TP {tp:.2f}  ({abs(tp - entry):.2f})", **{**lab, "bbox": {**lab["bbox"], "fc": TP_FILL}})
-    ax.text(x1 + 1, entry, f"{'BUY' if side == 1 else 'SELL'} {entry:.2f}  R:R {rr:.2f}",
+    ax.text(x1 + 1, entry, f"{'BUY' if side == 1 else 'SELL'}{' LIMIT' if pending else ''} {entry:.2f}  R:R {rr:.2f}",
             **{**lab, "bbox": {**lab["bbox"], "fc": "#2a2e39"}})
     ax.text(x1 + 1, sl, f"SL {sl:.2f}  ({abs(entry - sl):.2f})", **{**lab, "bbox": {**lab["bbox"], "fc": SL_FILL}})
-    ax.plot([t_fill], [entry], marker="^" if side == 1 else "v", color="#2962ff", markersize=9, zorder=5)
+    if not pending:
+        ax.plot([t_fill], [entry], marker="^" if side == 1 else "v", color="#2962ff", markersize=9, zorder=5)
     if t_close is not None and exit_px is not None:
         ax.plot([t_close], [exit_px], marker="X", color="white", markersize=8, zorder=5)
 
@@ -68,7 +77,7 @@ def trade_png(D, side, entry, sl, tp, t_fill, t_close=None, exit_px=None, title=
     yhi = max(h.max(), sl, tp, entry)
     pad = (yhi - ylo) * 0.06 + 0.2
     ax.set_ylim(ylo - pad, yhi + pad)
-    ax.set_xlim(t[0] - tf, max(t[-1] + tf, x1) + (hi_t - lo_t) * 0.18)
+    ax.set_xlim(t[0] - tf, max(t[-1] + tf, x1) + (max(hi_t, x1) - lo_t) * 0.18)
     ticks = np.arange((t[0] // 30 + 1) * 30, ax.get_xlim()[1], 30)
     ax.set_xticks(ticks)
     ax.set_xticklabels([_hhmm(x) for x in ticks])

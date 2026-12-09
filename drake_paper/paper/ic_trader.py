@@ -218,14 +218,15 @@ class Executor:
                 p["closed"], p["close_t"], p["exit"] = True, dl.executionTimestamp, dl.executionPrice
         return out
 
-    def _report(self, txt, D, side, entry, sl, tp, t_fill, t_close, exit_px, title):
+    def _report(self, txt, D, side, entry, sl, tp, t_fill, t_close, exit_px, title, pending=False):
         """Send the message as a chart caption; plain text if there is no chart (no SL/TP known, no bars, error)."""
         png = None
         if self.photo is not None and sl and tp and D is not None:
             try:
                 import chart
-                png = chart.trade_png(D, side, entry, sl, tp, t_fill, t_close, exit_px, title=title,
-                                      subtitle="Times: chart clock (UTC+1). Box: green = TP zone, red = SL zone.")
+                png = chart.trade_png(D, side, entry, sl, tp, t_fill, t_close, exit_px, title=title, pending=pending,
+                                      subtitle="Times: chart clock (UTC+1). Box: green = TP zone, red = SL zone."
+                                      + (" Dashed = pending limit order." if pending else ""))
             except Exception as e:
                 print(f"chart failed: {type(e).__name__}: {e}", flush=True)
         if png is None or not self.photo(png, txt):
@@ -360,10 +361,16 @@ class Executor:
             if moved and abs(moved - w["entry"]) < 0.5:
                 mem["orders"][side] = moved  # small shift: order moved silently, no Telegram spam
                 continue
-            self.send(f"{tag} | {'MOVED' if moved else 'PLACED'} {side} LIMIT {w['lots']:.2f} lot at {w['entry']:.2f}\n"
-                      f"SL {w['sl']:.2f}  TP {w['tp']:.2f}  attempt {attempts + 1}/4"
-                      + (f"  (recovering ${loss:.2f})" if loss else "") + (f"\n{w['note']}" if w["note"] else "")
-                      + (f"\nstatus {r.get('status')}" if r.get("status") not in ("PENDING",) else ""))
+            txt = (f"{tag} | {'MOVED' if moved else 'PLACED'} {side} LIMIT {w['lots']:.2f} lot at {w['entry']:.2f}\n"
+                   f"SL {w['sl']:.2f}  TP {w['tp']:.2f}  attempt {attempts + 1}/4"
+                   + (f"  (recovering ${loss:.2f})" if loss else "") + (f"\n{w['note']}" if w["note"] else "")
+                   + (f"\nstatus {r.get('status')}" if r.get("status") not in ("PENDING",) else ""))
+            if moved:
+                self.send(txt)
+            else:  # new order: chart of the pending position box
+                self._report(txt, D, 1 if side == "BUY" else -1, w["entry"], w["sl"], w["tp"], now_t, None, None,
+                             f"XAUUSD 3m | {tag} | {side} LIMIT {w['lots']:.2f} lot | attempt {attempts + 1}/4 | PLACED",
+                             pending=True)
 
 
 def RPday(base_min):
