@@ -8,7 +8,7 @@ on:
     paths: [".github/workflows/drake-candles.yml", "tools/drake_fetch_ctrader.py", "tools/drake/**", "tools/drake_feed_check.py", "tools/drake_ctrader_accounts.py", "tools/drake_ctrader_ordertest.py", "tools/drake_ctrader_today.py"]
 permissions:
   contents: write
-concurrency: {group: slk-live, cancel-in-progress: false}  # never race the live bot's token refresh
+concurrency: {group: drake-ctrader-tools, cancel-in-progress: false}  # token refreshes are DB-locked
 jobs:
   export:
     runs-on: ubuntu-latest
