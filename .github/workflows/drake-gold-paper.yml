@@ -50,7 +50,7 @@ jobs:
         with: {ref: 'claude-kevin-king', path: kk}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install -q pandas numpy websocket-client "protobuf>=3.20" requests pymysql
+      - run: pip install -q pandas numpy websocket-client "protobuf>=3.20" requests pymysql matplotlib
       - name: Decide mode
         id: mode
         run: |
