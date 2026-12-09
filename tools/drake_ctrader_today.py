@@ -19,3 +19,4 @@ for o in c.get_orders():
     print(f"pending: {o['side']} {o['type']} {o['volume']/10000:.2f} lot at {o['limit_price']} SL {o['stop_loss']} TP {o['take_profit']} label {o['label']}")
 print(f"balance {c.get_trader()['balance']:.2f}")
 ex.close_all()
+# rerun 09:19
