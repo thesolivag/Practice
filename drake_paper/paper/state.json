@@ -59,7 +59,9 @@
 },
 "exec_seen": {
 "demo1": {
-"orders": {},
+"orders": {
+"SELL": 3757.935
+},
 "pos": [],
 "closed": []
 }
