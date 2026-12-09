@@ -63,11 +63,15 @@
 },
 "exec_seen": {
 "demo1": {
-"orders": {},
+"orders": {
+"SELL": 3757.455
+},
 "pos": [
 706255080
 ],
-"closed": []
+"closed": [
+706255080
+]
 }
 }
 }
