@@ -5,7 +5,7 @@ name: Drake study - export cTrader candles (read-only)
 on:
   push:
     branches: [claude/adoring-planck-pxd372]
-    paths: [".github/workflows/drake-candles.yml", "tools/drake_fetch_ctrader.py", "tools/drake/**", "tools/drake_feed_check.py", "tools/drake_ctrader_accounts.py", "tools/drake_ctrader_ordertest.py", "tools/drake_ctrader_today.py"]
+    paths: [".github/workflows/drake-candles.yml", "tools/drake_fetch_ctrader.py", "tools/drake/**", "tools/drake_feed_check.py", "tools/drake_ctrader_accounts.py", "tools/drake_ctrader_ordertest.py", "tools/drake_ctrader_today.py", "tools/drake_ctrader_m1.py"]
 permissions:
   contents: write
 concurrency: {group: drake-ctrader-tools, cancel-in-progress: false}  # token refreshes are DB-locked
@@ -36,6 +36,7 @@ jobs:
         run: |
           pip install -q websocket-client numpy
           PYTHONPATH=.:../self/drake_paper/paper python ../self/tools/drake_ctrader_today.py 10146800
+          PYTHONPATH=.:../self/drake_paper/paper python ../self/tools/drake_ctrader_m1.py 10146800
       - name: Commit results to this branch
         working-directory: self
         run: |
@@ -43,6 +44,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add findings-drake
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
-          git commit -m "Drake study: Deriv feed check and clean replay 2026-12-08"
+          git commit -m "Drake study: IC M1 bars"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
