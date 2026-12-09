@@ -47,9 +47,10 @@ def lots_for(loss_usd, unit_usd, dist, maxlot):
 
 
 class Executor:
-    def __init__(self, send, settings=None):
+    def __init__(self, send, settings=None, photo=None):
         from ctrader import tokens
         self.send = send
+        self.photo = photo         # photo(png_bytes, caption) -> bool; trade charts on fill and close
         self.settings = settings or tokens.default_settings()
         self.clients = {}          # name -> CTraderClient
         self.seen = {}             # name -> {"orders": {side: entry}, "pos": [ids], "closed": [ids]}; bind() to persist
@@ -217,6 +218,19 @@ class Executor:
                 p["closed"], p["close_t"], p["exit"] = True, dl.executionTimestamp, dl.executionPrice
         return out
 
+    def _report(self, txt, D, side, entry, sl, tp, t_fill, t_close, exit_px, title):
+        """Send the message as a chart caption; plain text if there is no chart (no SL/TP known, no bars, error)."""
+        png = None
+        if self.photo is not None and sl and tp and D is not None:
+            try:
+                import chart
+                png = chart.trade_png(D, side, entry, sl, tp, t_fill, t_close, exit_px, title=title,
+                                      subtitle="Times: chart clock (UTC+1). Box: green = TP zone, red = SL zone.")
+            except Exception as e:
+                print(f"chart failed: {type(e).__name__}: {e}", flush=True)
+        if png is None or not self.photo(png, txt):
+            self.send(txt)
+
     def test_order(self, name, a):
         try:
             c = self.client(name, a)
@@ -267,20 +281,34 @@ class Executor:
         mem["pos"], mem["closed"] = mem["pos"][-50:], mem["closed"][-50:]
         tag = f"{name} ({'LIVE' if a['env'] == 'live' else 'demo'})"
 
-        # report fills and closes
+        # report fills and closes (with a 3-minute chart when possible)
+        sltp = mem.setdefault("sltp", {})
+        for k in list(sltp)[:-30]:
+            sltp.pop(k)
+        cm = lambda ms: int(ms // 60000) + chart_off  # epoch ms -> chart minute
         for p in pos:
             if p["position_id"] not in mem["pos"]:
                 mem["pos"].append(p["position_id"])
                 mem["orders"] = {}
-                self.send(f"{tag} | FILLED {p['side']} {p['volume'] / 10000:.2f} lot at {p['price']:.2f}\n"
-                          f"SL {p['stop_loss'] or 0:.2f}  TP {p['take_profit'] or 0:.2f}  (attempt {attempts})")
+                sltp[str(p["position_id"])] = [p["stop_loss"], p["take_profit"], p["volume"] / 10000, attempts]
+                txt = (f"{tag} | FILLED {p['side']} {p['volume'] / 10000:.2f} lot at {p['price']:.2f}\n"
+                       f"SL {p['stop_loss'] or 0:.2f}  TP {p['take_profit'] or 0:.2f}  (attempt {attempts})")
+                self._report(txt, D, 1 if p["side"] == "BUY" else -1, p["price"], p["stop_loss"], p["take_profit"],
+                             cm(p["open_time"]), None, None,
+                             f"XAUUSD 3m | {tag} | {p['side']} {p['volume'] / 10000:.2f} lot | attempt {attempts} | FILLED")
         for pid, h in hist.items():
             if h["closed"] and pid not in mem["closed"]:
                 mem["closed"].append(pid)
-                self.send(f"{tag} | CLOSED {h['side']} from {h['entry']:.2f} at {h.get('exit', 0):.2f}: "
-                          f"{'WIN' if h['net'] > 0 else 'LOSS'} ${h['net']:+.2f}\n"
-                          f"Today: {len(closed)} closed, ${sum(x['net'] for x in closed):+.2f}"
-                          + ("  -> done for the day (first win)." if h["net"] > 0 else ""))
+                txt = (f"{tag} | CLOSED {h['side']} from {h['entry']:.2f} at {h.get('exit', 0):.2f}: "
+                       f"{'WIN' if h['net'] > 0 else 'LOSS'} ${h['net']:+.2f}\n"
+                       f"Today: {len(closed)} closed, ${sum(x['net'] for x in closed):+.2f}"
+                       + ("  -> done for the day (first win)." if h["net"] > 0 else ""))
+                sl_, tp_, lots_, att_ = (sltp.get(str(pid)) or [None, None, None, None])
+                self._report(txt, D, 1 if h["side"] == "BUY" else -1, h["entry"], sl_, tp_, cm(h["open_t"]),
+                             cm(h["close_t"]), h.get("exit"),
+                             f"XAUUSD 3m | {tag} | {h['side']}" + (f" {lots_:.2f} lot" if lots_ else "")
+                             + (f" | attempt {att_}" if att_ else "")
+                             + f" | {'WIN' if h['net'] > 0 else 'LOSS'} ${h['net']:+.2f}")
 
         day_over = now_t >= base + 17 * 60
         stop_reason = None

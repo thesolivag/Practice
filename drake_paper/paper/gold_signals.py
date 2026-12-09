@@ -91,6 +91,32 @@ def send(text, buttons=None):
     return False
 
 
+def send_photo(png, caption):
+    """Telegram sendPhoto (multipart). Returns True on success; never prints the URL (it holds the token)."""
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    print("-" * 60 + "\n[chart] " + caption, flush=True)
+    if not token or not chat:
+        return True
+    b = "----drk" + str(int(time.time() * 1000))
+    parts = []
+    for k, v in (("chat_id", chat), ("caption", caption[:1024])):
+        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    parts.append(f'--{b}\r\nContent-Disposition: form-data; name="photo"; filename="trade.png"\r\n'
+                 f'Content-Type: image/png\r\n\r\n'.encode() + png + b"\r\n")
+    body = b"".join(parts) + f"--{b}--\r\n".encode()
+    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendPhoto", data=body,
+                                 headers={"Content-Type": f"multipart/form-data; boundary={b}"})
+    for i in range(2):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                if json.loads(r.read()).get("ok"):
+                    return True
+        except Exception as e:
+            print(f"telegram photo failed: {type(e).__name__} {getattr(e, 'code', '')}", flush=True)
+        time.sleep(3)
+    return False
+
+
 # ------------------------------------------------------------------ risk setting (Telegram /risk command)
 RISK = {"usd": None, "contract": 100.0}  # $ per 1 unit (1R); XAUUSD contract: 100 oz per lot (IC Markets)
 
@@ -190,7 +216,7 @@ def start_exec():
         return
     try:
         import ic_trader
-        EXEC = ic_trader.Executor(send)
+        EXEC = ic_trader.Executor(send, photo=send_photo)
         print(f"trading on: {len(EXEC.accounts())} account(s) configured", flush=True)
     except Exception as e:
         print(f"trading OFF (executor unavailable: {type(e).__name__}: {e})", flush=True)
