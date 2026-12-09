@@ -312,3 +312,57 @@ def test_non_core_wait_is_saved_but_not_sent(monkeypatch):
  monkeypatch.setattr(a,'save_receipt',lambda *x:None);monkeypatch.setattr(db,'execute',lambda *x:None)
  monkeypatch.setattr(a,'tg',lambda *x,**k:pytest.fail('must stay silent'));monkeypatch.setattr(a,'notify',lambda t:pytest.fail('must stay silent'))
  assert a.deliver('abc',record) is True
+
+def test_friendly_dates():
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-09T00:39Z')   # Wednesday; Lagos is UTC+1
+ assert a.when(now,now)=='Today, Wednesday 9th December, 01:39 WAT'
+ assert a.when('2026-12-08T15:00Z',now).startswith('Yesterday, Tuesday 8th December, 16:00')
+ assert a.when('2026-12-02T10:00Z',now).startswith('Last week, Wednesday 2nd December')
+ assert a.when('2026-10-14T10:00Z',now).startswith('Wednesday 14th October')
+ assert a.when('2026-12-07T10:00Z',now,short=True)=='Mon 7th Dec 11:00'
+ assert a.humanize('close 436.55 (reference 2026-12-08T14:00:00.000Z)',now)=='close 436.55 (reference Yesterday 15:00)'
+
+def test_message_is_plain_and_has_no_raw_timestamps():
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-09T00:39Z')
+ d=a.validate(dict(action='WAIT',bias='SELL',entry=None,stop=None,target=None,evidence=[],reasoning='x',invalidation='',watch=False,assessment='WAIT_CONFIRMATION',claims=[],ai_reasoning='Daily swept 2026-12-07T10:00:00.000Z then closed lower.'),{**packet(),'pair':'BNBUSD'},lenient=True)
+ d['evidence']=['H1 2026-12-08T15:00:00.000Z: close 436.55 below reference close 438.05']
+ text=a.compose(d,{**packet(),'pair':'BNBUSD'},'model-x',now,'c060f5bd15aa')
+ assert 'T15:00' not in text and 'AI OPINION' not in text and '/ask BNBUSD' in text
+ assert text.startswith('⚪ BNBUSD - WAIT') and 'Reviewed: Today, Wednesday 9th December' in text and 'Yesterday 16:00' in text
+
+def test_chat_parsing():
+ from slk import ai_review as a
+ assert a.split_chat('/ask BNBUSD I am short from 440')==('BNBUSD','I am short from 440')
+ assert a.split_chat('/ask bnb/usd is this ok')==('BNBUSD','is this ok')
+ assert a.split_chat('/ask should I enter')==(None,'should I enter')      # English word, not a pair
+ assert a.split_chat('what about the 4H?')==(None,'what about the 4H?')
+ assert a.split_chat('/analyze EURUSD') is None and a.split_chat('/ai_status') is None
+
+def test_chat_flow_answers_and_remembers(monkeypatch):
+ from slk import ai_review as a, store
+ now=pd.Timestamp('2026-12-09T00:39Z');state={};notes=[];photos=[];asked=[]
+ monkeypatch.setattr(a,'get',lambda k,d=None:state.get(k,d));monkeypatch.setattr(a,'put',lambda k,v:state.__setitem__(k,v))
+ monkeypatch.setattr(a,'tg',lambda m,payload=None,files=None:photos.append(m) or {'chat':{'id':a.OWNER}})
+ monkeypatch.setattr(a,'notify',lambda x:notes.append(x) or {'chat':{'id':a.OWNER}})
+ monkeypatch.setattr(a,'model_catalog',lambda:{a.VISION[0]})
+ monkeypatch.setattr(store,'update',lambda *x,**k:None)
+ monkeypatch.setattr(a,'packet',lambda pair,now,relaxed=False:{'pair':pair,'as_of':str(now),'bars':{}})
+ monkeypatch.setattr(a,'chart',lambda p:b'png');monkeypatch.setattr(a,'last_review',lambda pair:None)
+ monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev:asked.append((len(history),q)) or 'Looks fine. Verdict: DECENT BUT RISKY')
+ a.CHATS[:]=[('BNBUSD','I am short from 440')]
+ a.answer_chats(now)
+ assert state['chat:last']=='BNBUSD' and photos==['sendPhoto'] and 'Verdict' in notes[0] and asked==[(0,'I am short from 440')]
+ a.CHATS[:]=[(None,'and the 4H?')]
+ a.answer_chats(now+pd.Timedelta(minutes=5))
+ assert asked[1]==(2,'and the 4H?') and photos==['sendPhoto']     # same pair remembered, no second chart photo
+
+def test_chat_command_collected_without_trading(monkeypatch):
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-09T12:00Z')
+ monkeypatch.setenv('AI_REVIEW_COMMAND','/ask BNBUSD short from 440, ok?')
+ monkeypatch.setattr(a,'get',lambda k,d=None:d);monkeypatch.setattr(a,'put',lambda *x:None)
+ monkeypatch.setattr(a,'tg',lambda *x,**k:{'url':'https://example.com/hook'})
+ monkeypatch.setattr(a,'notify',lambda x:pytest.fail('web service already replied'))
+ assert a.commands(now)==(False,[]) and a.CHATS==[('BNBUSD','short from 440, ok?')]

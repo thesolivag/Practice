@@ -586,12 +586,19 @@ def ai_command(update: dict):
     sender = (msg.get("from") or {}).get("id")
     if chat is None or str(chat) != owner_chat_id() or (sender is not None and str(sender) != owner_chat_id()):
         return None
-    m = _AI_CMD.match((msg.get("text") or "").strip())
+    raw = (msg.get("text") or "").strip()
+    chat_m = _re.match(r"^/(?:ask|chat)(?:@\w+)?\b\s*(.*)$", raw, _re.S | _re.I)
+    if chat_m or (raw and not raw.startswith("/")):
+        # Free-form chat about a pair: forwarded whole (capped) and answered by the reviewer workflow.
+        body = (chat_m.group(1) if chat_m else raw).strip()[:1500]
+        cmd = "/ask " + body if body else "/ask"
+        return cmd, "Looking at the charts now. Reply in about 1-2 minutes. Analysis only, nothing is traded."
+    m = _AI_CMD.match(raw)
     if not m:
         return None
     name, arg = m.group(1), m.group(2)
     if name in ("help", "start"):
-        return "", "Commands:\n/analyze PAIR - analysis now with fresh cTrader candles (e.g. /analyze EURUSD or /analyze JP225)\n/ai_stats - results of AI proposals (wins, losses, net R)\n/ai_status - what each pair is waiting for\n/ai_review - review all aligned pairs now\n/ai_pause and /ai_resume - pause or resume automatic reviews\n/help - this list\nShadow only: nothing here places a trade."
+        return "", "Commands:\n/ask PAIR what you see - chat with the AI about a pair (e.g. /ask BNBUSD I am short from 440, is it okay?). Then just keep typing to continue.\n/analyze PAIR - analysis now with fresh cTrader candles (e.g. /analyze EURUSD or /analyze JP225)\n/ai_stats - results of AI proposals (wins, losses, net R)\n/ai_status - what each pair is waiting for\n/ai_review - review all aligned pairs now\n/ai_pause and /ai_resume - pause or resume automatic reviews\n/help - this list\nShadow only: nothing here places a trade."
     if name.startswith("analy"):
         pair = _re.sub(r"[/._-]", "", arg or "").upper()
         if not _re.fullmatch(r"[A-Z0-9]{3,12}", pair):

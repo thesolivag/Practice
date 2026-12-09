@@ -278,9 +278,16 @@ def test_ai_webhook_instant_analyze(client, monkeypatch):
     assert sent == [("tok", "/analyze EURUSD")] and r["method"] == "sendMessage" and "EURUSD" in r["text"]
     sent.clear()
     assert client.post(url, json=upd("/analyze EURUSD", chat=123), headers=ok).json() == {"ok": True}  # not the owner
-    assert client.post(url, json=upd("hello"), headers=ok).json() == {"ok": True}
+    assert client.post(url, json=upd("/nonsense"), headers=ok).json() == {"ok": True}
     assert client.post(url, content=b"junk", headers=ok).json() == {"ok": True}
     assert not sent
+    r = client.post(url, json=upd("/ask BNBUSD I am short from 440, ok?"), headers=ok).json()   # chat: forwarded whole
+    assert sent == [("tok", "/ask BNBUSD I am short from 440, ok?")] and "Looking at the charts" in r["text"]
+    sent.clear()
+    client.post(url, json=upd("what about the daily?"), headers=ok)                         # plain text = follow-up
+    assert sent == [("tok", "/ask what about the daily?")]
+    sent.clear()
+    assert client.post(url, json=upd("hi", chat=123), headers=ok).json() == {"ok": True} and not sent  # not the owner
     r = client.post(url, json=upd("/analyze"), headers=ok).json()                        # no pair: usage, no dispatch
     assert "Usage" in r["text"] and not sent
     monkeypatch.setattr(webapp, "dispatch_ai_review", lambda tok, cmd: 403)
