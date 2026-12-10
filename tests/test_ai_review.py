@@ -357,7 +357,7 @@ def test_chat_flow_answers_and_remembers(monkeypatch):
  monkeypatch.setattr(store,'update',lambda *x,**k:None)
  monkeypatch.setattr(a,'packet',lambda pair,now,relaxed=False:{'pair':pair,'as_of':str(now),'closed_h1_end':str(now),'bars':{'H1':[1]}})
  monkeypatch.setattr(a,'chart',lambda p:b'png')
- monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev,user_img=None:asked.append((len(history),q)) or 'Looks fine. Verdict: DECENT BUT RISKY')
+ monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev,user_img=None,**kw:asked.append((len(history),q)) or 'Looks fine. Verdict: DECENT BUT RISKY')
  a.CHATS[:]=[('BNBUSD','I am short from 440')]
  a.answer_chats(now)
  assert state['chat:last']=='BNBUSD' and photos==['sendPhoto'] and 'Verdict' in notes[0] and asked==[(0,'I am short from 440')]
@@ -419,7 +419,7 @@ def _chat_env(monkeypatch,fetch,packet_fn):
  monkeypatch.setattr(a,'model_catalog',lambda:{a.VISION[0]});monkeypatch.setattr(store,'update',fetch)
  monkeypatch.setattr(a,'packet',packet_fn);monkeypatch.setattr(a,'chart',lambda p:b'png')
  monkeypatch.setattr(a,'telegram_image',lambda fid:(b'jpg','image/jpeg'))
- monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev,user_img=None:asked.append((bool(p['bars']),q,bool(user_img))) or 'Looks fine.')
+ monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev,user_img=None,**kw:asked.append((bool(p['bars']),q,bool(user_img))) or 'Looks fine.')
  return notes,asked
 
 def test_chat_retries_then_uses_saved_candles(monkeypatch):
@@ -493,3 +493,15 @@ def test_database_retry_then_tells_the_owner(monkeypatch):
  calls.clear();notes.clear();ok=[]
  monkeypatch.setattr(a,'init_db',lambda:ok.append(1) if len(ok)>=1 else (ok.append(0),(_ for _ in ()).throw(RuntimeError('x')))[1])
  a.init_db_retrying();assert not notes
+
+def test_chat_tries_thinking_then_quick_mode(monkeypatch):
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-10T07:47Z');modes=[]
+ def ask(model,p,png,vision,history,q,prev,user_img=None,thinking=False):
+  modes.append(thinking)
+  if thinking:raise ValueError('empty_model_content')
+  return 'quick answer'
+ notes,asked=_chat_env(monkeypatch,lambda *x,**k:None,lambda pair,now,relaxed=False:{'pair':pair,'as_of':str(now),'closed_h1_end':str(now),'bars':{'H1':[1]}})
+ monkeypatch.setattr(a,'chat_ask',ask)
+ a.CHATS[:]=[('AUDJPY','check it')];a.answer_chats(now)
+ assert modes==[True,False] and 'quick answer' in notes[0]

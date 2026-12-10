@@ -124,13 +124,14 @@ def solve(case):
     if v is None:
         return dict(verdict='NO_TAP', tap=None, shape=None, brk=None, rej=None)
     shape = cs[v]['close']
+    shown = 2 * case['base'] - shape if case['side'] == 'BUY' else shape   # reported in the case's own prices
     brk = next((k for k in range(tap + 1, len(cs)) if cs[k]['close'] < shape), None)
     if brk is None:
-        return dict(verdict='NO_BREAKOUT', tap=tap + 1, shape=shape, brk=None, rej=None)
+        return dict(verdict='NO_BREAKOUT', tap=tap + 1, shape=shown, brk=None, rej=None)
     for k in range(brk + 1, len(cs) - 1):                   # retest that wicks into the level, then a rejecting candle
         if cs[k]['high'] >= shape and cs[k]['close'] < shape and cs[k + 1]['close'] < cs[k]['low']:
-            return dict(verdict='BREAKOUT_WITH_ENTRY', tap=tap + 1, shape=shape, brk=brk + 1, rej=k + 2)
-    return dict(verdict='BREAKOUT_WAIT_RETEST', tap=tap + 1, shape=shape, brk=brk + 1, rej=None)
+            return dict(verdict='BREAKOUT_WITH_ENTRY', tap=tap + 1, shape=shown, brk=brk + 1, rej=k + 2)
+    return dict(verdict='BREAKOUT_WAIT_RETEST', tap=tap + 1, shape=shown, brk=brk + 1, rej=None)
 
 
 EVAL_SYSTEM = '''You are an independent chart analyst who has studied Kevin King's method from the supplied sources. You are given finished H4 candles (numbered n=1 is the oldest) and a daily key level that is said to have been tapped. Apply the method exactly as the sources teach and answer ONLY with one JSON object:
