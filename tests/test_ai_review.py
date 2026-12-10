@@ -432,3 +432,20 @@ def test_chat_with_screenshot_works_even_without_candles(monkeypatch):
  assert asked[0][0] is False and asked[0][2] is True and 'screenshot only' in notes[0]
  a.CHATS[:]=[('AUDJPY','no picture')];a.answer_chats(now)
  assert len(asked)==1 and 'screenshot' in notes[1]       # text-only with no candles: asks for a screenshot instead
+
+def test_album_of_images_goes_to_the_model(monkeypatch):
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-09T12:00Z')
+ monkeypatch.setenv('AI_REVIEW_COMMAND','/ask AUDJPY is this not a 4H breakout? [img:AAAAAAAAAA01] [img:BBBBBBBBBB02]')
+ monkeypatch.setattr(a,'get',lambda k,d=None:d);monkeypatch.setattr(a,'put',lambda *x:None)
+ monkeypatch.setattr(a,'tg',lambda *x,**k:{'url':'https://example.com/hook'})
+ a.commands(now)
+ assert a.CHATS==[('AUDJPY','is this not a 4H breakout?','AAAAAAAAAA01','BBBBBBBBBB02')]
+ sent={}
+ class R:
+  ok=True
+  def json(self):return {'choices':[{'message':{'content':'ok'}}]}
+ monkeypatch.setenv('NVIDIA_API_KEY','k');monkeypatch.setattr(a,'sources',lambda:[])
+ monkeypatch.setattr(a.requests,'post',lambda url,headers=None,json=None,timeout=0:sent.update(body=json) or R())
+ a.chat_ask(a.VISION[0],{'pair':'AUDJPY','bars':{}},b'',True,[],'q',None,[(b'1','image/jpeg'),(b'2','image/jpeg')])
+ assert [c['type'] for c in sent['body']['messages'][-1]['content']]==['text','image_url','image_url']

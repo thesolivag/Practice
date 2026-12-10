@@ -576,8 +576,12 @@ async def telegram_webhook(request: Request):
 # The AI reviewer is a separate bot with its own token. Register its webhook at POST /telegram/ai-webhook
 # (secret_token = AI_REVIEW_WEBHOOK_SECRET); owner commands are then forwarded to the ai-review workflow at once
 # through GH_DISPATCH_TOKEN instead of waiting for the hourly poll. Reply is returned in the webhook body.
+import asyncio
 import re as _re
 _AI_CMD = _re.compile(r"^/(analy[sz]e|help|start|ai_pause|ai_resume|ai_status|ai_stats|ai_review|pause|resume|status|stats)(?:@\w+)?(?:\s+([A-Za-z0-9._/-]{1,32}))?\s*$")
+
+
+_albums: dict = {}   # media_group_id -> commands of the pictures received so far
 
 
 def ai_command(update: dict):
@@ -650,6 +654,21 @@ async def telegram_ai_webhook(request: Request):
         return {"ok": True}
     command, ack = parsed
     chat = update["message"]["chat"]["id"]
+    gid = update["message"].get("media_group_id")
+    if gid and "[img:" in command:
+        # An album arrives as one update per picture: gather them for a moment and send ONE question with every image.
+        gid = str(gid)[:64]
+        if gid in _albums:
+            _albums[gid].append(command)
+            return {"ok": True}
+        _albums[gid] = [command]
+        await asyncio.sleep(2.5)
+        cmds = _albums.pop(gid, [command])
+        ids = list(dict.fromkeys(i for c in cmds for i in _re.findall(r"\[img:([A-Za-z0-9_-]{8,200})\]", c)))[:4]
+        bodies = [_re.sub(r"\s*\[img:[A-Za-z0-9_-]+\]", "", c).strip() for c in cmds]
+        body = next((b for b in bodies if b not in ("", "/ask")), "/ask")
+        command = body + "".join(" [img:" + i + "]" for i in ids)
+        ack = f"Got your {len(ids)} screenshots. Reading them now, reply in about 1-2 minutes. Analysis only, nothing is traded." if len(ids) > 1 else ack
     reply = {"method": "sendMessage", "chat_id": chat, "text": ack}
     if not command:
         return reply

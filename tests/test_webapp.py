@@ -477,3 +477,30 @@ def test_ai_webhook_help_replies_without_dispatch(client, monkeypatch):
     monkeypatch.setattr(webapp, "dispatch_ai_review", lambda tok, cmd: pytest.fail("help must not start a run"))
     r = client.post("/telegram/ai-webhook", json=upd("/help"), headers={"X-Telegram-Bot-Api-Secret-Token": "ai-s3cret"}).json()
     assert r["method"] == "sendMessage" and "/analyze" in r["text"] and "/ai_stats" in r["text"]
+
+
+def test_ai_webhook_album_is_one_question(client, monkeypatch):
+    """Two pictures sent together arrive as two updates (caption on one): ONE dispatch with both images, one ack."""
+    import threading
+    monkeypatch.setenv("AI_REVIEW_WEBHOOK_SECRET", "ai-s3cret")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", str(OWNER))
+    monkeypatch.setenv("GH_DISPATCH_TOKEN", "tok")
+    sent = []
+    monkeypatch.setattr(webapp, "dispatch_ai_review", lambda tok, cmd: sent.append(cmd) or 204)
+    url, ok = "/telegram/ai-webhook", {"X-Telegram-Bot-Api-Secret-Token": "ai-s3cret"}
+
+    def pic(fid, caption=None):
+        m = {"chat": {"id": OWNER}, "from": {"id": OWNER}, "media_group_id": "g1", "photo": [{"file_id": fid}]}
+        if caption:
+            m["caption"] = caption
+        return {"message": m}
+    out = []
+    t1 = threading.Thread(target=lambda: out.append(client.post(url, json=pic("AAAAAAAAAA01"), headers=ok).json()))
+    t1.start()
+    import time
+    time.sleep(0.5)
+    r2 = client.post(url, json=pic("BBBBBBBBBB02", "/ask AUDJPY is this not a 4H breakout?"), headers=ok).json()
+    t1.join()
+    assert r2 == {"ok": True}                                  # the second picture gets no second reply
+    assert sent == ["/ask AUDJPY is this not a 4H breakout? [img:AAAAAAAAAA01] [img:BBBBBBBBBB02]"]
+    assert "2 screenshots" in out[0]["text"]
