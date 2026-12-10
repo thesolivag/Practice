@@ -180,6 +180,23 @@ def run_case(args):
     return case, got, None
 
 
+def real_case(pair, level, side, tail=40):
+    """The latest finished H4 candles of a real pair from the saved candle store (the same data the live bot uses)."""
+    from . import store, candles
+    now = pd.Timestamp.now(tz='UTC')
+    h = store.load(pair).frame()
+    h = h[h.index + pd.Timedelta(hours=1) <= now]
+    with candles.market(pair):
+        b = ar.closed_bars(h, 'H4', now).tail(tail)
+    rows = []
+    for i, (_, r) in enumerate(b.iterrows(), 1):
+        rows.append(dict(n=i, start=pd.Timestamp(r['start']).strftime('%Y-%m-%dT%H:%M:%S.000Z'),
+                         **{k: round(float(r[k]), 3) for k in ('open', 'high', 'low', 'close')}))
+    base = sum(c['close'] for c in rows) / len(rows)
+    atr = sum(c['high'] - c['low'] for c in rows) / len(rows)
+    return dict(seed=0, kind='REAL', side=side, level=level, atr=atr, candles=rows, base=base, nd=3, pair=pair)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--n', type=int, default=12)
@@ -187,8 +204,28 @@ def main(argv=None):
     ap.add_argument('--model', default='')
     ap.add_argument('--thinking', default='0')
     ap.add_argument('--workers', type=int, default=4)
+    ap.add_argument('--real', default='', help='PAIR:LEVEL:SELL|BUY, e.g. AUDJPY:106.524:SELL')
     a = ap.parse_args(argv)
     model = a.model or ar.VISION[0]
+    if a.real:
+        pair, lvl, side = a.real.split(':')
+        case = real_case(pair.upper(), float(lvl), side.upper())
+        exp = solve(case)
+        print('REAL', pair, 'level', lvl, side, 'candles', len(case['candles']))
+        for c in case['candles']:
+            print('  n=%d %s o=%s h=%s l=%s c=%s %s' % (c['n'], c['start'][5:16], c['open'], c['high'], c['low'], c['close'], 'R' if c['close'] < c['open'] else 'G'))
+        print('KEY (rules applied by code):', exp)
+        got = None
+        for think in (a.thinking == '1', a.thinking != '1'):
+            try:
+                got = ask(case, model, think)
+                print('MODEL (thinking=%s):' % think, json.dumps(got)[:1500])
+                break
+            except Exception as exc:
+                print('model call failed', type(exc).__name__, str(exc)[:100])
+        if got:
+            print('AGREES' if all(grade(case, got)[1].values()) else 'DIFFERS', grade(case, got)[1])
+        return
     cases = [make_case(a.seed * 1000 + i, KINDS[i % len(KINDS)]) for i in range(a.n)]   # balanced kinds, both sides
     print('model', model, 'thinking', a.thinking, 'cases', a.n, 'seed', a.seed, flush=True)
     with ThreadPoolExecutor(a.workers) as ex:

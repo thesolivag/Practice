@@ -7,6 +7,7 @@ on:
       seed: {description: 'Seed (use a new one for a hold-out set)', required: false, default: '1'}
       model: {description: 'Model id (empty = the reviewer primary)', required: false, default: ''}
       thinking: {description: '1 = let the model think before answering', required: false, default: '0'}
+      real: {description: 'Real-data check, e.g. AUDJPY:106.524:SELL (empty = synthetic cases)', required: false, default: ''}
   push:
     branches: [claude-kevin-king]
     paths: ['.github/workflows/ai-eval.yml']   # registers the workflow and runs a first baseline
@@ -21,12 +22,20 @@ jobs:
     timeout-minutes: 40
     env:
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      SLK_STORE: data/store
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install pandas requests matplotlib
-      - run: python -u -m slk.ai_eval --n "${{ github.event.inputs.n || '12' }}" --seed "${{ github.event.inputs.seed || '1' }}" --model "${{ github.event.inputs.model || '' }}" --thinking "${{ github.event.inputs.thinking || '0' }}"
+      - run: pip install pandas requests matplotlib pymysql "protobuf>=3.20"
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/store
+          key: ai-eval-readonly-${{ github.run_id }}
+          restore-keys: |
+            live-candles-v1-
+            candles-v3-
+      - run: python -u -m slk.ai_eval --n "${{ github.event.inputs.n || '12' }}" --seed "${{ github.event.inputs.seed || '1' }}" --model "${{ github.event.inputs.model || '' }}" --thinking "${{ github.event.inputs.thinking || '0' }}" --real "${{ github.event.inputs.real || '' }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
