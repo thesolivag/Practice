@@ -480,3 +480,16 @@ def test_ai_is_independent_of_the_engine(monkeypatch):
  monkeypatch.setattr(a.requests,'post',lambda url,headers=None,json=None,timeout=0:sent.update(body=json) or R())
  a.chat_ask(a.VISION[0],{'pair':'X','bars':{}},b'',True,[],'q',None)
  assert 'engine' not in str(sent['body']).lower() and 'earlier_automatic_review' not in str(sent['body'])
+
+def test_database_retry_then_tells_the_owner(monkeypatch):
+ from slk import ai_review as a
+ import time
+ monkeypatch.setattr(time,'sleep',lambda s:None);notes=[];calls=[]
+ monkeypatch.setenv('AI_REVIEW_COMMAND','/ask AUDJPY hi')
+ def bad():calls.append(1);raise RuntimeError('timed out')
+ monkeypatch.setattr(a,'init_db',bad);monkeypatch.setattr(a,'notify',lambda x:notes.append(x))
+ with pytest.raises(RuntimeError):a.init_db_retrying()
+ assert len(calls)==3 and 'could not reach the database' in notes[0]
+ calls.clear();notes.clear();ok=[]
+ monkeypatch.setattr(a,'init_db',lambda:ok.append(1) if len(ok)>=1 else (ok.append(0),(_ for _ in ()).throw(RuntimeError('x')))[1])
+ a.init_db_retrying();assert not notes

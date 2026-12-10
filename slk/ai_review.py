@@ -55,6 +55,21 @@ def init_db():
     db.execute('CREATE TABLE IF NOT EXISTS ai_review_outcomes (id VARCHAR(64) PRIMARY KEY, pair VARCHAR(16), side VARCHAR(4), entry DOUBLE, stop DOUBLE, target DOUBLE, created_at DATETIME, status VARCHAR(16) NOT NULL, resolved_at DATETIME NULL, r DOUBLE NULL, model VARCHAR(80))')
     db.execute('CREATE TABLE IF NOT EXISTS ai_review_runs (id VARCHAR(64) PRIMARY KEY, pair VARCHAR(16), created_at DATETIME, payload LONGTEXT NOT NULL, notified TINYINT NOT NULL DEFAULT 0)')
 
+def init_db_retrying(attempts=3):
+    # The database sometimes refuses or times out for a moment: retry, log the sanitized reason, and tell the owner
+    # (Telegram does not need the database) instead of dying silently when they asked for something.
+    import time
+    for i in range(attempts):
+        try:init_db();return
+        except Exception as exc:
+            from .store import _safe
+            print('Database connection failed (attempt',i+1,'of',attempts,'):',_safe(exc,200))
+            if i+1<attempts:time.sleep(8*(i+1));continue
+            if os.environ.get('AI_REVIEW_COMMAND','').strip():
+                try:notify('I could not reach the database just now, so I could not answer. Please send your message again in a minute or two.')
+                except Exception:pass
+            raise
+
 def get(k,default=None):
     from . import db
     r=db.query('SELECT v FROM ai_review_state WHERE k=%s',(k,))
@@ -655,7 +670,7 @@ def recover_notifications():
 
 def run():
     from . import db
-    now=pd.Timestamp.now(tz='UTC');init_db();print('Review database ready')
+    now=pd.Timestamp.now(tz='UTC');init_db_retrying();print('Review database ready')
     me=tg('getMe');print('Telegram bot identity received')
     if me.get('username','').lower()!='solivag_bot':raise ValueError('wrong_telegram_bot')
     chat=tg('getChat',{'chat_id':OWNER})
