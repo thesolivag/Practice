@@ -630,6 +630,8 @@ def day_trades(D, d, p):
             continue
         if not out and s["t"] >= d * 1440 + p.get("we_first", p["we"]):
             break  # first trade of the day must start inside the first-entry window
+        if not out and p.get("bias_first", "none") != "none" and not bias_ok(D, d, s["side"], dict(p, bias=p["bias_first"]), s["t"]):
+            continue  # first trade only: must agree with bias_first (e.g. last closed H1 candle)
         if out and p.get("rb", "none") != "none" and not bias_ok(D, d, s["side"], dict(p, bias=p["rb"]), s["t"]):
             continue
         if out and p.get("same_dir") and s["side"] != out[0]["side"]:

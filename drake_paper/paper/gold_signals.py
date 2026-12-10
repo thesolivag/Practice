@@ -44,7 +44,16 @@ import replicate as RP  # noqa: E402
 
 COST = 0.25
 OFF = R.OFFSET_MIN  # chart = UTC + 60 min
-HIS = dict(RP.REPLICA)
+# First order of the day only in the direction of the last CLOSED 1H candle (Drake did this on 28/38
+# trades; study drake_v2_flip: 2022-24 -134 vs -157 units, 2025-26 +112 vs +24, red days 42/19 vs 44/23).
+# Re-entries after a loss take either side, as before. DRAKE_FIRST_BIAS=none restores both-sides.
+HIS = dict(RP.REPLICA, bias_first=os.environ.get("DRAKE_FIRST_BIAS", "lastH1"))
+
+
+def first_ok(D, d, side, t, p=None):
+    p = HIS if p is None else p
+    b = p.get("bias_first", "none")
+    return b == "none" or RP.bias_ok(D, d, side, dict(p, bias=b), t)
 FILT = dict(RP.REPLICA, max_att=1, bias="mss07")
 BRANCH = os.environ.get("PAPER_BRANCH", "main")  # branch the state/ledger commits go to
 STATE = os.path.join(HERE, "state.json")
@@ -232,7 +241,8 @@ def setups_now(D, d, now_t, first):
         return []
     px = D.c[-1]
     best = {}
-    legs = [s for s in armed_legs(D, d, HIS) if (px - s["entry"]) * s["side"] > 0.05]  # not already through
+    legs = [s for s in armed_legs(D, d, HIS) if (px - s["entry"]) * s["side"] > 0.05  # not already through
+            and (not first or first_ok(D, d, s["side"], now_t))]  # first order: with the last closed 1H candle
     for s in legs:
         k = s["side"]
         if k not in best or abs(s["entry"] - px) < abs(best[k]["entry"] - px):
@@ -324,6 +334,8 @@ def live_trades(D, d, p, now_t):
             continue
         if not out and s["t"] >= d * 1440 + p.get("we_first", p["we"]):
             break
+        if not out and not first_ok(D, d, s["side"], s["t"], p):
+            continue
         r, why, tx = RP.resolve(D, s, d, p)
         if np.isnan(r):  # filled on the last closed bar: no bar after it yet -> open
             out.append(dict(s, r=0.0, why="open", t_exit=None, att=len(out) + 1, status="open"))
@@ -422,6 +434,8 @@ def pending(D, d, p, now_t, trs):
     best = {}
     for s in armed_legs(D, d, p):
         if not RP.bias_ok(D, d, s["side"], p, now_t + 1):
+            continue
+        if not trs and not first_ok(D, d, s["side"], now_t + 1, p):
             continue
         k = s["side"]
         if k not in best or abs(s["entry"] - px) < abs(best[k]["entry"] - px):
