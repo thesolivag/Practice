@@ -449,3 +449,8 @@ def test_album_of_images_goes_to_the_model(monkeypatch):
  monkeypatch.setattr(a.requests,'post',lambda url,headers=None,json=None,timeout=0:sent.update(body=json) or R())
  a.chat_ask(a.VISION[0],{'pair':'AUDJPY','bars':{}},b'',True,[],'q',None,[(b'1','image/jpeg'),(b'2','image/jpeg')])
  assert [c['type'] for c in sent['body']['messages'][-1]['content']]==['text','image_url','image_url']
+
+def test_trader_corrections_are_taught_first():
+ from slk import ai_review as a
+ src=a.sources()
+ assert src[0]['source'].endswith('trader_corrections.md') and 'last V-shape' in src[0]['excerpt'] and 'BODY CLOSE' in src[0]['excerpt']
