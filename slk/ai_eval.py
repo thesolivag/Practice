@@ -42,6 +42,8 @@ def make_case(seed, kind=None, side=None):
         price = add(price + r.uniform(-.03, .03) * atr, price + r.uniform(.5, 1.1) * atr)
     top = max(c['high'] for c in cs)
     level = top + r.uniform(.2, .5) * atr                   # daily key level above the rally
+    if kind != 'NO_TAP' and r.random() < .35:               # an old touch of the same level, long before the real tap
+        cs[0]['high'] = level + r.uniform(.05, .3) * atr
     t_open = price + r.uniform(-.05, .05) * atr
     if kind == 'NO_TAP':                                    # wick stops short of the daily level
         hi = level - r.uniform(.15, .45) * atr
@@ -113,7 +115,12 @@ def solve(case):
         m = lambda x: 2 * case['base'] - x
         cs = [dict(c, open=m(c['open']), high=m(c['low']), low=m(c['high']), close=m(c['close'])) for c in cs]
         level = m(level)
-    tap = next((i for i, c in enumerate(cs) if c['high'] >= level), None)
+    touch = [i for i, c in enumerate(cs) if c['high'] >= level]
+    tap = None
+    if touch:                                               # the MOST RECENT approach: last touching candle, back to the start of its cluster
+        tap = touch[-1]
+        while tap - 1 in touch:
+            tap -= 1
     if tap is None or cs[tap]['close'] >= level:
         return dict(verdict='NO_TAP', tap=None, shape=None, brk=None, rej=None)
     v = None
@@ -184,6 +191,11 @@ def real_case(pair, level, side, tail=40):
     """The latest finished H4 candles of a real pair from the saved candle store (the same data the live bot uses)."""
     from . import store, candles
     now = pd.Timestamp.now(tz='UTC')
+    try:
+        store.update(pair, now=now, days=60, source='ctrader')
+        print('fresh candles fetched from cTrader')
+    except Exception as exc:
+        print('cTrader refresh failed, using the saved candles:', store._safe(exc, 160))
     h = store.load(pair).frame()
     h = h[h.index + pd.Timedelta(hours=1) <= now]
     with candles.market(pair):
