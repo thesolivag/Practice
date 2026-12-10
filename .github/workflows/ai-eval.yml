@@ -1,0 +1,33 @@
+name: Solivag AI teaching eval
+# Tests the NVIDIA reviewer on candle cases with known answers (slk/ai_eval.py). No database, no Telegram, no broker.
+on:
+  workflow_dispatch:
+    inputs:
+      n: {description: 'Number of cases', required: false, default: '12'}
+      seed: {description: 'Seed (use a new one for a hold-out set)', required: false, default: '1'}
+      model: {description: 'Model id (empty = the reviewer primary)', required: false, default: ''}
+      thinking: {description: '1 = let the model think before answering', required: false, default: '0'}
+permissions:
+  contents: read
+concurrency:
+  group: solivag-ai-eval
+  cancel-in-progress: false
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pandas requests matplotlib
+      - run: python -u -m slk.ai_eval --n "${{ github.event.inputs.n }}" --seed "${{ github.event.inputs.seed }}" --model "${{ github.event.inputs.model }}" --thinking "${{ github.event.inputs.thinking }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-eval-${{ github.run_id }}
+          path: ai-eval-output
+          if-no-files-found: warn
+          retention-days: 14
