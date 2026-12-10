@@ -24,6 +24,7 @@ from slk import tenancy
 import pymysql
 import browser_auth as B
 import alert_routes
+import drake_watchdog
 import journal_replay
 from slk import terms as T  # stdlib only
 
@@ -781,6 +782,8 @@ def alerts_tick(request: Request, background_tasks: BackgroundTasks):
     got = request.headers.get("X-Cron-Secret") or request.query_params.get("key") or ""
     if not secret or not hmac.compare_digest(got.encode(), secret.encode()):
         raise HTTPException(403, "forbidden")
+    if drake_watchdog.due():  # every 5 min: restart the Drake gold bot workflow if no run is active
+        background_tasks.add_task(drake_watchdog.run_safely)
     with tenancy.scope(None):
         waiting = _db(db.query, "SELECT COUNT(*) AS n FROM manual_alerts WHERE status IN ('ACTIVE','TRIGGERED')")
     if not waiting or not int(waiting[0]["n"]):
