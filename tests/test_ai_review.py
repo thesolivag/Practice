@@ -34,7 +34,7 @@ def test_closed_timeframes():
  with candles.market('GBPUSD'):
   for tf in ('D','H4','H2','H1'):
    b=closed_bars(h,tf,now)
-   assert all((pd.Timestamp(t)+pd.Timedelta(hours=1) if tf=='H1' else candles.nominal_end(pd.Timestamp(t),tf))<=now for t in b['start'])
+   assert all((pd.Timestamp(t)+pd.Timedelta(hours=1) if tf=='H1' else pd.Timestamp(t)+pd.Timedelta(hours=int(tf[1:])) if tf in ('H2','H4') else candles.nominal_end(pd.Timestamp(t),tf))<=now for t in b['start'])
    short=closed_bars(h[h.index+pd.Timedelta(hours=1)<=now],tf,now)
    pd.testing.assert_frame_equal(b,short)
 
@@ -505,3 +505,16 @@ def test_chat_tries_thinking_then_quick_mode(monkeypatch):
  monkeypatch.setattr(a,'chat_ask',ask)
  a.CHATS[:]=[('AUDJPY','check it')];a.answer_chats(now)
  assert modes==[True,False] and 'quick answer' in notes[0]
+
+def test_h4_and_h2_bars_are_not_hidden_for_a_day():
+ # Regression: closed_bars used the daily nominal_end for H4/H2, so the newest ~24 hours of H4/H2 candles never reached the AI.
+ from slk import candles
+ idx=pd.date_range('2026-12-07T22:00Z','2026-12-10T08:00Z',freq='h')
+ h=pd.DataFrame(dict(open=range(len(idx)),high=[i+2 for i in range(len(idx))],low=range(len(idx)),close=[i+1 for i in range(len(idx))]),index=idx)
+ now=pd.Timestamp('2026-12-10T09:40Z');h=h[h.index+pd.Timedelta(hours=1)<=now]
+ with candles.market('AUDJPY'):
+  h4=closed_bars(h,'H4',now);h2=closed_bars(h,'H2',now)
+ assert pd.Timestamp(h4['start'].iloc[-1])==pd.Timestamp('2026-12-10T02:00Z')   # 06:00-10:00 is still forming at 09:40
+ assert pd.Timestamp(h4['end'].iloc[-1])==pd.Timestamp('2026-12-10T06:00Z')
+ assert pd.Timestamp(h2['start'].iloc[-1])==pd.Timestamp('2026-12-10T06:00Z')   # 06:00-08:00 finished, 08:00-10:00 forming
+ assert len(h4)==len({pd.Timestamp(x) for x in h4['start']}) and all(pd.Timestamp(e)<=now for e in h4['end'])

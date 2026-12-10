@@ -375,6 +375,15 @@ def closed_bars(h,tf,now):
     from . import candles
     if tf=='H1': return candles.resample(h[h.index+pd.Timedelta(hours=1)<=now],tf)
     b=candles.resample(h,tf)
+    if tf in ('H2','H4'):
+        # candles.nominal_end is for D/W/M bars (it adds a whole day): using it hid every H2/H4 candle of the last ~24 hours.
+        # An H2/H4 bar is finished when its own bin (aligned to 17:00 New York) has ended.
+        hrs=int(tf[1:])
+        def bin_end(start):
+            ts=pd.Timestamp(start).tz_convert('UTC');k=candles._key(pd.DatetimeIndex([ts]),tf)[0]
+            off=candles.wall_time(pd.DatetimeIndex([ts]))[0]-ts.tz_localize(None)
+            return (k+pd.Timedelta(hours=hrs)-off).tz_localize('UTC')
+        return b[[bin_end(t)<=now for t in b['start']]]
     return b[[candles.nominal_end(pd.Timestamp(t),tf)<=now for t in b['start']]]
 
 def packet(pair,now,relaxed=False):
