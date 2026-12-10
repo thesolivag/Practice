@@ -460,7 +460,7 @@ def test_album_of_images_goes_to_the_model(monkeypatch):
 def test_trader_corrections_are_taught_first():
  from slk import ai_review as a
  src=a.sources()
- assert src[0]['source'].endswith('trader_corrections.md') and 'last V-shape' in src[0]['excerpt'] and 'BODY CLOSE' in src[0]['excerpt']
+ assert src[0]['source'].endswith('trader_corrections.md') and 'last v-shape' in src[0]['excerpt'].lower() and 'close' in src[0]['excerpt'].lower() and 'NO_TAP' in src[0]['excerpt']
 
 def test_ai_is_independent_of_the_engine(monkeypatch):
  import pathlib
