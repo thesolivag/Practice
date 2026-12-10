@@ -348,7 +348,7 @@ def test_chat_flow_answers_and_remembers(monkeypatch):
  monkeypatch.setattr(a,'notify',lambda x:notes.append(x) or {'chat':{'id':a.OWNER}})
  monkeypatch.setattr(a,'model_catalog',lambda:{a.VISION[0]})
  monkeypatch.setattr(store,'update',lambda *x,**k:None)
- monkeypatch.setattr(a,'packet',lambda pair,now,relaxed=False:{'pair':pair,'as_of':str(now),'bars':{}})
+ monkeypatch.setattr(a,'packet',lambda pair,now,relaxed=False:{'pair':pair,'as_of':str(now),'closed_h1_end':str(now),'bars':{'H1':[1]}})
  monkeypatch.setattr(a,'chart',lambda p:b'png');monkeypatch.setattr(a,'last_review',lambda pair:None)
  monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev,user_img=None:asked.append((len(history),q)) or 'Looks fine. Verdict: DECENT BUT RISKY')
  a.CHATS[:]=[('BNBUSD','I am short from 440')]
@@ -400,3 +400,35 @@ def test_chat_sends_user_screenshot_to_vision_model(monkeypatch):
  out=a.chat_ask(a.VISION[0],{'pair':'BNBUSD','bars':{}},b'png',True,[],'check my levels',None,(b'jpgbytes','image/jpeg'))
  last=sent['body']['messages'][-1]['content']
  assert out.startswith('Your TP') and last[1]['type']=='image_url' and last[1]['image_url']['url'].startswith('data:image/jpeg;base64,')
+
+def _chat_env(monkeypatch,fetch,packet_fn):
+ from slk import ai_review as a, store
+ import time
+ state={};notes=[];asked=[]
+ monkeypatch.setattr(time,'sleep',lambda s:None)
+ monkeypatch.setattr(a,'get',lambda k,d=None:state.get(k,d));monkeypatch.setattr(a,'put',lambda k,v:state.__setitem__(k,v))
+ monkeypatch.setattr(a,'tg',lambda m,payload=None,files=None:{'chat':{'id':a.OWNER}})
+ monkeypatch.setattr(a,'notify',lambda x:notes.append(x) or {'chat':{'id':a.OWNER}})
+ monkeypatch.setattr(a,'model_catalog',lambda:{a.VISION[0]});monkeypatch.setattr(store,'update',fetch)
+ monkeypatch.setattr(a,'packet',packet_fn);monkeypatch.setattr(a,'chart',lambda p:b'png');monkeypatch.setattr(a,'last_review',lambda pair:None)
+ monkeypatch.setattr(a,'telegram_image',lambda fid:(b'jpg','image/jpeg'))
+ monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev,user_img=None:asked.append((bool(p['bars']),q,bool(user_img))) or 'Looks fine.')
+ return notes,asked
+
+def test_chat_retries_then_uses_saved_candles(monkeypatch):
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-10T07:47Z');calls=[]
+ def fetch(*x,**k):calls.append(1);raise RuntimeError('cTrader unavailable: timeout')
+ notes,asked=_chat_env(monkeypatch,fetch,lambda pair,now,relaxed=False:{'pair':pair,'as_of':str(now),'closed_h1_end':'2026-12-10T06:00Z','bars':{'H1':[1]}})
+ a.CHATS[:]=[('AUDJPY','my TP ok?')];a.answer_chats(now)
+ assert len(calls)==2 and asked[0][0] is True and 'used the latest saved ones' in notes[0]
+
+def test_chat_with_screenshot_works_even_without_candles(monkeypatch):
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-10T07:47Z')
+ def stale(pair,now,relaxed=False):raise ValueError('stale_or_missing_candles')
+ notes,asked=_chat_env(monkeypatch,lambda *x,**k:(_ for _ in ()).throw(RuntimeError('x')),stale)
+ a.CHATS[:]=[('AUDJPY','check my levels','AgACAgQAAxkB')];a.answer_chats(now)
+ assert asked[0][0] is False and asked[0][2] is True and 'screenshot only' in notes[0]
+ a.CHATS[:]=[('AUDJPY','no picture')];a.answer_chats(now)
+ assert len(asked)==1 and 'screenshot' in notes[1]       # text-only with no candles: asks for a screenshot instead
