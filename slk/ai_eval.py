@@ -88,6 +88,9 @@ def make_case(seed, kind=None, side=None):
         else:                                               # no retest yet: keep going down, never back to the level
             for _ in range(r.randint(1, 2)):
                 price = add(price, price - r.uniform(.15, .5) * atr, wu=r.uniform(.02, .1) * atr)
+    for c in cs:                                            # a candle's range always contains its body
+        c['high'] = max(c['high'], c['open'], c['close'])
+        c['low'] = min(c['low'], c['open'], c['close'])
     if side == 'BUY':                                       # exact mirror around the base price
         m = lambda x: 2 * base - x
         cs = [dict(open=m(c['open']), high=m(c['low']), low=m(c['high']), close=m(c['close'])) for c in cs]
