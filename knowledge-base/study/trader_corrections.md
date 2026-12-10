@@ -3,8 +3,8 @@
 Written from the trader's own corrections while reviewing real charts. Apply them before judging any setup.
 
 ## How to test "is there a breakout?" (do this explicitly, with numbers)
-1. Find the HIGHER-timeframe key level that price tapped (for a daily story: the daily level; its tap is the H4 candle whose wick reached it).
-2. REMOVE the tapping candle. Take the LAST opposite-shape level formed BEFORE it: for a sell, the last V-shape low (the low where price turned up before heading to the tap); for a buy, the last A-shape high.
+1. Find the HIGHER-timeframe key level that price tapped (for a daily story: the daily level). Work on the CONFIRMATION timeframe (H4 for a daily story): the tapping candle is the FIRST H4 candle whose wick reached that daily level. Do NOT use the whole daily candle's time range as the 'tapping candle' and do not go searching for a V-shape far below the move that led up to the tap.
+2. REMOVE that H4 tapping candle. Take the LAST opposite-shape level on the H4 chart formed immediately BEFORE it (the most recent V low or A high of the run that ended in the tap): for a sell, the last V-shape low (the low where price turned up before heading to the tap); for a buy, the last A-shape high.
 3. Look at the candles AFTER the tap: did a candle BODY CLOSE beyond that level (below the V low for a sell)? If yes, that is the external breakout and the direction is CONFIRMED. A sweep that closes back inside is NOT it; a close beyond IS.
 4. Then check "does the breakout come with the entry?": after the break, price retraces back to the broken level and a candle rejects it (the 3rd-candle rejection). If that rejection exists, the entry already exists: the zone is the broken level, stop beyond the rejection, target the next liquidity/opposite level. If price has not retraced yet, wait for the retrace to the level.
 5. Do not mistake the tapping candle's own wick/sweep for the breakout. The tap is step 1, the close beyond the last V/A is step 2.

@@ -306,13 +306,29 @@ def test_non_core_wait_is_saved_but_not_sent(monkeypatch):
 
 def test_friendly_dates():
  from slk import ai_review as a
- now=pd.Timestamp('2026-12-09T00:39Z')   # Wednesday; Lagos is UTC+1
- assert a.when(now,now)=='Today, Wednesday 9th December, 01:39 WAT'
- assert a.when('2026-12-08T15:00Z',now).startswith('Yesterday, Tuesday 8th December, 16:00')
- assert a.when('2026-12-02T10:00Z',now).startswith('Last week, Wednesday 2nd December')
- assert a.when('2026-10-14T10:00Z',now).startswith('Wednesday 14th October')
- assert a.when('2026-12-07T10:00Z',now,short=True)=='Mon 7th Dec 11:00'
- assert a.humanize('close 436.55 (reference 2026-12-08T14:00:00.000Z)',now)=='close 436.55 (reference Yesterday 15:00)'
+ now=pd.Timestamp('2026-12-09T00:39Z')   # Wednesday 01:39 in Lagos (UTC+1)
+ assert a.when(now,now)=='Today - Wednesday 9th December, 01:39 WAT'
+ assert a.when('2026-12-08T15:00Z',now)=='Yesterday - Tuesday 8th December, 16:00 WAT'
+ assert a.when('2026-12-07T10:00Z',now).startswith('2 days ago - Monday 7th December, 11:00')
+ assert a.when('2026-12-03T10:00Z',now).startswith('6 days ago - Thursday 3rd December')
+ assert a.when('2026-12-02T10:00Z',now).startswith('Last week Wednesday - Wednesday 2nd December')
+ assert a.when('2026-10-14T10:00Z',now).startswith('56 days ago - Wednesday 14th October')
+ assert a.when('2026-12-07T10:00Z',now,short=True)=='2 days ago 11:00 (Mon 7 Dec)'
+ assert a.humanize('close 436.55 (reference 2026-12-08T14:00:00.000Z)',now)=='close 436.55 (reference Yesterday 15:00 (Tue 8 Dec))'
+
+def test_humanize_catches_short_month_day_forms():
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-09T10:00Z')
+ out=a.humanize('The 12-08 02:00-06:00 candle closed 105.582 and 12-07 18:00 swept; on 12-06 it held. Price 106.15-106.30 and 1-2 pips stay.',now)
+ assert 'Yesterday 03:00 to 07:00 (Tue 8 Dec)' in out and '2 days ago 19:00 (Mon 7 Dec)' in out and '3 days ago (Sun 6 Dec)' in out
+ assert '106.15-106.30' in out and '1-2 pips' in out and '12-08' not in out
+
+def test_bars_are_labelled_for_the_ai():
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-09T10:00Z')
+ m=a.label_bars({'bars':{'H4':[{'start':'2026-12-08T22:00:00.000Z','close':1}]}},now)
+ assert m['bars']['H4'][0]['when']=='Yesterday 23:00 (Tue 8 Dec)'
+ assert 'TIME STYLE' in a.CHAT_SYSTEM and 'TIME STYLE' in a.SYSTEM
 
 def test_message_is_plain_and_has_no_raw_timestamps():
  from slk import ai_review as a
@@ -321,7 +337,7 @@ def test_message_is_plain_and_has_no_raw_timestamps():
  d['evidence']=['H1 2026-12-08T15:00:00.000Z: close 436.55 below reference close 438.05']
  text=a.compose(d,{**packet(),'pair':'BNBUSD'},'model-x',now,'c060f5bd15aa')
  assert 'T15:00' not in text and 'AI OPINION' not in text and '/ask BNBUSD' in text
- assert text.startswith('⚪ BNBUSD - WAIT') and 'Reviewed: Today, Wednesday 9th December' in text and 'Yesterday 16:00' in text
+ assert text.startswith('⚪ BNBUSD - WAIT') and 'Reviewed: Today - Wednesday 9th December' in text and 'Yesterday 16:00 (Tue 8 Dec)' in text
 
 def test_chat_parsing():
  from slk import ai_review as a
