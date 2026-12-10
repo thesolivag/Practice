@@ -518,3 +518,21 @@ def test_h4_and_h2_bars_are_not_hidden_for_a_day():
  assert pd.Timestamp(h4['end'].iloc[-1])==pd.Timestamp('2026-12-10T06:00Z')
  assert pd.Timestamp(h2['start'].iloc[-1])==pd.Timestamp('2026-12-10T06:00Z')   # 06:00-08:00 finished, 08:00-10:00 forming
  assert len(h4)==len({pd.Timestamp(x) for x in h4['start']}) and all(pd.Timestamp(e)<=now for e in h4['end'])
+
+
+def test_trade_without_verified_claims_is_blocked():
+ d=decision();d['claims']=[]
+ v=validate(d,packet(),lenient=True)
+ assert v['action']=='WAIT' and 'entry' not in v and 'candle claims' in v['downgrade']
+ from slk import ai_review as a
+ text=a.compose(v,{**packet(),'pair':'CADJPY'},'m',pd.Timestamp('2026-12-04T10:00Z'),'abcdef1234567890')
+ assert 'PROPOSED TRADE' not in text and 'code blocked it' in text
+
+def test_trade_with_target_smaller_than_risk_is_blocked():
+ d=decision();d['target']=102   # risk 5, reward 2
+ v=validate(d,packet(),lenient=True)
+ assert v['action']=='WAIT' and 'smaller than the risk' in v['downgrade']
+
+def test_good_trade_still_stands():
+ v=validate(decision(),packet(),lenient=True)
+ assert v['action']=='BUY' and not v.get('downgrade')

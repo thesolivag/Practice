@@ -482,6 +482,17 @@ def filter_claims(result,p):
         except (ValueError,TypeError,KeyError,AttributeError):pass
     return {**result,'claims':keep},len(claims)-len(keep)
 
+def downgrade_reason(r):
+    """Why a proposed BUY/SELL must not be shown as a trade (None if it may stand)."""
+    if r.get('action') not in ('BUY','SELL'):return None
+    if not r.get('claims'):return 'none of the AI\'s candle claims could be confirmed against the data, so its story is not proven'
+    try:
+        e,s,t=[float(r[k]) for k in ('entry','stop','target')]
+        risk=abs(e-s);reward=abs(t-e)
+        if risk>0 and reward<risk:return 'the profit target is smaller than the risk (%.3f to win vs %.3f to lose)'%(reward,risk)
+    except (KeyError,TypeError,ValueError):pass
+    return None
+
 def validate(result,p,lenient=False):
     """Strict (default): any unverifiable claim rejects the answer. Lenient: keep the AI's own call and reasoning,
     drop claims code cannot verify, and keep every price/direction sanity check."""
@@ -491,6 +502,10 @@ def validate(result,p,lenient=False):
         prior=result.get('dropped_claims') if isinstance(result.get('dropped_claims'),int) else 0
         own=str(result.get('ai_reasoning') or result.get('reasoning') or '')[:900]
         result,n=filter_claims(result,p);result['dropped_claims']=prior+n
+        why=downgrade_reason(result)
+        if why:
+            result={**result,'action':'WAIT','watch':True,'downgrade':why,'assessment':'WAIT_CONFIRMATION'}
+            for k in ('entry','stop','target'):result.pop(k,None)
         if result.get('action') in ('BUY','SELL'):result['assessment']='SETUP_CANDIDATE'
         elif result.get('assessment') not in ASSESSMENTS:result['assessment']='INSUFFICIENT_CONTEXT'
     evidence=check_claims(result,p,allow_empty=lenient)
@@ -622,6 +637,7 @@ def compose(d,p,model,now,fingerprint,second=None,fallback=False):
     if trade:
         L+=['','PROPOSED TRADE (AI suggestion only)','- Entry: '+str(d['entry']),'- Stop-loss: '+str(d['stop'])+' (exit if wrong)','- Take-profit: '+str(d['target']),
             '- Cancel the idea if: '+humanize(str(d.get('invalidation',''))[:400],now)]
+    elif d.get('downgrade'):L+=['','NO ENTRY PROPOSED - the AI leaned towards a trade, but code blocked it: '+d['downgrade']+'.']
     else:L+=['','NO ENTRY PROPOSED - nothing to take right now.']
     if d.get('ai_reasoning'):L+=['',"WHY (the AI's own words - a reasoned opinion, not checked by code)",humanize(d['ai_reasoning'],now)]
     ev=[humanize(x,now) for x in d['evidence']]
