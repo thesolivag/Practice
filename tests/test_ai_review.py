@@ -326,8 +326,8 @@ def test_humanize_catches_short_month_day_forms():
 def test_bars_are_labelled_for_the_ai():
  from slk import ai_review as a
  now=pd.Timestamp('2026-12-09T10:00Z')
- m=a.label_bars({'bars':{'H4':[{'start':'2026-12-08T22:00:00.000Z','close':1}]}},now)
- assert m['bars']['H4'][0]['when']=='Yesterday 23:00 (Tue 8 Dec)'
+ m=a.label_bars({'bars':{'H4':[{'start':'2026-12-08T22:00:00.000Z','open':2,'close':1}]}},now)
+ assert m['bars']['H4'][0]['when']=='Yesterday 23:00 (Tue 8 Dec)' and m['bars']['H4'][0]['color']=='red'
  assert 'TIME STYLE' in a.CHAT_SYSTEM and 'TIME STYLE' in a.SYSTEM
 
 def test_message_is_plain_and_has_no_raw_timestamps():

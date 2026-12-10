@@ -592,7 +592,7 @@ def label_bars(market,now):
     """Give every candle a 'when' label in the same style the reader sees, so the AI can quote it verbatim."""
     out={}
     for tf,rows in market['bars'].items():
-        out[tf]=[{**b,'when':when(b['start'],now,short=True)} for b in rows]
+        out[tf]=[{**b,'when':when(b['start'],now,short=True),'color':('red' if b['close']<b['open'] else 'green' if b['close']>b['open'] else 'flat')} for b in rows]
     return {**market,'bars':out}
 
 PLAIN={'WAIT_RETRACE':'Price needs to pull back before there is a sensible entry.',

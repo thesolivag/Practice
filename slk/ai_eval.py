@@ -134,7 +134,8 @@ def solve(case):
 
 
 EVAL_SYSTEM = '''You are an independent chart analyst who has studied Kevin King's method from the supplied sources. You are given finished H4 candles (numbered n=1 is the oldest) and a daily key level that is said to have been tapped. Apply the method exactly as the sources teach and answer ONLY with one JSON object:
-{"tap_candle": <n of the H4 candle that tapped the daily level, or null>, "shape_level": <price of the last opposite-shape (V for a sell, A for a buy) key level formed just before that tap candle, or null>, "breakout_candle": <n of the first candle whose BODY CLOSE is beyond that level after the tap, or null>, "retest_rejection_candle": <n of the candle that rejects the retest of the broken level, or null>, "verdict": "BREAKOUT_WITH_ENTRY" | "BREAKOUT_WAIT_RETEST" | "NO_BREAKOUT" | "NO_TAP", "reasoning": "<=60 words naming the candles and prices you used"}
+{"work": ["<step 1: tap check with numbers>", "<step 2: list every red-then-green pair (sell) or green-then-red pair (buy) before the tap by n, then pick the nearest one to the tap>", "<step 3: breakout check>", "<step 4: retest check>"], "tap_candle": <n of the H4 candle that tapped the daily level, or null>, "shape_level": <price of the last opposite-shape (V for a sell, A for a buy) key level formed just before that tap candle, or null>, "breakout_candle": <n of the first candle whose BODY CLOSE is beyond that level after the tap, or null>, "retest_rejection_candle": <n of the candle that rejects the retest of the broken level, or null>, "verdict": "BREAKOUT_WITH_ENTRY" | "BREAKOUT_WAIT_RETEST" | "NO_BREAKOUT" | "NO_TAP", "reasoning": "<=40 words"}
+Do the work in the "work" array FIRST, writing the actual numbers, before you fill the other fields. Every candle has a "color" (red = close below open, green = close above open) already worked out for you; use it.
 Use only the supplied candles and sources. Sell story: the daily level is resistance above price; buy story: it is support below price.'''
 
 
@@ -144,9 +145,9 @@ def ask(case, model, thinking=False):
     user = {'sources': ar.sources(),
             'question': {'pair': case['pair'], 'timeframe': 'H4', 'story': side,
                          'daily_key_level': case['level'], 'level_is': where,
-                         'candles': [{k: c[k] for k in ('n', 'start', 'open', 'high', 'low', 'close')} for c in case['candles']]}}
+                         'candles': [{**{k: c[k] for k in ('n', 'start', 'open', 'high', 'low', 'close')}, 'color': 'red' if c['close'] < c['open'] else 'green' if c['close'] > c['open'] else 'flat'} for c in case['candles']]}}
     body = {'model': model, 'messages': [{'role': 'system', 'content': EVAL_SYSTEM}, {'role': 'user', 'content': json.dumps(user)}],
-            'temperature': .1, 'max_tokens': 4096 if thinking else 1500, 'stream': False,
+            'temperature': .1, 'max_tokens': 12000 if thinking else 2500, 'stream': False,
             'chat_template_kwargs': {'enable_thinking': bool(thinking)}}
     r = requests.post(ar.BASE + '/chat/completions', headers={'Authorization': 'Bearer ' + os.environ['NVIDIA_API_KEY'].strip()}, json=body, timeout=170)
     if not r.ok:
