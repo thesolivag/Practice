@@ -67,3 +67,8 @@ Owner can message `/analyze EURUSD` (slash/dot symbols such as EUR/USD normalize
 - `PAIRS` is now the engine's 28 FX pairs plus XAUUSD, so proposals accumulate faster. `plan_reviews()` picks what to review each run: most advanced stage first (CONFIRMED, then TAPPED), at most `AI_REVIEW_MAX_PER_RUN` (default 8) per run so the 15-minute job cannot overrun; the rest stay due for the next hour.
 - Idle pairs outside `CORE` (GBPUSD, USDJPY, XAUUSD) are never reviewed — nothing is set up, so no tokens are spent. Core pairs keep the daily scan.
 - Telegram noise: a non-core WAIT is saved to the database but not sent. Proposals (BUY/SELL), core pairs and manual `/analyze` requests are always sent.
+
+## Independence from the engine — 2026-12-10 (supersedes every engine statement above)
+- The AI no longer receives ANY trading-bot output: `packet()` carries only the pair, time and completed D/H4/H2/H1 candles. The prompts, the chat context, the study notes it reads and the Telegram message contain no engine bias, entries or agreement. `engine_alignment()`, the "Engine direction" line and the engine-disagreement trigger for the second model were removed; earlier automatic reviews are not fed back into chat either.
+- The AI forms its own view from candles, the generated chart, Kevin's study notes, `knowledge-base/study/trader_corrections.md` (the trader's own corrections and worked example, read first) and, in chat, the trader's screenshots and words.
+- Still engine-driven: only WHEN an automatic review runs (`focus()` / `plan_reviews()` read the bias chain to decide which pair is due). The AI never sees that. `/analyze` and `/ask` ignore it.

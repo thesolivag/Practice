@@ -71,16 +71,7 @@ def test_reported_false_reclaim_is_rejected():
  d=decision()
  with pytest.raises(ValueError,match='contradicts'):validate(d,p)
 
-def test_completed_story_cannot_prove_current_agreement():
- p=packet();p['engine_bias']=[{'story':'D','side':'BUY','status':'TARGET_HIT'}]
- d=decision();d['engine_agreement']='AGREE'
- assert validate(d,p)['engine_agreement']=='UNCLEAR'
 
-def test_active_engine_direction_is_computed():
- p=packet();p['engine_active_bias']=[{'story':'D','side':'BUY','status':'CONFIRMED','no_trade':False}]
- assert validate(decision(),p)['engine_agreement']=='AGREE'
- p['engine_active_bias'][0]['no_trade']=True
- assert validate(decision(),p)['engine_agreement']=='UNCLEAR'
 
 def test_future_reference_rejected():
  d=decision();d['claims'][0]['reference_start']='2026-12-04T07:00Z'
@@ -349,7 +340,7 @@ def test_chat_flow_answers_and_remembers(monkeypatch):
  monkeypatch.setattr(a,'model_catalog',lambda:{a.VISION[0]})
  monkeypatch.setattr(store,'update',lambda *x,**k:None)
  monkeypatch.setattr(a,'packet',lambda pair,now,relaxed=False:{'pair':pair,'as_of':str(now),'closed_h1_end':str(now),'bars':{'H1':[1]}})
- monkeypatch.setattr(a,'chart',lambda p:b'png');monkeypatch.setattr(a,'last_review',lambda pair:None)
+ monkeypatch.setattr(a,'chart',lambda p:b'png')
  monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev,user_img=None:asked.append((len(history),q)) or 'Looks fine. Verdict: DECENT BUT RISKY')
  a.CHATS[:]=[('BNBUSD','I am short from 440')]
  a.answer_chats(now)
@@ -410,7 +401,7 @@ def _chat_env(monkeypatch,fetch,packet_fn):
  monkeypatch.setattr(a,'tg',lambda m,payload=None,files=None:{'chat':{'id':a.OWNER}})
  monkeypatch.setattr(a,'notify',lambda x:notes.append(x) or {'chat':{'id':a.OWNER}})
  monkeypatch.setattr(a,'model_catalog',lambda:{a.VISION[0]});monkeypatch.setattr(store,'update',fetch)
- monkeypatch.setattr(a,'packet',packet_fn);monkeypatch.setattr(a,'chart',lambda p:b'png');monkeypatch.setattr(a,'last_review',lambda pair:None)
+ monkeypatch.setattr(a,'packet',packet_fn);monkeypatch.setattr(a,'chart',lambda p:b'png')
  monkeypatch.setattr(a,'telegram_image',lambda fid:(b'jpg','image/jpeg'))
  monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev,user_img=None:asked.append((bool(p['bars']),q,bool(user_img))) or 'Looks fine.')
  return notes,asked
@@ -454,3 +445,22 @@ def test_trader_corrections_are_taught_first():
  from slk import ai_review as a
  src=a.sources()
  assert src[0]['source'].endswith('trader_corrections.md') and 'last V-shape' in src[0]['excerpt'] and 'BODY CLOSE' in src[0]['excerpt']
+
+def test_ai_is_independent_of_the_engine(monkeypatch):
+ import pathlib
+ from slk import ai_review as a
+ src=pathlib.Path(a.__file__).read_text()
+ import inspect
+ assert 'get_bias' not in inspect.getsource(a.packet) and 'get_entries' not in inspect.getsource(a.packet) and 'engine_alignment' not in src
+ assert 'engine' not in a.SYSTEM.lower() and 'engine' not in a.CHAT_SYSTEM.lower()
+ assert all('engine' not in x['excerpt'].lower() for x in a.sources()[:1])
+ d=a.validate(decision(),packet(),lenient=True)
+ assert 'engine_agreement' not in d
+ sent={}
+ class R:
+  ok=True
+  def json(self):return {'choices':[{'message':{'content':'ok'}}]}
+ monkeypatch.setenv('NVIDIA_API_KEY','k')
+ monkeypatch.setattr(a.requests,'post',lambda url,headers=None,json=None,timeout=0:sent.update(body=json) or R())
+ a.chat_ask(a.VISION[0],{'pair':'X','bars':{}},b'',True,[],'q',None)
+ assert 'engine' not in str(sent['body']).lower() and 'earlier_automatic_review' not in str(sent['body'])

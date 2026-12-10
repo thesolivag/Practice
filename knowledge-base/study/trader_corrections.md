@@ -11,9 +11,6 @@ Written from the trader's own corrections while reviewing real charts. Apply the
 
 When you state a result, name the level, the candle (timeframe and time) that closed beyond it with its close price, and the rejection candle. If the data supports the trader's claim, SAY SO and change your verdict; never repeat a negative verdict without re-checking the candles.
 
-## The engine can lag the chart
-The engine bias rows (TAPPED / CONFIRMED) are produced by code and can be late. If the candles themselves show the confirming breakout, say the setup is confirmed on the chart and note that the engine has not marked it yet. Do not answer "only TAPPED" just because the engine row still says so.
-
 ## Worked example (trader's own, AUDJPY, 9-10 December 2026, prices approximate from screenshots)
 - Daily story: price tapped a daily key level near 106.5 (an H4 candle wicked up to it) and the daily candle closed back below it: bearish.
 - On H4, removing that tapping candle, the last V-shape before it had its low near 106.15. A large red H4 candle closed its body below that level (close near 105.9): that is the external breakout, direction SELL confirmed.
