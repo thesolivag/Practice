@@ -586,7 +586,17 @@ def ai_command(update: dict):
     sender = (msg.get("from") or {}).get("id")
     if chat is None or str(chat) != owner_chat_id() or (sender is not None and str(sender) != owner_chat_id()):
         return None
-    raw = (msg.get("text") or "").strip()
+    raw = (msg.get("text") or msg.get("caption") or "").strip()
+    photos = msg.get("photo")
+    doc = msg.get("document") or {}
+    img = (photos[-1].get("file_id") if isinstance(photos, list) and photos else
+           doc.get("file_id") if str(doc.get("mime_type", ""))[:6] == "image/" else None)
+    if img and _re.fullmatch(r"[A-Za-z0-9_-]{8,200}", str(img)):
+        body = raw[:1500]
+        if body.lower().startswith(("/ask", "/chat")):
+            body = _re.sub(r"^/(?:ask|chat)(?:@\w+)?\s*", "", body, flags=_re.I)
+        return ("/ask " + body + " [img:" + img + "]").replace("/ask  ", "/ask "), \
+            "Got your screenshot. Reading it now, reply in about 1-2 minutes. Analysis only, nothing is traded."
     chat_m = _re.match(r"^/(?:ask|chat)(?:@\w+)?\b\s*(.*)$", raw, _re.S | _re.I)
     if chat_m or (raw and not raw.startswith("/")):
         # Free-form chat about a pair: forwarded whole (capped) and answered by the reviewer workflow.
@@ -598,7 +608,7 @@ def ai_command(update: dict):
         return None
     name, arg = m.group(1), m.group(2)
     if name in ("help", "start"):
-        return "", "Commands:\n/ask PAIR what you see - chat with the AI about a pair (e.g. /ask BNBUSD I am short from 440, is it okay?). Then just keep typing to continue.\n/analyze PAIR - analysis now with fresh cTrader candles (e.g. /analyze EURUSD or /analyze JP225)\n/ai_stats - results of AI proposals (wins, losses, net R)\n/ai_status - what each pair is waiting for\n/ai_review - review all aligned pairs now\n/ai_pause and /ai_resume - pause or resume automatic reviews\n/help - this list\nShadow only: nothing here places a trade."
+        return "", "Commands:\n/ask PAIR what you see - chat with the AI about a pair (e.g. /ask BNBUSD I am short from 440, is it okay?). You can attach a screenshot of your marked-up chart (entry, SL, TP) as a photo with that text as its caption. Then just keep typing to continue.\n/analyze PAIR - analysis now with fresh cTrader candles (e.g. /analyze EURUSD or /analyze JP225)\n/ai_stats - results of AI proposals (wins, losses, net R)\n/ai_status - what each pair is waiting for\n/ai_review - review all aligned pairs now\n/ai_pause and /ai_resume - pause or resume automatic reviews\n/help - this list\nShadow only: nothing here places a trade."
     if name.startswith("analy"):
         pair = _re.sub(r"[/._-]", "", arg or "").upper()
         if not _re.fullmatch(r"[A-Z0-9]{3,12}", pair):

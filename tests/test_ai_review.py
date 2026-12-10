@@ -350,7 +350,7 @@ def test_chat_flow_answers_and_remembers(monkeypatch):
  monkeypatch.setattr(store,'update',lambda *x,**k:None)
  monkeypatch.setattr(a,'packet',lambda pair,now,relaxed=False:{'pair':pair,'as_of':str(now),'bars':{}})
  monkeypatch.setattr(a,'chart',lambda p:b'png');monkeypatch.setattr(a,'last_review',lambda pair:None)
- monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev:asked.append((len(history),q)) or 'Looks fine. Verdict: DECENT BUT RISKY')
+ monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev,user_img=None:asked.append((len(history),q)) or 'Looks fine. Verdict: DECENT BUT RISKY')
  a.CHATS[:]=[('BNBUSD','I am short from 440')]
  a.answer_chats(now)
  assert state['chat:last']=='BNBUSD' and photos==['sendPhoto'] and 'Verdict' in notes[0] and asked==[(0,'I am short from 440')]
@@ -366,3 +366,37 @@ def test_chat_command_collected_without_trading(monkeypatch):
  monkeypatch.setattr(a,'tg',lambda *x,**k:{'url':'https://example.com/hook'})
  monkeypatch.setattr(a,'notify',lambda x:pytest.fail('web service already replied'))
  assert a.commands(now)==(False,[]) and a.CHATS==[('BNBUSD','short from 440, ok?')]
+
+def test_photo_message_becomes_chat_with_image(monkeypatch):
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-09T12:00Z')
+ monkeypatch.setenv('AI_REVIEW_COMMAND','/ask BNBUSD is my TP fine? [img:AgACAgQAAxkBAAIB]')
+ monkeypatch.setattr(a,'get',lambda k,d=None:d);monkeypatch.setattr(a,'put',lambda *x:None)
+ monkeypatch.setattr(a,'tg',lambda *x,**k:{'url':'https://example.com/hook'})
+ monkeypatch.setattr(a,'notify',lambda x:pytest.fail('web service already replied'))
+ a.commands(now)
+ assert a.CHATS==[('BNBUSD','is my TP fine?','AgACAgQAAxkBAAIB')]
+ monkeypatch.setenv('AI_REVIEW_COMMAND','/ask [img:AgACAgQAAxkBAAIB]');a.commands(now)
+ assert a.CHATS==[(None,'','AgACAgQAAxkBAAIB')]
+
+def test_polled_photo_with_caption(monkeypatch):
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-09T12:00Z')
+ monkeypatch.setattr(a,'get',lambda k,d=None:d);monkeypatch.setattr(a,'put',lambda *x:None)
+ msg={'caption':'/ask BNBUSD check my levels','photo':[{'file_id':'small_id_000'},{'file_id':'big_id_00001'}],'from':{'id':a.OWNER},'chat':{'id':a.OWNER},'date':int(now.timestamp())}
+ monkeypatch.setattr(a,'tg',lambda *x,**k:{'url':''} if x[0]=='getWebhookInfo' else [{'update_id':1,'message':msg}])
+ monkeypatch.setattr(a,'notify',lambda x:None)
+ a.commands(now)
+ assert a.CHATS==[('BNBUSD','check my levels','big_id_00001')]
+
+def test_chat_sends_user_screenshot_to_vision_model(monkeypatch):
+ from slk import ai_review as a
+ sent={}
+ class R:
+  ok=True
+  def json(self):return {'choices':[{'message':{'content':'Your TP sits at the daily level.'}}]}
+ monkeypatch.setenv('NVIDIA_API_KEY','k');monkeypatch.setattr(a,'sources',lambda:[])
+ monkeypatch.setattr(a.requests,'post',lambda url,headers=None,json=None,timeout=0:sent.update(body=json) or R())
+ out=a.chat_ask(a.VISION[0],{'pair':'BNBUSD','bars':{}},b'png',True,[],'check my levels',None,(b'jpgbytes','image/jpeg'))
+ last=sent['body']['messages'][-1]['content']
+ assert out.startswith('Your TP') and last[1]['type']=='image_url' and last[1]['image_url']['url'].startswith('data:image/jpeg;base64,')

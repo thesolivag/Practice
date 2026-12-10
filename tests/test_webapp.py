@@ -288,6 +288,11 @@ def test_ai_webhook_instant_analyze(client, monkeypatch):
     assert sent == [("tok", "/ask what about the daily?")]
     sent.clear()
     assert client.post(url, json=upd("hi", chat=123), headers=ok).json() == {"ok": True} and not sent  # not the owner
+    pic = {"message": {"chat": {"id": OWNER}, "from": {"id": OWNER}, "caption": "/ask BNBUSD my TP ok?",
+                       "photo": [{"file_id": "small_0000"}, {"file_id": "AgACAgQAAxkB"}]}}
+    r = client.post(url, json=pic, headers=ok).json()                                   # screenshot with caption
+    assert sent == [("tok", "/ask BNBUSD my TP ok? [img:AgACAgQAAxkB]")] and "screenshot" in r["text"]
+    sent.clear()
     r = client.post(url, json=upd("/analyze"), headers=ok).json()                        # no pair: usage, no dispatch
     assert "Usage" in r["text"] and not sent
     monkeypatch.setattr(webapp, "dispatch_ai_review", lambda tok, cmd: 403)
