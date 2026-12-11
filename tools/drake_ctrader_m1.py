@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only: IC XAUUSD M1 bars (bid) for a UTC day -> findings-drake/ic_m1_<day>.csv. No orders."""
+# rerun 2026-12-11: compare with Drake trade of the day
 import sys
 from datetime import datetime, timezone, timedelta
 from ctrader import CTraderClient
