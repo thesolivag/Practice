@@ -1,0 +1,46 @@
+name: kk2 export KK paper entries (read-only)
+# Reads the live bot's paper entries + their bias rows (READ ONLY transaction) and publishes them ENCRYPTED as
+# assets of release kk2-bars. Never writes to the bot's tables.
+on:
+  push:
+    branches: [claude/cool-turing-kmlmlq]
+    paths: [kk2/paper/export_request.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: {group: slk-live, cancel-in-progress: false}
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_ENV: demo
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: claude-kevin-king, path: bot}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas pymysql "protobuf>=3.20" requests websocket-client
+      - name: Export paper entries (read-only)
+        run: mkdir -p out && PYTHONPATH=bot python kk2/tools/export_paper.py out/kk_paper_export.json
+      - name: Encrypt (repo is public; only the holder of the private key can read it)
+        run: |
+          cd out && openssl rand -out k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in kk_paper_export.json -out kk_paper_export.json.enc -pass file:k.bin
+          openssl pkeyutl -encrypt -pubin -inkey ../kk2/paper/export_pub.pem -pkeyopt rsa_padding_mode:oaep -in k.bin -out kk_paper_export.key.enc
+          rm -f k.bin kk_paper_export.json
+      - name: Publish
+        if: always()
+        run: |
+          ls -la out | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release upload kk2-bars out/* --clobber
