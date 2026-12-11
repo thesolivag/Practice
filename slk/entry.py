@@ -154,6 +154,37 @@ def patterns(B, sell, cfg, P):
     return out
 
 
+def break_retest_patterns(B, sell, cfg, P):
+    """Break-and-retest levels (the KK entry as the trader teaches it): a third-candle rejection level of the
+    OPPOSITE shape that price later breaks on a close, retested from the other side.
+      SELL: V-shape (c1 bear, c2 bull, c3 wick down to the line and close back above) = buy level; a later candle
+            CLOSES below the line (line chart) = break; sell limit at the line (retest from below).
+      BUY:  A-shape broken by a close above its line; buy limit at the line (retest from above).
+    Only the first close through a line is its break. Stop side: zx = the level zone beyond the line
+    (c1..c3 wicks on the stop side), c3x = the breaking candle's wick on the stop side (fallback when the zone
+    is wider than max_stop_pips). Same keys as patterns(): c1, line, c3x, zx, bo."""
+    o, h, l, c = B["open"], B["high"], B["low"], B["close"]
+    n = len(c)
+    if n < 4:
+        return []
+    tol = cfg["tap_tol_pips"] * P
+    age = cfg.get("break_retest_max_bars")  # None = any age; else the break must close within this many bars of c3
+    out = []
+    for k in _third_candle_rejections(B, not sell, tol):  # opposite shape: V for a sell, A for a buy
+        line, c3 = float(c[k]), int(k) + 2
+        after = c[c3 + 1:] if age is None else c[c3 + 1:c3 + 1 + int(age)]
+        crossed = np.flatnonzero(after < line if sell else after > line)
+        if not len(crossed):
+            continue
+        j = c3 + 1 + int(crossed[0])
+        zone = float(h[k:c3 + 1].max() if sell else l[k:c3 + 1].min())
+        wick = float(h[j] if sell else l[j])
+        out.append({"c1": int(k), "line": line, "c3x": wick,
+                    "zx": max(zone, wick) if sell else min(zone, wick), "bo": j})
+    out.sort(key=lambda p: p["bo"])
+    return out
+
+
 def qm_structures(B, piv, sell, max_bars):
     """Quasimodo structures on bar arrays B from close-line pivots (sell; buy mirrored): consecutive pivots
     shoulder H -> neck L -> head H with head close > shoulder close, then the first body close below the neck
@@ -222,7 +253,8 @@ class _Pair:
 
     def pats(self, tf, sell):
         if (tf, sell) not in self._pat:
-            self._pat[(tf, sell)] = patterns(self.bars(tf), sell, self.cfg, self.P)
+            build = break_retest_patterns if self.cfg.get("break_retest_entries", False) else patterns
+            self._pat[(tf, sell)] = build(self.bars(tf), sell, self.cfg, self.P)
         return self._pat[(tf, sell)]
 
     def last_break(self, tf, t):
@@ -360,6 +392,8 @@ def _candidates(px, tf, story, sell, t_bo, t_conf, t_end):
     cfg, P = px.cfg, px.P
     B = px.bars(tf)
     kb = int(np.searchsorted(B["start"], t_bo, "right")) - 1  # entry bar holding the breakout candle start
+    if cfg.get("break_retest_entries", False):
+        return _break_retest_candidates(px, tf, story, sell, kb, t_conf, t_end)
     first = kb
     if cfg["skip_first"]:
         tops = [p for p in px.piv(tf) if p[0] > kb and p[1] == ("H" if sell else "L")]
@@ -383,6 +417,35 @@ def _candidates(px, tf, story, sell, t_bo, t_conf, t_end):
                     "bo_candle": p["bo"] - p["c1"] + 1, "stop_at": at})
         if c:
             out.append(c)
+    return out, why
+
+
+def _break_retest_candidates(px, tf, story, sell, kb, t_conf, t_end):
+    """Break-and-retest levels whose break closed at or after the story's breakout candle. A level already
+    retested (touched again) between its break and the moment the order can be placed is used: skipped."""
+    cfg, P = px.cfg, px.P
+    B = px.bars(tf)
+    out, why = [], {"wide_stop": 0, "no_room": 0, "used": 0}
+    for p in px.pats(tf, sell):
+        j = p["bo"]
+        if j < kb:
+            continue
+        active = max(B["end"][j], t_conf)
+        if active >= t_end:
+            continue
+        seen = (B["end"] > B["end"][j]) & (B["end"] <= active)
+        touched = B["high"][seen] >= p["line"] if sell else B["low"][seen] <= p["line"]
+        if touched.any():
+            why["used"] += 1
+            continue
+        stop, at = _stop(p, sell, cfg, P)
+        c = _setup(px, tf, story, sell, p["line"], stop, j, t_conf, why,
+                   {"model": "continuation", "level_kind": "break_retest", "c1_time": _s(B["start"][p["c1"]]),
+                    "bo_candle": j - p["c1"] + 1, "stop_at": at,
+                    "level_break_closed_at": _s(B["end"][j])})
+        if c:
+            out.append(c)
+    out.sort(key=lambda c: c["active"])
     return out, why
 
 
@@ -552,6 +615,13 @@ def _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf=None, excl
     return out, why
 
 
+def _rollover_hour(starts):
+    """True for H1 bars starting at 17:00 New York (the daily rollover: spreads widen and the bid spikes, so a
+    limit touched only in that hour is not taken as a fill)."""
+    ny = pd.DatetimeIndex(starts).tz_localize("UTC").tz_convert("America/New_York")
+    return np.asarray(ny.hour == 17)
+
+
 def _walk(px, cands, sell, t_end):
     """Pending-order walk, oldest first. A newer level replaces the pending one, except that a pending QMR is
     kept over a newer continuation level (QMR ranks higher). Returns (filled, H1 index) or (last pending, None)."""
@@ -561,7 +631,10 @@ def _walk(px, cands, sell, t_end):
         a = int(np.searchsorted(H["start"], c["active"], "left"))
         b = int(np.searchsorted(H["start"], min(upto, c["expires"], t_end), "left"))
         sp = px.cfg.get("spread_pips", 0.0) * px.P  # BUY limit fills when the ASK (bid + spread) reaches it
-        hit = np.flatnonzero(H["high"][a:b] >= c["entry"] if sell else H["low"][a:b] + sp <= c["entry"])
+        touch = H["high"][a:b] >= c["entry"] if sell else H["low"][a:b] + sp <= c["entry"]
+        if px.cfg.get("skip_rollover_fills", False) and b > a:
+            touch &= ~_rollover_hour(H["start"][a:b])
+        hit = np.flatnonzero(touch)
         return a + int(hit[0]) if len(hit) else None
 
     cur = None

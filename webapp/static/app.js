@@ -177,7 +177,7 @@
   }
 
   // ---------------- Entries (+ paper results of filled signals: slk.entry.paper_track, not broker trades)
-  const OUTCOME = { TP1_HIT: "win", TP2_HIT: "win", SL_HIT: "loss", EXPIRED: "exp", TRIGGERED: "open", CANCELLED: "off", MISSED: "off" };
+  const OUTCOME = { TP1_HIT: "win", TP2_HIT: "win", SL_HIT: "loss", EXPIRED: "exp", TRIGGERED: "open", CANCELLED: "off", MISSED: "off", BACKDATED: "off" };
   const rr = (v) => (v === null || v === undefined || v === "" ? "–" : `${Number(v) > 0 ? "+" : ""}${Number(Number(v).toFixed(2))}R`);
   const rcls = (v) => (v === null || v === undefined ? "" : Number(v) > 0 ? "good" : Number(v) < 0 ? "bad" : "");
   const pct = (v) => (v === null || v === undefined ? "–" : `${v}%`);
@@ -195,7 +195,7 @@
           <div><b class="${rcls(s.total_r)}">${esc(rr(s.total_r))}</b><span>total R</span></div>
         </div>
         <div class="muted">${esc(m("continuation", "Continuation"))}<br>${esc(m("qmr", "QMR"))}</div>
-        <div class="muted">Bot signals tracked on closed H1 candles, not broker trades (those are under Orders). Win = TP1 reached, loss = stop before TP1${s.expired ? `, ${esc(s.expired)} expired` : ""}. R = exit at TP1; holding for TP2: ${esc(rr(s.total_r_tp2))} over ${esc(s.closed_tp2 || 0)} trades.</div>
+        <div class="muted">Bot signals tracked on closed H1 candles, not broker trades (those are under Orders). Fills found only after they happened (back-dated) are not counted. Win = TP1 reached, loss = stop before TP1${s.expired ? `, ${esc(s.expired)} expired` : ""}. R = exit at TP1; holding for TP2: ${esc(rr(s.total_r_tp2))} over ${esc(s.closed_tp2 || 0)} trades.</div>
       </div>`;
     if (s.bishop) {
       const b=s.bishop;
@@ -245,7 +245,7 @@
           ${r.closed_at ? field("Closed", dt(r.closed_at)) : ""}
         </div>
         ${r.strategy === "bishop" ? `<div class="muted">${esc(r.cost_note)} · ${esc(r.note)} · No broker execution</div>` : ""}
-        ${OUTCOME[r.status] && r.filled_at ? `<div class="muted">Paper result (signal), not a broker trade</div>` : ""}
+        ${r.backdated ? `<div class="muted">⚠ Back-dated: the fill happened before this order existed; not counted in the results</div>` : (OUTCOME[r.status] && r.filled_at ? `<div class="muted">Paper result (signal), not a broker trade</div>` : "")}
         ${r.strategy !== "bishop" && r.status === "PENDING" && canApprove ? `<button class="approve" data-id="${esc(r.id)}">Confirm trade</button>` : ""}
       </div>`).join("") : empty("No entries");
   }

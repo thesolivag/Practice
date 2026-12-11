@@ -66,7 +66,8 @@ def test_main_checks_outcome_before_announcing(monkeypatch, tmp_path, fill_hour,
     if expected == 'quiet': assert not paper
     elif expected == 'entry': assert len(paper) == 1 and 'ENTRY TRIGGERED' in paper[0]
     else: assert len(paper) == 1 and 'PAPER UPDATE' in paper[0] and 'ENTRY TRIGGERED' not in paper[0]
-    assert entries[5]['status'] == ('SL_HIT' if stop else 'TRIGGERED')
+    # a fill first seen after its hour has passed is BACKDATED: stored, never scored (2026-12-11 paper audit)
+    assert entries[5]['status'] == ('BACKDATED' if expected == 'quiet' else 'SL_HIT' if stop else 'TRIGGERED')
     sent.clear()
     assert live.main([]) == 0
     assert not [x for x in sent if 'KK · PAPER' in x]

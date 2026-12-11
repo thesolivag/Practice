@@ -21,7 +21,7 @@ def test_rollout_keeps_daily_ladder_and_uses_one_fixed_target():
     assert kk_paper.targets({"entry": 100, "stop": 98}, "BUY", options) == (106, 106)
 
 
-def test_order_window_is_measured_from_confirmed_activation():
+def test_order_stays_until_retest_or_story_end():
     start = np.datetime64("2026-11-30T00:00")
     closed = np.datetime64("2026-11-30T04:00")
     approved = np.datetime64("2026-11-30T06:00")
@@ -30,7 +30,16 @@ def test_order_window_is_measured_from_confirmed_activation():
                          cfg={**entry.DEFAULT, **kk_paper.entry_config({"entry_tfs": entry.ENTRY_TFS})})
     order = entry._setup(px, "H4", {"target": 95}, True, 100, 101, 0, approved, {}, {})
     assert order["active"] == approved
-    assert order["expires"] == np.datetime64("2026-11-30T08:00")
+    assert order["expires"] > np.datetime64("2200-01-01")  # no 2-hour window: the story end cuts it
+
+
+def test_paper_widens_sub_spread_stops():
+    start = np.datetime64("2026-11-30T00:00")
+    bars = {"close": np.array([99.0]), "start": np.array([start]), "end": np.array([start + np.timedelta64(4, "h")])}
+    px = SimpleNamespace(bars=lambda tf: bars, P=.0001, piv=lambda tf: (),
+                         cfg={**entry.DEFAULT, **kk_paper.entry_config({"entry_tfs": entry.ENTRY_TFS})})
+    order = entry._setup(px, "H4", {"target": 2.42}, False, 2.4029, 2.40267, 0, start, {}, {})  # 2.3-pip stop
+    assert order["stop_pips"] == 5.0 and abs(order["stop"] - 2.4024) < 1e-9
 
 
 def test_expiry_only_cancels_pending_paper_entries():

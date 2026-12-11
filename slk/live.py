@@ -578,13 +578,18 @@ def _entry_key(e):
     return (e.get("bias_id"), e.get("tf"), e.get("side"), round(float(e["entry"]), 6))
 
 
-def reconcile_entries(new, old):
+def reconcile_entries(new, old, now=None):
     """(writes, alerts). Alert NEW when a PENDING entry first appears, TRIGGERED when it fills (first seen or
-    from PENDING). Stored rows with other statuses (APPROVED/CANCELLED ...) are never downgraded."""
+    from PENDING). Stored rows with other statuses (APPROVED/CANCELLED ...) are never downgraded.
+    With `now`: an entry first seen already filled before the latest closed hour is BACKDATED (the fill happened
+    before the order existed, nobody could take it): stored for the record, never alerted, tracked or scored."""
     old_by = {_entry_key(o): o for o in old}
     writes, alerts = [], []
     for e in new:
         o = old_by.get(_entry_key(e))
+        if o is None and now is not None and e["status"] == "TRIGGERED" and not fresh_entry_fill(e, now):
+            writes.append({**e, "status": "BACKDATED"})
+            continue
         if o is None:
             writes.append(e)
             if e["status"] in ("PENDING", "TRIGGERED"):
@@ -1470,7 +1475,7 @@ def main(argv=None, _profile=None, _prepared=None, _computed=None, _scan_now=Non
                     ents = res["entries"]
                     for e in ents:
                         e["bias_id"] = ids.get(e.pop("_key", None))
-                    ew, ea = reconcile_entries(ents, db.get_entries(p)) if vals["continuation_entries"] else ([], [])
+                    ew, ea = reconcile_entries(ents, db.get_entries(p), now) if vals["continuation_entries"] else ([], [])
                     for e in ew:
                         db.upsert_entry(e)
                     stored = db.get_entries(p)  # after the writes above

@@ -355,10 +355,25 @@ def _stats(rows):
             "total_r_tp2": round(sum(float(r["result_r_tp2"]) for r in tp2), 2), "closed_tp2": len(tp2)}
 
 
+def backdated(row):
+    """Filled more than an hour before the order was created (rows stored before live marked them BACKDATED):
+    the fill happened before anyone could place the order, so it is not a paper result."""
+    filled, created = row.get("filled_at"), row.get("created_at")
+    if not filled or not created:
+        return False
+    from datetime import datetime, timedelta
+    parse = lambda v: v if isinstance(v, datetime) else datetime.fromisoformat(str(v).replace("Z", "")[:19])  # noqa: E731
+    try:
+        return parse(filled).replace(tzinfo=None) + timedelta(hours=1) < parse(created).replace(tzinfo=None)
+    except (ValueError, TypeError):
+        return False
+
+
 def entries_summary_of(rows):
     """Paper-result summary of entry rows: closed = TP1_HIT / TP2_HIT / SL_HIT / EXPIRED (TP1-variant R final),
     win = TP1 reached, loss = stop before TP1; total_r = TP1 variant, total_r_tp2 = TP2 variant (resolved rows);
     by_model continuation / qmr. Bot signals tracked on closed H1 candles, not broker trades (table orders)."""
+    rows = [r for r in rows if not backdated(r)]
     out = {"label": PAPER_LABEL, **_stats(rows), "open": sum(r.get("status") == "TRIGGERED" for r in rows),
            "by_model": {}}
     for m in ("continuation", "qmr"):
@@ -436,7 +451,7 @@ def entries(status: str = "", limit: int = 100, strategy: str = "", user=Depends
         args.append(status.upper())
     sql += " ORDER BY created_at DESC LIMIT %s"
     kk=[] if strategy=='bishop' else _db(db.query, sql, args + [_clamp(limit)])
-    for row in kk:row.update(strategy='kk',strategy_label='KK · Paper',paper_only=True)
+    for row in kk:row.update(strategy='kk',strategy_label='KK · Paper',paper_only=True,backdated=row.get('status')=='BACKDATED' or backdated(row))
     bishop=[] if strategy=='kk' else _bishop_rows(user['id'])
     if status.lower()=='closed':bishop=[r for r in bishop if r['status'] in ('WIN','LOSS','BREAK_EVEN','EXPIRED','CANCELLED','REPLACED')]
     elif status:bishop=[r for r in bishop if r['status']==status.upper()]
