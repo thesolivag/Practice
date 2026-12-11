@@ -47,10 +47,11 @@ def main(req_path, out):
     now = datetime.now(timezone.utc)
     manifest = {"fetched_at": now.isoformat(), "source": "cTrader Open API, bid", "files": {}, "errors": {}}
     jobs = []  # (pair, period, [(start, end)])
-    full = req.get("full") or {}
-    for per in full.get("periods", []):
-        for p in full.get("pairs", []):
-            jobs.append((p, per, [(day(full["start"]), now)]))
+    fulls = req.get("full") or {}
+    for full in (fulls if isinstance(fulls, list) else [fulls]):
+        for per in full.get("periods", []):
+            for p in full.get("pairs", []):
+                jobs.append((p, per, [(day(full["start"]), now)]))
     win = req.get("windows")
     if win:
         trades = json.loads(Path(win["trades"]).read_text())
@@ -74,7 +75,7 @@ def main(req_path, out):
                     for r in c.trendbar_rows(pair, per, a, b):
                         rows[r[0]] = r
                 rows = [rows[k] for k in sorted(rows)]
-                name = f"{pair}_{per}.csv.gz"
+                name = f"{pair}_{per}{req.get('suffix', '')}.csv.gz"
                 write(out / name, rows)
                 manifest["files"][name] = {"bars": len(rows), "spans": len(spans),
                                            "first": rows[0][0] if rows else None, "last": rows[-1][0] if rows else None}
@@ -82,7 +83,7 @@ def main(req_path, out):
             except Exception as e:  # keep going: one bad symbol must not lose the rest
                 manifest["errors"][f"{pair}_{per}"] = f"{type(e).__name__}: {e}"[:300]
                 print(f"::warning title={pair} {per}::{type(e).__name__}: {str(e)[:200]}", flush=True)
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    (out / f"manifest{req.get('suffix', '')}.json").write_text(json.dumps(manifest, indent=1))
 
 
 if __name__ == "__main__":
