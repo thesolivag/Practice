@@ -17,8 +17,10 @@ def entry_config(existing):
             "paper_target_r": 3,
             # 2026-12-11 (trader's correction + paper audit):
             # the entry is the break and retest of a third-candle rejection level of the opposite shape
-            # (a sell retests a broken V, a buy a broken A), not a return to the same unbroken level
-            "break_retest_entries": True, "entry_models": ["continuation"],
+            # (a sell retests a broken V, a buy a broken A), not a return to the same unbroken level;
+            # plus the QM entries: QML = limit at the QM shoulder (third-candle rejection), QMR = price reacts in
+            # the QM zone, then a trigger-TF break and its retest
+            "break_retest_entries": True, "entry_models": ["continuation", "qmr"],
             "linked_rejection_entries": False, "rejection_candle_break_entries": False,
             # the limit stays at the level until it is retested or the story ends (no 2-hour expiry)
             "paper_order_hours": None, "retest_bars": 100000,

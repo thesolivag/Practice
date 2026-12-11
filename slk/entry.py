@@ -490,7 +490,7 @@ def _qmr_shoulder_candidates(px, story, sell, t_conf, t_end, tf="H4", pivot_orde
              "bo_candle": qm["brk"] - shoulder + 1, "qm_tf": tf,
              "qm_shoulder": qm["shoulder"], "qm_neck": qm["neck"], "qm_head": qm["head"],
              "rejection_closed_at": _s(B["end"][shoulder + 2]),
-             "neckline_known_at": _s(t_break), "stop_at": "qmr_breakout_wick"},
+             "neckline_known_at": _s(t_break), "stop_at": "qmr_breakout_wick", "qm_entry": "QML"},
         )
         if candidate and candidate["active"] < candidate["expires"]:
             out.append(candidate)
@@ -592,10 +592,18 @@ def _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf=None, excl
         for p in sorted((p for p in pats if p["c1"] >= k0), key=lambda p: (T["end"][p["bo"]], p["c1"])):
             if p["bo"] >= k_bad or T["end"][p["bo"]] > t_lim or max(T["end"][p["bo"]], t_conf) >= t_end:
                 break
-            rejection = (T["high" if sell else "low"][p["c1"] + 2]
-                         if trigger_tf is not None else p["c3x"])
-            if (rejection < q["neck"] - tol) if sell else (rejection > q["neck"] + tol):
-                continue  # this trigger-TF level did not react inside the QMR zone
+            if cfg.get("break_retest_entries", False):
+                # QMR (trader's flow): price first reacts inside the QM zone (reaches the neck line), then the
+                # trigger TF breaks a level the other way and the entry is that level's retest
+                seg = T["high" if sell else "low"][k0:p["bo"] + 1]
+                reached = len(seg) and (seg.max() >= q["neck"] - tol if sell else seg.min() <= q["neck"] + tol)
+                if not reached:
+                    continue
+            else:
+                rejection = (T["high" if sell else "low"][p["c1"] + 2]
+                             if trigger_tf is not None else p["c3x"])
+                if (rejection < q["neck"] - tol) if sell else (rejection > q["neck"] + tol):
+                    continue  # this trigger-TF level did not react inside the QMR zone
             if trigger_tf == "H2":
                 decision_at = max(T["end"][p["bo"]], t_conf)
                 if decision_at < fallback_at or decision_at >= rejection_at:
@@ -605,7 +613,8 @@ def _qmr_on_trigger_tf(px, tf, story, sell, t_conf, t_end, trigger_tf=None, excl
             pat_stop, pat_at = _stop(p, sell, cfg, P)  # the trigger line's own continuation stop (zone, else rejection)
             stop = pat_stop if cfg.get("demo_structural_stop") else (head_stop if abs(head_stop - entry) / P <= cfg["max_stop_pips"] + 1e-9 else pat_stop)
             c = _setup(px, ttf, story, sell, entry, stop, p["bo"], t_conf, why,
-                       {"model": "qmr", "c1_time": _s(T["start"][p["c1"]]), "bo_candle": p["bo"] - p["c1"] + 1,
+                       {"model": "qmr", "qm_entry": "QMR", "c1_time": _s(T["start"][p["c1"]]),
+                        "bo_candle": p["bo"] - p["c1"] + 1,
                         "qm_tf": tf, "qm_shoulder": q["shoulder"], "qm_neck": q["neck"], "qm_head": q["head"],
                         "stop_at": pat_at if cfg.get("demo_structural_stop") else ("head" if stop == head_stop else pat_at)})
             if c:

@@ -49,3 +49,9 @@ def test_expiry_only_cancels_pending_paper_entries():
     assert live.cancel_entries([pending, filled], {}, now="2026-11-30 08:00", max_pending_hours=2) == [
         (pending, {"status": "CANCELLED"})
     ]
+
+
+def test_paper_trades_break_retest_qml_and_qmr():
+    options = kk_paper.entry_config({"entry_tfs": entry.ENTRY_TFS})
+    assert options["break_retest_entries"] and options["entry_models"] == ["continuation", "qmr"]
+    assert options["qmr_shoulder_entry"] and options["qmr_entry"] == "trigger"  # QML (shoulder) + QMR (trigger)
