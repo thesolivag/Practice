@@ -1,0 +1,42 @@
+name: kk2 fetch bars (cTrader)
+# Pulls M15 full history + M1 windows around Kevin's Telegram trades from the bot's cTrader account and publishes
+# them as assets of the release tagged kk2-bars. Triggered by a change to kk2/data/fetch_request.json on the kk2
+# branch, or manually. Shares the bot's concurrency group so it never refreshes tokens at the same time as live.
+on:
+  push:
+    branches: [claude/cool-turing-kmlmlq]
+    paths: [kk2/data/fetch_request.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: {group: slk-live, cancel-in-progress: false}
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_ENV: demo
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: claude-kevin-king, path: bot}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas pymysql "protobuf>=3.20" requests websocket-client
+      - name: Fetch bars
+        run: PYTHONPATH=bot python kk2/tools/fetch_bars.py kk2/data/fetch_request.json out
+      - name: Publish as release assets (tag kk2-bars)
+        if: always()
+        run: |
+          ls -la out | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release view kk2-bars >/dev/null 2>&1 || gh release create kk2-bars --target "$GITHUB_SHA" --title "kk2 bars (cTrader)" --notes "M15 history + M1 windows for kk2 replay"
+          gh release upload kk2-bars out/* --clobber

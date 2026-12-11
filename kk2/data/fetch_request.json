@@ -1,0 +1,90 @@
+{
+ "full": [
+  {
+   "periods": [
+    "M15"
+   ],
+   "start": "2024-12-01",
+   "pairs": [
+    "AUDCAD",
+    "AUDCHF",
+    "AUDJPY",
+    "AUDUSD",
+    "BTCUSD",
+    "CADCHF",
+    "CADJPY",
+    "CHFJPY",
+    "DVR25",
+    "DVR75",
+    "ETHUSD",
+    "EURCAD",
+    "EURCHF",
+    "EURGBP",
+    "EURJPY",
+    "EURNZD",
+    "EURUSD",
+    "GBPAUD",
+    "GBPCAD",
+    "GBPCHF",
+    "GBPJPY",
+    "GBPNZD",
+    "GBPUSD",
+    "JP225",
+    "NZDCAD",
+    "NZDJPY",
+    "UK100",
+    "US30",
+    "USDCAD",
+    "USDCHF",
+    "USDJPY",
+    "USTEC",
+    "XAGUSD",
+    "XAUUSD"
+   ]
+  },
+  {
+   "periods": [
+    "M1"
+   ],
+   "start": "2026-11-20",
+   "pairs": [
+    "AUDCAD",
+    "AUDCHF",
+    "AUDJPY",
+    "AUDUSD",
+    "BTCUSD",
+    "CADCHF",
+    "CADJPY",
+    "CHFJPY",
+    "DVR25",
+    "DVR75",
+    "ETHUSD",
+    "EURCAD",
+    "EURCHF",
+    "EURGBP",
+    "EURJPY",
+    "EURNZD",
+    "EURUSD",
+    "GBPAUD",
+    "GBPCAD",
+    "GBPCHF",
+    "GBPJPY",
+    "GBPNZD",
+    "GBPUSD",
+    "JP225",
+    "NZDCAD",
+    "NZDJPY",
+    "UK100",
+    "US30",
+    "USDCAD",
+    "USDCHF",
+    "USDJPY",
+    "USTEC",
+    "XAGUSD",
+    "XAUUSD"
+   ]
+  }
+ ],
+ "suffix": "_paper",
+ "run": 3
+}
