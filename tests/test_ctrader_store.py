@@ -359,3 +359,26 @@ def test_unavailable_symbol_does_not_rebuild_fallback(monkeypatch):
     assert calls == ['GBPUSD']
     assert list(errors) == ['NAS100']
     assert 'not found on this account' in errors['NAS100']
+
+
+def test_crypto_keeps_weekend_bars_but_fx_does_not():
+    ny = lambda s: int(pd.Timestamp(s, tz="America/New_York").tz_convert("UTC").timestamp())  # noqa: E731
+    rows = [(ny("2026-10-16 16:00"), 1, 1, 1, 1, 3), (ny("2026-10-17 10:00"), 1, 1, 1, 1, 3), (ny("2026-10-18 12:00"), 1, 1, 1, 1, 3)]
+    assert len(store.clean_ctrader(rows)) == 1
+    assert len(store.clean_ctrader(rows, weekend=True)) == 3
+    assert store.is_24_7("BTCUSD") and store.is_24_7("BNBUSD")
+    assert not store.is_24_7("EURUSD") and not store.is_24_7("XAUUSD") and not store.is_24_7("AUDJPY")
+
+
+def test_old_crypto_month_without_weekend_bars_is_fetched_again(tmp_path):
+    ny = lambda s: int(pd.Timestamp(s, tz="America/New_York").tz_convert("UTC").timestamp())  # noqa: E731
+    p = store.Pair("BTCUSD", tmp_path)
+    p.put([(ny("2026-11-04 10:00"), 1, 1, 1, 1)], store.MONTH, ny("2026-11-01 00:00"), ny("2026-12-01 00:00"))
+    p.done_m.add("2026-11")
+    assert p.missing_months([(2026, 11)]) == [(2026, 11)]       # weekdays only: the weekend was filtered out earlier
+    p.put([(ny("2026-11-07 10:00"), 1, 1, 1, 1)], store.MONTH, ny("2026-11-07 00:00"), ny("2026-11-08 00:00"))
+    assert p.missing_months([(2026, 11)]) == []
+    f = store.Pair("EURUSD", tmp_path)
+    f.put([(ny("2026-11-04 10:00"), 1, 1, 1, 1)], store.MONTH, ny("2026-11-01 00:00"), ny("2026-12-01 00:00"))
+    f.done_m.add("2026-11")
+    assert f.missing_months([(2026, 11)]) == []                  # FX is unchanged

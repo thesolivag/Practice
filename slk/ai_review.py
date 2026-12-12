@@ -389,7 +389,7 @@ def closed_bars(h,tf,now):
 def packet(pair,now,relaxed=False):
     from . import store,candles
     h=store.load(pair).frame();h=h[h.index+pd.Timedelta(hours=1)<=now]
-    if h.empty or (now-(h.index[-1]+pd.Timedelta(hours=1))>pd.Timedelta(hours=2) and not (relaxed and store.fx_closed(now))):raise ValueError('stale_or_missing_candles')
+    if h.empty or (now-(h.index[-1]+pd.Timedelta(hours=1))>pd.Timedelta(hours=2) and not (relaxed and store.fx_closed(now) and not store.is_24_7(pair))):raise ValueError('stale_or_missing_candles')
     bars={}
     with candles.market(pair):
         for tf in ('D','H4','H2','H1'):

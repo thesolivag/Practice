@@ -70,6 +70,11 @@ def _no_ticks(t):
     return (d == 4 and h >= 18) or d == 5 or (d == 6 and h < 15)
 
 
+def is_24_7(pair):
+    """Crypto trades through the weekend: its Saturday/Sunday candles must be kept (the FX weekend filter would hide them)."""
+    return instruments.market_category(pair) == "Cryptocurrencies"
+
+
 def default_source():
     """`SLK_SOURCE` (ctrader | dukascopy) if set, else ctrader when the cTrader secrets are present."""
     s = os.environ.get("SLK_SOURCE", "").strip().lower()
@@ -102,14 +107,14 @@ def _closed_mask(t):
     return ((d == 4) & (h >= 17)) | (d == 5) | ((d == 6) & (h < 17))
 
 
-def clean_ctrader(rows, lo=None, hi=None):
+def clean_ctrader(rows, lo=None, hi=None, weekend=False):
     """cTrader trendbar rows (t, o, h, l, c, volume) -> store rows (t, o, h, l, c): only hour-aligned bars with
     ticks (volume > 0) outside the FX weekend (Fri 17:00 -> Sun 17:00 New York, as Dukascopy has no bars there),
-    open time in [lo, hi)."""
+    open time in [lo, hi). weekend=True (crypto trades 24/7) keeps the Saturday/Sunday bars."""
     if not rows:
         return []
     a = np.array([r[:6] for r in rows], dtype=float)
-    keep = (a[:, 5] > 0) & (a[:, 0] % 3600 == 0) & ~_closed_mask(a[:, 0])
+    keep = (a[:, 5] > 0) & (a[:, 0] % 3600 == 0) & (True if weekend else ~_closed_mask(a[:, 0]))
     if lo is not None:
         keep &= a[:, 0] >= lo
     if hi is not None:
@@ -150,7 +155,7 @@ class CTraderFeed:
             self.close()
             self.c = self.factory()
             raw = self.c.trendbar_rows(pair, "H1", int(lo), int(hi))
-        return clean_ctrader(raw, lo, hi)
+        return clean_ctrader(raw, lo, hi, weekend=is_24_7(pair))
 
     def close(self):
         try:
@@ -249,8 +254,17 @@ class Pair:
         self.src = source
         return self
 
+    def _has_weekend_bars(self, y, m):
+        lo = int(pd.Timestamp(y, m, 1, tz="UTC").timestamp())
+        hi = int((pd.Timestamp(y, m, 1, tz="UTC") + pd.offsets.MonthBegin(1)).timestamp())
+        t = self.df.index.to_numpy()
+        t = t[(t >= lo) & (t < hi)]
+        return bool(len(t) == 0 or _closed_mask(t).any())
+
     def missing_months(self, months):
-        return sorted({(y, m) for y, m in months if f"{y}-{m:02d}" not in self.done_m})
+        # a crypto month saved before weekend bars were kept has no weekend candles: fetch it again once
+        return sorted({(y, m) for y, m in months
+                       if f"{y}-{m:02d}" not in self.done_m or (is_24_7(self.pair) and not self._has_weekend_bars(y, m))})
 
     def _empty(self):
         self.df = pd.DataFrame({c: np.array([], float) for c in COLS} | {"q": np.array([], np.int8)},
@@ -405,7 +419,7 @@ class Pair:
         hi = int(now.floor("h").timestamp())  # bars opening before this hour have closed
         lo = int(cur.timestamp())
         last = self.last_time()
-        if last is not None and last >= lo:
+        if last is not None and last >= lo and not is_24_7(self.pair):
             lo = max(lo, int((pd.Timestamp(last, unit="s", tz="UTC") - REFRESH).floor("h").timestamp()))
         if lo >= hi:
             return
