@@ -536,3 +536,24 @@ def test_trade_with_target_smaller_than_risk_is_blocked():
 def test_good_trade_still_stands():
  v=validate(decision(),packet(),lenient=True)
  assert v['action']=='BUY' and not v.get('downgrade')
+
+
+def test_deriv_names_are_recognised_in_chat_and_analyze():
+ from slk import ai_review as a
+ assert a.deriv_pair('DV1HZ100V')=='DV1HZ100V' and a.deriv_pair('1HZ100V')=='DV1HZ100V'
+ assert a.deriv_pair('BOOM1000')=='DVBOOM1000' and a.deriv_pair('crash500')=='DVCRASH500'
+ assert a.deriv_pair('R_100')=='DVR100' and a.deriv_pair('Volatility100')=='DVR100'
+ assert a.deriv_pair('EURUSD') is None and a.deriv_pair('HELLO') is None
+ assert a.split_chat('/ask BOOM1000 I see a sell here')==('DVBOOM1000','I see a sell here')
+ assert a.split_chat('/ask EURUSD hi')==('EURUSD','hi')
+ assert a.handle('/analyze R_100',pd.Timestamp('2026-12-12T10:00Z'))==(False,'DVR100')
+
+def test_deriv_synthetics_are_24_7_and_h4_bars_close_on_utc_bins():
+ from slk import store,candles,ai_review as a
+ assert store.is_24_7('DVR100') and store.is_24_7('DVBOOM1000') and not store.is_24_7('DVFRXEURUSD') and not store.is_24_7('EURUSD')
+ idx=pd.date_range('2026-12-01',periods=24*10,freq='h',tz='UTC')
+ h=pd.DataFrame({'open':1.0,'high':2.0,'low':0.5,'close':1.5},index=idx)
+ now=pd.Timestamp('2026-12-10T09:30Z')
+ with candles.market('DVR100'):
+  b=a.closed_bars(h,'H4',now)
+ assert pd.Timestamp(b['start'].iloc[-1])==pd.Timestamp('2026-12-10T04:00Z')   # 04:00-08:00 is done, 08:00-12:00 is still forming

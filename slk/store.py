@@ -72,6 +72,9 @@ def _no_ticks(t):
 
 def is_24_7(pair):
     """Crypto trades through the weekend: its Saturday/Sunday candles must be kept (the FX weekend filter would hide them)."""
+    if instruments.is_deriv(pair):  # Deriv synthetic indices and crypto never close; its forex/indices follow their own hours
+        return any(r.get("key") == instruments.norm(pair) and r.get("market") in ("synthetic_index", "cryptocurrency")
+                   for r in instruments.deriv_symbols())
     return instruments.market_category(pair) == "Cryptocurrencies"
 
 
