@@ -20,7 +20,7 @@ ADDITIONAL REQUIRED SCHEMA: assessment must be WAIT_RETRACE, WAIT_CONFIRMATION, 
 
 SYSTEM += '''
 ANALYST MODE (supersedes earlier statements about unpublished free text and default caution): act as an experienced discretionary analyst who has studied Kevin King's method from the supplied notes and the two worked video examples. Charts never repeat exactly, so reason from the principles instead of matching patterns literally: two-timeframe storyline (HTF tap + reject + close, then confirmation on the next TF by a QM/sweep-and-break or a breakout), A/V-shape key levels, liquidity sweeps, entry on the confirming TF, and when two entries compete prefer the one with rejection. When the principles are met, propose BUY or SELL with entry, stop and target and explain your reasoning in Kevin's terms in the reasoning field (max 900 characters). When you WAIT, say plainly what is missing. Your reasoning and invalidation text are shown to the owner labelled as unverified AI opinion; only the claims you list are checked by code and unverifiable ones are dropped, so copy candle timestamps verbatim from the supplied bars. Do not default to WAIT when the principles are met.
- TIME STYLE: every candle has a 'when' label (start of the candle, already in the trader's time zone, relative first, e.g. 'Yesterday 16:00 (Tue 8 Dec)' or '2 days ago 20:00 (Mon 7 Dec)'). Refer to candles ONLY by that exact label text; never write raw dates such as 12-08, 2026-12-08 or UTC times.'''
+ TIME STYLE: every candle has a 'when' label (start of the candle, already in the trader's time zone, relative first, e.g. 'Yesterday 16:00 (Tue 8 Dec)' or '2 days ago 20:00 (Mon 7 Dec)'). Daily candles are labelled by their trading day (e.g. 'Yesterday (Tue 15 Dec)'). If the message holds CODE-CHECKED FACTS, they were computed by code from the real candles at the trader's own level: use them as the starting point, never contradict them, and explain them plainly. Refer to candles ONLY by that exact label text; never write raw dates such as 12-08, 2026-12-08 or UTC times.'''
 
 def encode(x):return json.dumps(x,default=str,allow_nan=False)
 def tg(method,payload=None,files=None):
@@ -351,6 +351,11 @@ def answer_chats(now):
             photo=tg('sendPhoto',{'chat_id':OWNER,'caption':pair+' charts: Daily, 4H, 2H and 1H (finished candles only) - what I am looking at'},files={'photo':(pair+'.png',png,'image/png')})
             if photo['chat']['id']!=OWNER:raise ValueError('wrong_delivery_recipient')
         if not p['bars']:text+=' [No candle data is available; judge only from the screenshot and say what you cannot verify.]'
+        said=text
+        try:
+            facts=structure_facts(p,text,user_img,primary,now) if p['bars'] else ''
+            if facts:text+='\n\n'+facts
+        except Exception as exc:print(pair,'structure check skipped:',type(exc).__name__,str(exc)[:100])
         previous=None;answer=None;used=None
         # Thinking first (the eval showed it reads candles far more accurately), then quick mode, then the text-only model.
         for model,vision,think in ((primary,True,True),(primary,True,False),(fallback,False,False)):
@@ -361,9 +366,74 @@ def answer_chats(now):
         reply=(note+'\n\n' if note else '')+humanize(answer,now)[:3400]+'\n\n(Analysis only - nothing was traded. Keep typing (or send another screenshot) to continue about '+pair+'; /ask OTHERPAIR <message> switches pair.)'
         out=notify(reply)
         if out['chat']['id']!=OWNER:raise ValueError('wrong_delivery_recipient')
-        history=(history+[{'role':'user','content':text+(' (screenshot was attached)' if user_img else '')},{'role':'assistant','content':answer[:2500]}])[-10:]
+        history=(history+[{'role':'user','content':said+(' (screenshot was attached)' if user_img else '')},{'role':'assistant','content':answer[:2500]}])[-10:]
         put('chat:'+pair,{'history':history,'time':now.timestamp()});put('chat:last',pair)
         print(pair,'chat answered with',used)
+
+LEVEL_SYSTEM=('You read price levels off a trading-chart screenshot. Reply with ONE JSON object only: {"levels":[{"price":<number>,"colour":"blue|white|other","timeframe":"1D|4H|other"}],"side":"BUY"|"SELL"|null}. '
+ 'List each HORIZONTAL LINE the trader drew (not the dotted live-price line, not gridlines). Read its price from the numbers on the right-hand price axis, interpolating between the two nearest labels; give the price to the same number of decimals as the axis. '
+ 'If a line is unclear, leave it out. side = which way the trader seems to trade (price sits above the line they drew as support = BUY; below as resistance = SELL), or null.')
+
+def read_levels(model,imgs,pair):
+    """Ask the vision model for the prices of the lines the trader drew. Returns ([prices], side or None); never raises."""
+    if not imgs:return [],None
+    try:
+        content=[{'type':'text','text':'Pair '+pair+'. Read the drawn horizontal lines from these screenshots.'}]+[{'type':'image_url','image_url':{'url':'data:'+m+';base64,'+base64.b64encode(b).decode()}} for b,m in imgs]
+        body={'model':model,'messages':[{'role':'system','content':LEVEL_SYSTEM},{'role':'user','content':content}],'temperature':.1,'max_tokens':700,'stream':False,'chat_template_kwargs':{'enable_thinking':False}}
+        r=requests.post(BASE+'/chat/completions',headers={'Authorization':'Bearer '+os.environ['NVIDIA_API_KEY'].strip()},json=body,timeout=60)
+        if not r.ok:return [],None
+        d=parse(r.json()['choices'][0]['message'].get('content') or '')
+        prices=[float(x['price']) for x in d.get('levels',[]) if isinstance(x,dict) and isinstance(x.get('price'),(int,float))]
+        return prices[:4],(d.get('side') if d.get('side') in ('BUY','SELL') else None)
+    except Exception as exc:
+        print('level reading failed:',type(exc).__name__);return [],None
+
+def side_in_text(text):
+    t=text.lower();buy=bool(re.search(r'\b(buy|long|bullish|support)\b',t));sell=bool(re.search(r'\b(sell|short|bearish|resistance)\b',t))
+    return 'BUY' if buy and not sell else 'SELL' if sell and not buy else None
+
+def structure_facts(p,text,imgs,model,now):
+    """Levels the trader mentioned or drew -> the rules of the method applied by code (the answer key the AI was trained on).
+    Independent of the trading bot: only the finished candles and the trader's own level are used."""
+    from . import ai_eval
+    h4=p['bars'].get('H4',[])[-40:];dd=p['bars'].get('D',[])
+    if len(h4)<12:return ''
+    last=float(h4[-1]['close']);levels=[]
+    for m in re.findall(r'(?<![\d.])\d{1,6}\.\d{2,6}(?![\d.])',text):
+        v=float(m)
+        if abs(v-last)<=.2*last and v not in levels:levels.append(v)
+    side=side_in_text(text)
+    if imgs and not levels:
+        got,s=read_levels(model,imgs,p['pair'])
+        levels=[v for v in got if abs(v-last)<=.2*last];side=side or s
+    if not levels:return ''
+    lab=label_bars({'pair':p['pair'],'bars':{'D':dd[-8:],'H4':h4}},now)['bars']
+    lines=[]
+    for level in levels[:3]:
+        for sd in ([side] if side else ['BUY','SELL']):
+            sell=sd=='SELL'
+            rej=[b for b in lab['D'] if (b['high']>=level>b['close'] if sell else b['low']<=level<b['close'])]
+            rows=[dict(n=i,start=b['start'],open=b['open'],high=b['high'],low=b['low'],close=b['close']) for i,b in enumerate(lab['H4'],1)]
+            case=dict(side=sd,level=level,candles=rows,base=sum(c['close'] for c in rows)/len(rows),atr=sum(c['high']-c['low'] for c in rows)/len(rows))
+            sol=ai_eval.solve(case)
+            if sol['verdict']=='NO_TAP' and not rej:continue
+            o=lambda b:'O %g H %g L %g C %g'%(b['open'],b['high'],b['low'],b['close'])
+            L=['Level '+('%g'%level)+', '+sd+' story:']
+            L.append('- Daily: '+('; '.join(b['when']+' ('+o(b)+') wicked through the level and closed back '+('below' if sell else 'above')+' it = a daily reject day' for b in rej[-2:]) if rej else 'no daily candle tapped and rejected this level'))
+            if sol['verdict']=='NO_TAP':L.append('- 4H: no H4 candle tapped this level and closed back on its own side.')
+            else:
+                c=lambda n:lab['H4'][n-1]
+                L.append('- 4H tap candle: '+c(sol['tap'])['when']+' ('+o(c(sol['tap']))+')')
+                L.append('- Last '+('V' if sell else 'A')+' shape before the tap closes at '+('%g'%sol['shape'])+' (that is the breakout level)')
+                if sol['brk']:L.append('- External breakout: '+c(sol['brk'])['when']+' closed '+('%g'%c(sol['brk'])['close'])+(' below' if sell else ' above')+' it ('+o(c(sol['brk']))+')')
+                else:L.append('- External breakout: none yet (no H4 body close beyond that level).')
+                if sol['rej']:L.append('- Retest rejected: '+c(sol['rej'])['when']+' ('+o(c(sol['rej']))+') = the breakout comes WITH an entry')
+                elif sol['brk']:L.append('- Retest: not rejected yet, so wait for the retest of the broken level and a rejection candle.')
+                L.append('- Result: '+sol['verdict'])
+            lines+=L
+    if not lines:return '[CODE CHECK: the level(s) '+', '.join('%g'%x for x in levels[:3])+' were not tapped by any finished daily or 4H candle.]'
+    return ('[CODE-CHECKED FACTS: computed from the finished candles by the method\'s rules, at the trader\'s own level. Treat them as ground truth, explain them in simple words, '
+            'and say plainly whether they support or contradict the trader.]\n'+'\n'.join(lines))
 
 def answer_group(pairs,text,now,primary,fallback):
     """One message that names several pairs: load fresh candles for each and answer for each, one reply per pair."""
@@ -670,8 +740,17 @@ def humanize(text,now):
 def label_bars(market,now):
     """Give every candle a 'when' label in the same style the reader sees, so the AI can quote it verbatim."""
     out={}
+    from . import candles
+    def label(tf,b):
+        if tf=='D':   # a daily candle is named by the trading day it closes on (Tue 15 Dec), not by its start clock (Mon 23:00)
+            try:
+                with candles.market(market.get('pair','')):
+                    day=candles.wall_time(pd.DatetimeIndex([pd.Timestamp(b['start']).tz_convert('UTC')]))[0]
+                return when(pd.Timestamp(day.date()).tz_localize('UTC')+pd.Timedelta(hours=11),now,short=True,date_only=True)
+            except Exception:pass
+        return when(b['start'],now,short=True)
     for tf,rows in market['bars'].items():
-        out[tf]=[{**b,'when':when(b['start'],now,short=True),'color':('red' if b['close']<b['open'] else 'green' if b['close']>b['open'] else 'flat')} for b in rows]
+        out[tf]=[{**b,'when':label(tf,b),'color':('red' if b['close']<b['open'] else 'green' if b['close']>b['open'] else 'flat')} for b in rows]
     return {**market,'bars':out}
 
 PLAIN={'WAIT_RETRACE':'Price needs to pull back before there is a sensible entry.',

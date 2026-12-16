@@ -575,3 +575,35 @@ def test_message_naming_several_pairs_loads_each_pair(monkeypatch):
  a.CHATS[:]=[(None,msg)];a.answer_chats(now)
  assert fetched==['USDCAD','USDCHF','GBPUSD','NZDUSD'] and asked==fetched     # not BTCUSD
  assert state['chat:last']=='USDCAD' and sum('Verdict' in n for n in notes)==4
+
+
+def _case_packet(side='BUY'):
+ from slk import ai_eval
+ case=ai_eval.make_case(7,'WITH_ENTRY',side);nd=case.get('nd',3)
+ h4=[dict(start=c['start'],end=(pd.Timestamp(c['start'])+pd.Timedelta(hours=4)).isoformat(),open=c['open'],high=c['high'],low=c['low'],close=c['close']) for c in case['candles']]
+ lv=case['level'];up=side=='SELL'
+ d=[dict(start=str(pd.Timestamp('2026-12-%02dT22:00:00Z'%(8+i))),end='',open=lv*(1.001 if not up else .999),high=lv*(1.002 if not up else 1.0003),low=lv*(.9997 if not up else .998),close=lv*(1.0015 if not up else .9985)) for i in range(8)]
+ return case,{'pair':'USDCAD','as_of':'2026-12-16T09:00:00+00:00','bars':{'H4':h4,'D':d}}
+
+def test_structure_facts_apply_the_method_at_the_traders_level():
+ from slk import ai_review as a
+ for side in ('BUY','SELL'):
+  case,p=_case_packet(side)
+  txt=a.structure_facts(p,'is this a '+side.lower()+' reject day at '+('%.*f'%(case.get('nd',3),case['level']))+'?',None,'m',pd.Timestamp('2026-12-16T09:30Z'))
+  assert 'CODE-CHECKED FACTS' in txt and 'External breakout' in txt and 'WITH_ENTRY' in txt and 'daily reject day' in txt
+ assert a.structure_facts(p,'no price in this message',None,'m',pd.Timestamp('2026-12-16T09:30Z'))==''
+ assert a.structure_facts(p,'look at 99999.5',None,'m',pd.Timestamp('2026-12-16T09:30Z'))==''   # far from price: not a level
+
+def test_levels_come_from_the_screenshot_when_not_typed(monkeypatch):
+ from slk import ai_review as a
+ case,p=_case_packet('BUY')
+ monkeypatch.setattr(a,'read_levels',lambda model,imgs,pair:([case['level']],'BUY'))
+ txt=a.structure_facts(p,'is this not a daily reject day on the blue line?',[(b'x','image/png')],'m',pd.Timestamp('2026-12-16T09:30Z'))
+ assert 'BUY story' in txt and 'External breakout' in txt
+
+def test_daily_candle_is_named_by_its_trading_day():
+ from slk import ai_review as a
+ now=pd.Timestamp('2026-12-16T09:33Z')   # Wednesday morning in Lagos
+ bar=dict(start='2026-12-14T22:00:00Z',end='2026-12-15T22:00:00Z',open=1,high=2,low=.5,close=1.5)   # starts Mon 23:00 WAT, is TUESDAY's candle
+ out=a.label_bars({'pair':'USDCAD','bars':{'D':[bar],'H4':[dict(bar,start='2026-12-16T06:00:00Z')]}},now)['bars']
+ assert out['D'][0]['when']=='Yesterday (Tue 15 Dec)' and out['H4'][0]['when'].startswith('Today 07:00')
