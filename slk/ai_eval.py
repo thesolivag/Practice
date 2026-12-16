@@ -106,7 +106,7 @@ def make_case(seed, kind=None, side=None):
                 nd=nd, pair=r.choice(('AUDJPY', 'EURUSD', 'XAUUSD', 'GBPJPY', 'AUDUSD', 'GBPUSD', 'USDCAD')))
 
 
-def solve(case):
+def solve(case, tol=0.0):
     """Reference answer straight from the rules (independent of the generator): returns dict with verdict and the
     candle numbers the model is asked for."""
     cs = [dict(c) for c in case['candles']]
@@ -115,13 +115,13 @@ def solve(case):
         m = lambda x: 2 * case['base'] - x
         cs = [dict(c, open=m(c['open']), high=m(c['low']), low=m(c['high']), close=m(c['close'])) for c in cs]
         level = m(level)
-    touch = [i for i, c in enumerate(cs) if c['high'] >= level]
+    touch = [i for i, c in enumerate(cs) if c['high'] >= level - tol]      # tol: brokers quote slightly different prices
     tap = None
     if touch:                                               # the MOST RECENT approach: last touching candle, back to the start of its cluster
         tap = touch[-1]
         while tap - 1 in touch:
             tap -= 1
-    if tap is None or cs[tap]['close'] >= level:
+    if tap is None or cs[tap]['close'] >= level + tol:
         return dict(verdict='NO_TAP', tap=None, shape=None, brk=None, rej=None)
     v = None
     for j in range(tap - 2, -1, -1):                        # last red candle followed by a green one, before the tap

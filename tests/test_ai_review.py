@@ -619,3 +619,16 @@ def test_code_finds_the_tapped_daily_level_without_any_screenshot():
  assert a.auto_levels(dd,1.4465)==[(1.44,'BUY')]
  flat=[D(1.0,1.01,.99,1.005)]*9
  assert a.auto_levels(flat,1.0)==[]
+
+
+def test_a_line_a_few_pips_off_still_counts_because_brokers_differ():
+ from slk import ai_review as a, ai_eval
+ case,p=_case_packet('BUY');sol=ai_eval.solve(case);tap=case['candles'][sol['tap']-1]
+ atr=sum(c['high']-c['low'] for c in case['candles'])/len(case['candles'])
+ off=tap['low']-.1*atr                      # the trader's line sits just below the wick on his broker's feed
+ txt=a.structure_facts(p,'buy reject at '+('%.*f'%(case.get('nd',3)+1,off)),None,'m',pd.Timestamp('2026-12-16T09:30Z'))
+ assert 'tolerance' not in txt and 'price differences between brokers' in txt and '4H tap candle' in txt
+
+def test_solve_tolerance_is_off_by_default():
+ from slk import ai_eval
+ case=ai_eval.make_case(7,'WITH_ENTRY','SELL');assert ai_eval.solve(case)==ai_eval.solve(case,0.0)

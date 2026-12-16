@@ -20,7 +20,7 @@ ADDITIONAL REQUIRED SCHEMA: assessment must be WAIT_RETRACE, WAIT_CONFIRMATION, 
 
 SYSTEM += '''
 ANALYST MODE (supersedes earlier statements about unpublished free text and default caution): act as an experienced discretionary analyst who has studied Kevin King's method from the supplied notes and the two worked video examples. Charts never repeat exactly, so reason from the principles instead of matching patterns literally: two-timeframe storyline (HTF tap + reject + close, then confirmation on the next TF by a QM/sweep-and-break or a breakout), A/V-shape key levels, liquidity sweeps, entry on the confirming TF, and when two entries compete prefer the one with rejection. When the principles are met, propose BUY or SELL with entry, stop and target and explain your reasoning in Kevin's terms in the reasoning field (max 900 characters). When you WAIT, say plainly what is missing. Your reasoning and invalidation text are shown to the owner labelled as unverified AI opinion; only the claims you list are checked by code and unverifiable ones are dropped, so copy candle timestamps verbatim from the supplied bars. Do not default to WAIT when the principles are met.
- TIME STYLE: every candle has a 'when' label (start of the candle, already in the trader's time zone, relative first, e.g. 'Yesterday 16:00 (Tue 8 Dec)' or '2 days ago 20:00 (Mon 7 Dec)'). Daily candles are labelled by their trading day (e.g. 'Yesterday (Tue 15 Dec)'). If the message holds CODE-CHECKED FACTS, they were computed by code from the real candles at the trader's own level: use them as the starting point, never contradict them, and explain them plainly. Never ask the trader to type prices or describe their lines: the code has already searched the daily and 4H candles for the level that was tapped; if you still cannot read a drawn line, say which level you used and why. Refer to candles ONLY by that exact label text; never write raw dates such as 12-08, 2026-12-08 or UTC times.'''
+ TIME STYLE: every candle has a 'when' label (start of the candle, already in the trader's time zone, relative first, e.g. 'Yesterday 16:00 (Tue 8 Dec)' or '2 days ago 20:00 (Mon 7 Dec)'). Daily candles are labelled by their trading day (e.g. 'Yesterday (Tue 15 Dec)'). If the message holds CODE-CHECKED FACTS, they were computed by code from the real candles at the trader's own level: use them as the starting point, never contradict them, and explain them plainly. Brokers quote slightly different prices (FOREX.com, IC Markets...), so the trader's line can be a few pips off the candle data: judge a tap or reject with that tolerance and say so, never fail an idea over a tiny price gap. Never ask the trader to type prices or describe their lines: the code has already searched the daily and 4H candles for the level that was tapped; if you still cannot read a drawn line, say which level you used and why. Refer to candles ONLY by that exact label text; never write raw dates such as 12-08, 2026-12-08 or UTC times.'''
 
 def encode(x):return json.dumps(x,default=str,allow_nan=False)
 def tg(method,payload=None,files=None):
@@ -430,16 +430,18 @@ def structure_facts(p,text,imgs,model,now):
     if not levels:return ''
     lab=label_bars({'pair':p['pair'],'bars':{'D':dd[-8:],'H4':h4}},now)['bars']
     lines=[]
+    atr=sum(b['high']-b['low'] for b in h4)/len(h4);tol=.2*atr   # a line drawn on another broker's chart (FOREX.com, IC Markets...) can sit a few pips off these candles
     for level in levels[:3]:
+        tl=0.0 if level in found else tol
         for sd in ([found[level]] if level in found else [side] if side else ['BUY','SELL']):
             sell=sd=='SELL'
-            rej=[b for b in lab['D'] if (b['high']>=level>b['close'] if sell else b['low']<=level<b['close'])]
+            rej=[b for b in lab['D'] if (b['high']>=level-tl and b['close']<level+tl if sell else b['low']<=level+tl and b['close']>level-tl)]
             rows=[dict(n=i,start=b['start'],open=b['open'],high=b['high'],low=b['low'],close=b['close']) for i,b in enumerate(lab['H4'],1)]
             case=dict(side=sd,level=level,candles=rows,base=sum(c['close'] for c in rows)/len(rows),atr=sum(c['high']-c['low'] for c in rows)/len(rows))
-            sol=ai_eval.solve(case)
+            sol=ai_eval.solve(case,tl)
             if sol['verdict']=='NO_TAP' and not rej:continue
             o=lambda b:'O %g H %g L %g C %g'%(b['open'],b['high'],b['low'],b['close'])
-            L=['Level '+('%g'%level)+(' (found by code from the daily candles)' if level in found else '')+', '+sd+' story:']
+            L=['Level '+('%g'%level)+(' (found by code from the daily candles)' if level in found else ' (allowing +/-%.5g for small price differences between brokers)'%tl)+', '+sd+' story:']
             L.append('- Daily: '+('; '.join(b['when']+' ('+o(b)+') wicked through the level and closed back '+('below' if sell else 'above')+' it = a daily reject day' for b in rej[-2:]) if rej else 'no daily candle tapped and rejected this level'))
             if sol['verdict']=='NO_TAP':L.append('- 4H: no H4 candle tapped this level and closed back on its own side.')
             else:
