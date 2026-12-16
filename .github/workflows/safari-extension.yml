@@ -1,0 +1,49 @@
+name: iPhone Safari extension
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['extension/**', 'ios/safari/**', '.github/workflows/safari-extension.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: safari-extension-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix tests/ui --ignore-scripts
+      - run: python3 ios/safari/prepare.py /tmp/slk-safari
+      - name: Test Safari credential adapter
+        env:
+          NODE_PATH: ${{ github.workspace }}/tests/ui/node_modules
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: node ios/safari/test.cjs /tmp/slk-safari
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate iOS app and compile Safari extension
+        run: bash ios/safari/build.sh
+      - name: Upload Xcode source project
+        uses: actions/upload-artifact@v4
+        with:
+          name: SLK-Safari-Xcode-project
+          path: |
+            build/safari/project
+            build/safari/resources
+            ios/safari/README.md
+          retention-days: 14
+      - name: Upload unsigned device archive (requires Apple signing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: SLK-Safari-unsigned-device-archive
+          path: build/safari/SLK-unsigned.xcarchive
+          retention-days: 7

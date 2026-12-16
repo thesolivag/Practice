@@ -43,3 +43,7 @@ Version 0.1.5 automatically fills an untouched, empty price field with the selec
 ## SLK Radar and market search (0.1.7)
 
 Open https://www.slkradar.com/charts and hover over **SLK alerts** to create price or confirmation watches. The dock follows the visible chart symbol, not watchlist rows. Unrecognized symbols require manual selection; chart hover prices are not imported. Search by symbol or market name above the market dropdown. Searching preserves the current selection until you choose a result. Download the new ZIP and reload the unpacked extension, then refresh existing chart tabs.
+
+## iPhone Safari version
+
+See [the iPhone Safari build and installation guide](../ios/safari/README.md). This separate iOS app wraps the same alert features. It requires Apple signing and installation through Xcode, TestFlight or the App Store; the Chrome ZIP cannot be installed on iPhone.
