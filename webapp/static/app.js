@@ -1,5 +1,6 @@
 (() => {
-  const tg = window.Telegram && window.Telegram.WebApp;
+  const standalone = document.body.dataset.standalone === "charts";
+  const tg = !standalone && window.Telegram && window.Telegram.WebApp;
   const initData = (tg && tg.initData) || "";
   if (tg) { tg.ready(); tg.expand(); }
   let settings = {};
@@ -422,7 +423,7 @@
   function fillMarkets(select) {
     const market = schema?.settings?.find((s) => s.name === "pairs");
     const old = select.value;
-    select.replaceChildren(...(market?.choices || []).map((p) => new Option(market.labels?.[p] || p, p)));
+    select.replaceChildren(...(market?.choices || []).filter(p=>!standalone||!p.startsWith("DV")).map((p) => new Option(market.labels?.[p] || p, p)));
     if ([...select.options].some((o) => o.value === old)) select.value = old;
     else if (settings.pairs) select.value = settings.pairs.split(",")[0];
     if (select.id === "watch-pair") {
@@ -437,7 +438,7 @@
           const selected = select.value, catalogue = schema?.settings?.find(s => s.name === "pairs");
           const key = text => text.toLowerCase().replace(/[^a-z0-9]/g, "");
           const query = key(search.value.trim());
-          const matches = (catalogue?.choices || []).filter(p => key(`${p} ${catalogue.labels?.[p] || ""}`).includes(query));
+          const matches = (catalogue?.choices || []).filter(p=>!standalone||!p.startsWith("DV")).filter(p => key(`${p} ${catalogue.labels?.[p] || ""}`).includes(query));
           const retained = selected && !matches.includes(selected);
           const options = retained ? [selected, ...matches] : matches;
           select.replaceChildren(...options.map(p => new Option(catalogue.labels?.[p] || p, p)));
@@ -545,6 +546,17 @@
     $("#journal-form").reset(); $("#journal-id").value = ""; $("#journal-source").disabled = false;
   }
   let chartSelected = -1, chartHistory = [], chartRedo = [], chartMoving = false;
+  const chartsIndicators = {};
+  function updateChartIndicators() {
+    if(!standalone||!replayViewport)return;
+    const bars=replayViewport.bars;
+    for(const [kind,item] of Object.entries(chartsIndicators)){
+      const period=kind==='sma'?20:50, values=[];let ema=null,sum=0;
+      for(let i=0;i<bars.length;i++){const b=bars[i];sum+=b.close;if(i>=period)sum-=bars[i-period].close;ema=ema===null?b.close:b.close*2/(period+1)+ema*(1-2/(period+1));if(i>=period-1)values.push({time:b.time,value:kind==='sma'?sum/period:ema});}
+      item.series.setData(values);
+    }
+  }
+  document.addEventListener('charts-indicator',e=>{if(!standalone||!replayViewport)return;const {kind,enabled}=e.detail;if(!['sma','ema'].includes(kind))return;if(!chartsIndicators[kind])chartsIndicators[kind]={series:replayViewport.chart.addSeries(LightweightCharts.LineSeries,{color:kind==='sma'?'#eebc63':'#9a8cff',lineWidth:1,priceLineVisible:false,lastValueVisible:false})};chartsIndicators[kind].series.applyOptions({visible:enabled});updateChartIndicators();});
   let replayViewport=null, replayOlder=[], historyBusy=false, historyBefore=null, historyMore=true, historyUser=false, selectReplayStart=false, replayProvider=null;
   let chartPath = [];
   let chartDrawings = [], chartPending = null, chartTransform = null, chartCount = 100, chartOffset = 0;
@@ -584,7 +596,7 @@
     replayTimer = null; $("#replay-play").textContent = "Play";
   }
   function clearReplay(message = "Choose settings and open a replay.") {
-    stopReplay(); chartPath=[];$('#workspace-path-done').hidden=true; chartStatus(''); selectReplayStart=false; drawingDrag=null; drawingDragged=false; $('#chart-tool').value='cursor'; replayViewport?.interactions(true); chartTransform=null; replayViewport?.clear(); replayOlder=[]; replayProvider=null; historyBefore=null; historyMore=true; historyUser=false; historyBusy=false; chartFull(false); replayGeneration++; replayState = null; replaySource = null;
+    stopReplay(); chartPath=[];$('#workspace-path-done').hidden=true; chartStatus(''); selectReplayStart=false; drawingDrag=null; drawingDragged=false; $('#chart-tool').value='cursor'; replayViewport?.interactions(true); chartTransform=null; replayViewport?.clear(); Object.values(chartsIndicators).forEach(x=>x.series.setData([])); replayOlder=[]; replayProvider=null; historyBefore=null; historyMore=true; historyUser=false; historyBusy=false; chartFull(false); replayGeneration++; replayState = null; replaySource = null;
     $("#replay-panel").hidden = true;
     $("#replay-canvas").getContext("2d").clearRect(0,0,$("#replay-canvas").width,$("#replay-canvas").height);
     $("#replay-caption").textContent = ""; $("#replay-bar").textContent = ""; $("#replay-markers").textContent = "";
@@ -603,6 +615,7 @@
     return {kind,id:Number(id),timeframe};
   }
   async function openReplay(body) {
+    if (standalone) document.dispatchEvent(new CustomEvent("charts-replay-start",{detail:body}));
     chartDrawings = []; chartHistory = []; chartRedo=[]; chartSelected = -1; chartMoving = false; chartPending = null; chartOffset = 0; syncDrawingEditor();
     clearReplay("Loading replay…"); const generation = replayGeneration;
     try {
@@ -611,6 +624,11 @@
     } catch (e) { if (generation === replayGeneration) feedback("#replay-feedback", e.message, true); }
   }
   function renderReplay(data) {
+    if (standalone && data.available && data.provider !== 'ctrader') {
+      chartStatus('IC Markets candles are unavailable. Another provider will not be substituted.');
+      feedback('#replay-feedback', 'IC Markets candles are unavailable. Try again shortly.', true);
+      return;
+    }
     if (!data.available) {
       if(replayState){stopReplay();chartStatus(data.message||'More candles are unavailable. Try again shortly.');return;}
       stopReplay(); replayState = null; $("#replay-panel").hidden = true;
@@ -644,6 +662,7 @@
     const marketName=$('#workspace-market-name'),change=$('#workspace-market-change');
     if(marketName)marketName.textContent=marketLabel(data.pair);
     if(change&&bars.length){const bar=bars[bars.length-1],delta=bar.close-bar.open;change.textContent=`${delta>=0?'+':''}${num(delta)} (${(bar.open?100*delta/bar.open:0).toFixed(2)}%)`;change.style.color=delta>=0?'#26a69a':'#ef5350';}
+    updateChartIndicators();
     paintReplayDrawings();
   }
   function inspectReplayBar(bar){$('#replay-bar').textContent=`${replayDate(bar.time)} · ${replayZone()} · O ${num(bar.open)} H ${num(bar.high)} L ${num(bar.low)} C ${num(bar.close)}${bar.as_of?' · Forming as of '+replayDate(bar.as_of):''}`;}
@@ -786,6 +805,7 @@
       const initialView = show(current);
       $("#tabs").hidden = false;
       await initialView;
+      if (standalone) { window.SLKCharts.readyDetail={settings, schema, user:session.user}; document.dispatchEvent(new CustomEvent('charts-ready', {detail:window.SLKCharts.readyDetail})); }
     } catch (e) {
       if (!initData) { lockScreen(); feedback("#login-feedback", /^(401|403):/.test(e.message) ? "Connect using a code from your Telegram Mini App." : e.message, !/^(401|403):/.test(e.message)); }
       else { msg(e.message, true); }
@@ -794,7 +814,7 @@
 
   // ---------------- Tabs
   const loaders = { 'demo-review': () => window.DemoReview.open(api), review: () => window.BishopReview.open(api), alerts: loadWatches, devices: loadDevices, journal: loadJournal, replay: loadReplay, news: loadNews, bias: loadBias, entries: loadEntries, orders: loadOrders, settings: loadSettings, status: loadRuns };
-  let current = "bias";
+  let current = standalone ? "replay" : "bias";
   async function show(tab) {
     if (tab !== "replay") { stopReplay(); historyBusy=false; historyUser=false; replayGeneration++; }
     current = tab;
@@ -967,6 +987,7 @@
   $("#replay-mode").addEventListener("change", () => { clearReplay(); replayMode(); if ($("#replay-mode").value === "alert") sources($("#replay-source")).catch((e) => feedback("#replay-feedback",e.message,true)); });
   ["#replay-source","#replay-pair","#replay-start"].forEach((id) => $(id).addEventListener("change", () => clearReplay("Selection changed. Open a new replay.")));
   $("#replay-timeframe").addEventListener("change", async () => {
+    if (standalone && window.SLKCharts?.latestMode) { document.dispatchEvent(new Event('charts-latest-timeframe')); return; }
     const previous = replayState, source = replaySource, wasFull = $("#replay-panel").classList.contains("chart-full");
     stopReplay();historyBusy=false;historyUser=false;replayGeneration++;const generation=replayGeneration;chartStatus('Loading timeframe at the same replay clock…');
     if (!previous?.cursor) { feedback("#replay-feedback","Choose settings and open a replay."); return; }
@@ -1219,6 +1240,30 @@
   $('#chart-select-start')?.addEventListener('click',()=>{stopReplay();selectReplayStart=true;$('#chart-tool').value='cursor';replayViewport?.interactions(true);chartStatus('Select a completed candle to start a price replay at its close.');});
   window.addEventListener('resize',()=>requestAnimationFrame(redrawChart));
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){stopReplay();chartFull(false);}if(!replayState||!$('#replay-panel').classList.contains('chart-full')||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName))return;if(event.shiftKey&&event.key==='ArrowRight'){event.preventDefault();stepReplay();}if(event.shiftKey&&event.key==='ArrowDown'){event.preventDefault();$('#replay-play').click();}});
+  if (standalone) window.SLKCharts = {
+    api, show, openReplay, stopReplay, latestMode:true,
+    state:()=>replayState,
+    drawings:()=>JSON.parse(JSON.stringify(chartDrawings)),
+    restoreDrawings:items=>{chartDrawings=Array.isArray(items)?items.slice(0,200):[];chartSelected=-1;syncDrawingEditor();redrawChart();},
+    fit:()=>replayViewport?.fit(),
+    async latest(pair, timeframe) {
+      stopReplay();
+      const changed=!replayState||replayState.pair!==pair||replayState.timeframe!==timeframe||!this.latestMode;
+      this.latestMode=true;
+      if(changed){chartDrawings=[];chartHistory=[];chartRedo=[];chartSelected=-1;syncDrawingEditor();clearReplay('Loading IC Markets candles…');}
+      const generation=replayGeneration;
+      chartStatus('Loading IC Markets candles…');
+      try {
+        const data=await api('/api/charts/latest?'+new URLSearchParams({pair,timeframe}));
+        if(generation!==replayGeneration||!this.latestMode)return null;
+        if(!data.available){chartStatus(data.message||'Candles unavailable.');feedback('#replay-feedback',data.message||'Candles unavailable.',true);return data;}
+        replaySource={mode:'price',pair,start:new Date(data.clock*1000).toISOString(),timeframe};
+        renderReplay(data);chartFull(false);chartStatus('');
+        if(changed)warmOlderReplay();
+        return data;
+      } catch(e){if(generation===replayGeneration){chartStatus(e.message);feedback('#replay-feedback',e.message,true);}throw e;}
+    }
+  };
   bootstrap();
 })();
 

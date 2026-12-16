@@ -1,0 +1,50 @@
+"""Authenticated IC Markets chart snapshots, reusing bounded history caches."""
+from collections import OrderedDict
+from datetime import datetime, timezone
+import threading
+import time
+from fastapi import Depends, HTTPException
+from slk import instruments
+import journal_replay
+
+_LOCK = threading.Lock()
+_CACHE = OrderedDict()
+_MAX_CACHE = 64
+_TTL = 60
+
+
+def latest(db, uid, pair, timeframe):
+    tf = journal_replay.replay_timeframe(timeframe)
+    now = int(time.time())
+    src = journal_replay.price_source({'pair': pair, 'start': now//3600*3600}, now=now)
+    if instruments.is_deriv(src['pair']):
+        raise HTTPException(422, 'This chart workspace uses IC Markets instruments only.')
+    src['anchor'] = now//60*60
+    key = (uid, src['pair'], tf)  # Signed replay cursors must never cross users.
+    if not _LOCK.acquire(blocking=False):
+        raise HTTPException(429, 'Chart history is busy. Please retry shortly.')
+    try:
+        cached = _CACHE.get(key)
+        if cached and now-cached[0] < _TTL:
+            return cached[1]
+        view = journal_replay.replay_view(db, uid, src, timeframe=tf)
+        if view.get('available') and view.get('provider') != 'ctrader':
+            raise HTTPException(503, 'IC Markets history unavailable. No substitute feed will be used.')
+        view = {**view, 'snapshot_at': now, 'refresh_after': _TTL,
+                'message': 'IC Markets completed candles and partial higher-timeframe candles from available closed source bars. Quote samples are separate; this is not a tick stream.'}
+        if not view.get('available'):
+            view['message'] = 'IC Markets candles are not available yet. Retry shortly; your request uses the shared bounded history loader.'
+        if view.get('available'):
+            _CACHE[key] = (now, view)
+            _CACHE.move_to_end(key)
+            while len(_CACHE) > _MAX_CACHE:
+                _CACHE.popitem(last=False)
+        return view
+    finally:
+        _LOCK.release()
+
+
+def register_routes(app, require_user, db):
+    @app.get('/api/charts/latest')
+    def latest_chart(pair: str, timeframe: str = 'H1', user=Depends(require_user)):
+        return latest(db, user['id'], pair, timeframe)

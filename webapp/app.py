@@ -158,6 +158,23 @@ def index():
     return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
 
 
+@app.get("/charts")
+@app.get("/charts/")
+def standalone_charts():
+    from fastapi.responses import HTMLResponse
+    page = (STATIC / "index.html").read_text()
+    page = page.replace('<title>SLK Bias</title>', '<title>Solivag Charts · IC Markets</title>')
+    page = page.replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>', '')
+    page = page.replace('<body>', '<body data-standalone="charts">')
+    page = page.replace('</head>', '<link rel="stylesheet" href="/static/standalone_charts.css?v=1"></head>')
+    page = page.replace('</body>', '<script src="/static/standalone_charts.js?v=1"></script></body>')
+    return HTMLResponse(page, headers={"Cache-Control": "no-store"})
+
+
+import chart_site
+chart_site.register_routes(app, require_user, db)
+
+
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 @app.exception_handler(pymysql.MySQLError)

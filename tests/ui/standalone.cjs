@@ -1,0 +1,52 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert');
+const root=path.resolve(__dirname,'../../webapp/static');
+(async()=>{
+ const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+ try{
+ for(const width of [1366,390]){
+ const page=await b.newPage({viewport:{width,height:844},hasTouch:width<500});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message)});let authenticated=false,created=null;
+ const now=Math.floor(Date.now()/3600000)*3600;let lastPair='EURUSD';
+ const bars=Array.from({length:100},(_,i)=>({time:now-(100-i)*3600,end:now-(99-i)*3600,open:1.1+i*.0001,high:1.102+i*.0001,low:1.098+i*.0001,close:1.101+i*.0001}));
+ const schema={groups:['Markets'],settings:[{name:'pairs',type:'pairs',default:'EURUSD',group:'Markets',choices:['EURUSD','GBPUSD','DVR75'],labels:{EURUSD:'EURUSD',GBPUSD:'GBPUSD',DVR75:'Deriv 75'},groups:{EURUSD:'Forex',GBPUSD:'Forex',DVR75:'Deriv'},help:'Markets'}]};
+ await page.route('**/*',async route=>{
+  const u=new URL(route.request().url());const send=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
+  if(u.pathname==='/charts'){
+   let html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('<body>','<body data-standalone="charts">').replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>','').replace('</head>','<link rel="stylesheet" href="/static/standalone_charts.css"></head>').replace('</body>','<script src="/static/standalone_charts.js"></script></body>');return route.fulfill({contentType:'text/html',body:html});
+  }
+  if(u.pathname.startsWith('/static/')){const f=path.join(root,u.pathname.slice(8));return route.fulfill({contentType:f.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(f)});}
+  if(u.pathname==='/api/auth/session')return send(authenticated?{user:{id:7},csrf:'csrf-test',auth_method:'browser'}:{detail:'Connect'},authenticated?200:401);
+  if(u.pathname==='/api/auth/redeem'){authenticated=true;return send({ok:true});}
+  if(u.pathname==='/api/settings/schema')return send(schema);
+  if(u.pathname==='/api/settings')return send({pairs:'EURUSD,GBPUSD',display_tz:'Africa/Lagos'});
+  if(u.pathname==='/api/charts/latest'){lastPair=u.searchParams.get('pair');return send({available:true,pair:lastPair,timeframe:u.searchParams.get('timeframe'),clock:now,anchor:now,bars,cursor:'test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',available_until:now,finished:true});}
+  if(u.pathname==='/api/alerts/quote')return send({fresh:true,price:1.112,timestamp:now});
+  if(u.pathname==='/api/replay/history')return send({available:true,bars:[],has_more:false,provider:'ctrader'});
+  if(u.pathname==='/api/alerts/schema')return send({timeframes:['H1','H4'],price_conditions:[{value:'close_above',label:'Close above'}],confirmation_models:[{value:'breakout',label:'Breakout'},{value:'engulfing',label:'Engulfing'},{value:'fourth_man',label:'4th man'}],confirmation_timeframes:['H1','H4'],conditions:[],lower_timeframes:{}});
+  if(u.pathname==='/api/alerts'&&route.request().method()==='POST'){assert.equal(route.request().headers()['x-csrf-token'],'csrf-test');created=route.request().postDataJSON();return send({id:1});}
+  if(u.pathname.startsWith('/api/'))return send([]);
+  return route.fulfill({status:404,body:''});
+ });
+ await page.goto('https://slk.test/charts');await page.locator('#browser-login-code').fill('test-code');await page.locator('#browser-login-form button').click();
+ await page.locator('body.charts-ready').waitFor();await page.locator('#replay-panel:not([hidden]) canvas').first().waitFor();
+ await page.waitForFunction(()=>document.querySelector('#charts-status').textContent.includes('source bars through'));
+ assert.equal(await page.locator('#charts-market').innerText(),'EURUSD');
+ const stage=await page.locator('#replay-chart-stage').boundingBox();assert(stage.width>250&&stage.height>400,JSON.stringify(stage));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await page.getByRole('button',{name:'Search chart markets',exact:true}).click();await page.getByLabel('Search all IC Markets instruments').fill('gbp');await page.locator('.charts-market-results').getByRole('button',{name:'GBPUSD',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#charts-market').textContent==='GBPUSD'&&!document.querySelector('#charts-latest').disabled);assert.equal(lastPair,'GBPUSD');
+ await page.getByRole('button',{name:'Indicators',exact:false}).first().click();await page.getByLabel('Chart indicators').getByText('SMA 20').click();await page.getByRole('button',{name:'Done',exact:true}).click();
+ await page.getByRole('button',{name:'Create price or confirmation alert',exact:true}).click();await page.locator('#watch-kind').selectOption('confirmation');await page.locator('#watch-pair').selectOption('GBPUSD');await page.locator('#watch-form button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelector('#watch-feedback').textContent.includes('saved'));
+ assert.equal(created.pair,'GBPUSD');assert(created.models.includes('fourth_man'));
+ assert(!await page.locator('#watch-pair option[value=DVR75]').count());
+ await page.getByRole('button',{name:'Close workspace panel'}).click();
+ await page.locator('#workspace-favourites [data-tool=ray]').click();await page.locator('#replay-chart-stage').click({position:{x:150,y:210}});assert.equal(await page.locator('#drawing-select option').count(),2);
+ await page.getByRole('button',{name:'Save layout',exact:true}).click();
+ await page.reload();await page.waitForFunction(()=>document.querySelector('#drawing-select').options.length===2);
+ assert.equal(await page.locator('#charts-market').innerText(),'GBPUSD');
+ assert.equal(errors.length,0,errors.join('\n'));
+ await page.screenshot({path:'/tmp/solivag-charts-'+width+'.png'});await page.close();
+ }
+ console.log('Standalone desktop/mobile login, IC market selection, chart sizing, indicators, confirmation alerts and layout passed');
+ }finally{await b.close();}
+})().catch(e=>{console.error(e);process.exit(1)});
