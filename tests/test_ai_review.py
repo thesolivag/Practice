@@ -632,3 +632,20 @@ def test_a_line_a_few_pips_off_still_counts_because_brokers_differ():
 def test_solve_tolerance_is_off_by_default():
  from slk import ai_eval
  case=ai_eval.make_case(7,'WITH_ENTRY','SELL');assert ai_eval.solve(case)==ai_eval.solve(case,0.0)
+
+
+def test_automatic_review_keeps_daily_timestamps_and_gets_code_checked_facts(monkeypatch):
+ from slk import ai_review as a
+ case,p=_case_packet('BUY');sent=[]
+ out=a.label_bars({'pair':'USDCAD','bars':{'D':p['bars']['D'][:2]}},pd.Timestamp('2026-12-16T09:30Z'))['bars']['D'][0]
+ assert 'start' in out and 'when' in out                                    # claims need the exact start
+ assert 'start' not in a.label_bars({'pair':'USDCAD','bars':{'D':p['bars']['D'][:2]}},pd.Timestamp('2026-12-16T09:30Z'),chat=True)['bars']['D'][0]
+ class R:
+  ok=True
+  def json(s):return {'choices':[{'message':{'content':'{}'},'finish_reason':'stop'}],'usage':{}}
+ monkeypatch.setattr(a.requests,'post',lambda url,headers=None,json=None,timeout=0:sent.append(json) or R())
+ monkeypatch.setattr(a,'reserve',lambda now:None);monkeypatch.setenv('NVIDIA_API_KEY','k')
+ monkeypatch.setattr(a,'structure_facts',lambda *x,**k:'[CODE-CHECKED FACTS: test]')
+ try:a.ask('m',p,b'',False,pd.Timestamp('2026-12-16T09:30Z'))
+ except Exception:pass
+ assert 'CODE-CHECKED FACTS: test' in sent[0]['messages'][1]['content']
