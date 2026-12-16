@@ -36,7 +36,7 @@ module.exports=async function(browser,live=false){
  const mini=await browser.newPage();await mini.setContent('<form><label class="col">Market<select id="watch-pair" required></select></label></form>');
  const app=fs.readFileSync(path.resolve(__dirname,'../../webapp/static/app.js'),'utf8');
  const start=app.indexOf('  function fillMarkets(select) {'),end=app.indexOf('  const selectedValues',start);
- await mini.addScriptTag({content:`const schema={settings:[{name:'pairs',choices:['EURUSD','GBPJPY','DVR75'],labels:{DVR75:'Deriv · Volatility 75 Index'}}]},settings={pairs:'EURUSD'};${app.slice(start,end)};fillMarkets(document.querySelector('select'));`});
+ await mini.addScriptTag({content:`const standalone=false;const schema={settings:[{name:'pairs',choices:['EURUSD','GBPJPY','DVR75'],labels:{DVR75:'Deriv · Volatility 75 Index'}}]},settings={pairs:'EURUSD'};${app.slice(start,end)};fillMarkets(document.querySelector('select'));`});
  await mini.locator('#watch-pair-search').fill('GBP/JPY');
  assert.deepEqual(await mini.locator('option').evaluateAll(xs=>xs.map(x=>x.value)),['EURUSD','GBPJPY']);
  assert.equal(await mini.locator('select').inputValue(),'EURUSD');
