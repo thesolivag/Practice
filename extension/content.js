@@ -14,7 +14,7 @@
   </style><button id="pill">SLK alerts</button><section id="panel" hidden>
     <div id="handle"><strong>SLK personal alerts</strong><button id="close" type="button" aria-label="Collapse">×</button></div>
     <p id="connection"></p><form id="form" hidden>
-    <div id="market-tabs" role="group" aria-label="Market category"><button type="button" data-market="all" aria-pressed="true">All</button> <button type="button" data-market="regular" aria-pressed="false">Regular</button> <button type="button" data-market="deriv" aria-pressed="false">Deriv</button> <button type="button" data-market="crypto" aria-pressed="false">Crypto</button></div><label>Market<select id="pair" required><option value="">Choose a market</option></select></label><small id="detection">Choose the broker market explicitly when chart detection is unavailable.</small><button id="follow" type="button">Follow chart</button>
+    <div id="market-tabs" role="group" aria-label="Market category"><button type="button" data-market="all" aria-pressed="true">All</button> <button type="button" data-market="regular" aria-pressed="false">Regular</button> <button type="button" data-market="deriv" aria-pressed="false">Deriv</button> <button type="button" data-market="crypto" aria-pressed="false">Crypto</button></div><label>Search markets<input id="pair-search" type="search" placeholder="Symbol or market name" autocomplete="off"></label><small id="search-status" role="status"></small><label>Market<select id="pair" required><option value="">Choose a market</option></select></label><small id="detection">Choose the broker market explicitly when chart detection is unavailable.</small><button id="follow" type="button">Follow chart</button>
     <label>Alert me about<select id="kind"><option value="price">Price</option><option value="confirmation">Confirmation</option></select></label>
     <div id="price-controls"><label>Price condition<select id="condition" required></select></label><label>Timeframe<select id="timeframe"><option>H1</option><option>H2</option><option>H4</option></select></label></div>
     <div id="confirmation-controls" hidden>
@@ -40,7 +40,12 @@
     return pair.startsWith("DV") ? "deriv" : "regular";
   }
   function renderMarkets(selected = "") {
-    const filtered = markets.choices.filter(p => marketTab === "all" || category(p) === marketTab);
+    const query = $("#pair-search").value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+    const matches = markets.choices.filter(p => (marketTab === "all" || category(p) === marketTab) &&
+      `${p} ${markets.labels?.[p] || ""}`.toLowerCase().replace(/[^a-z0-9]/g, "").includes(query));
+    // Searching never changes the alert's selected market implicitly.
+    const filtered = selected && markets.choices.includes(selected) && !matches.includes(selected) && (marketTab === "all" || category(selected) === marketTab) ? [selected, ...matches] : matches;
+    $("#search-status").textContent = query ? `${matches.length} matching markets${filtered.length > matches.length ? " · current selection retained" : ""}` : "";
     $("#pair").replaceChildren(new Option("Choose a market", ""), ...filtered.map(p => new Option(markets.labels?.[p] || `IC Markets · ${p}`,p)));
     $("#pair").value = filtered.includes(selected) ? selected : "";
     shadow.querySelectorAll("[data-market]").forEach(b => b.setAttribute("aria-pressed",String(b.dataset.market === marketTab)));
@@ -93,7 +98,9 @@
   }
   function chartTexts() {
     // Read only chart symbol controls; never scan page/account text or chart canvases.
-    const selectors = location.hostname.endsWith("deriv.com")
+    const selectors = /(^|\.)slkradar\.com$/.test(location.hostname)
+      ? ['.charts-symbol-ticker', '.charts-tabbar-pick[aria-pressed="true"] .charts-tabbar-name']
+      : location.hostname.endsWith("deriv.com")
       ? ['[data-testid="dt_chart_symbol_selector"]', '[data-testid="chart-symbol"]', '.cq-symbol-select-btn .cq-symbol', '.cq-symbol-select-btn', '[data-underlying-symbol]']
       : ['[data-name="header-toolbar-symbol-search"]', '[data-name="legend-source-title"]', '[data-symbol-full]', '[data-name="legend-source-item"] [data-symbol]'];
     const texts = [];
@@ -134,6 +141,7 @@
       $("#level").value = ""; $("#note").value = "";
       $("#feedback").textContent = "Chart market changed. Review the alert settings for this market.";
     }
+    if (candidate && ![...$("#pair").options].some(o => o.value === candidate)) { $("#pair-search").value = ""; renderMarkets(candidate); }
     if (candidate) { if (marketTab !== "all" && category(candidate) !== marketTab) { marketTab = category(candidate); renderMarkets(candidate); } $("#pair").value = candidate; $("#detection").textContent = "Following chart market. Confirm the selected broker before saving."; }
     else { $("#pair").value = ""; $("#detection").textContent = "Chart market could not be matched reliably. Choose the broker market yourself."; }
     marketChanged();
@@ -206,6 +214,7 @@
   $("#pill").addEventListener("focus", open);
   $("#close").addEventListener("click", () => { $("#panel").hidden = true; $("#pill").hidden = false; });
   $("#follow").addEventListener("click", () => { manuallySelected = false; detect(); });
+  $("#pair-search").addEventListener("input", () => { if (markets) renderMarkets($("#pair").value); });
   $("#pair").addEventListener("change", () => { manuallySelected = true; $("#level").value = ""; $("#note").value = ""; $("#feedback").textContent = "Market changed. Review your alert settings."; $("#detection").textContent = "Using your manually selected market."; marketChanged(); });
   ["#condition","#timeframe","#scope","#repeat","#engulfing"].forEach((id) => $(id).addEventListener("change", () => { if (id === "#scope" && $(id).value === "anywhere") $("#level").value = ""; definition(); }));
   $("#kind").addEventListener("change", () => { $("#level").value = ""; $("#engulfing").checked = false; $("#feedback").textContent = ""; definition(); });

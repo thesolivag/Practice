@@ -425,6 +425,29 @@
     select.replaceChildren(...(market?.choices || []).map((p) => new Option(market.labels?.[p] || p, p)));
     if ([...select.options].some((o) => o.value === old)) select.value = old;
     else if (settings.pairs) select.value = settings.pairs.split(",")[0];
+    if (select.id === "watch-pair") {
+      let search = document.getElementById("watch-pair-search");
+      if (!search) {
+        const label = document.createElement("label"); label.textContent = "Search markets";
+        search = document.createElement("input"); search.id = "watch-pair-search"; search.type = "search";
+        search.placeholder = "Symbol or market name"; search.autocomplete = "off";
+        label.append(search); select.parentElement.before(label);
+        const status = document.createElement("small"); status.id = "watch-pair-search-status"; status.setAttribute("role", "status"); label.append(status);
+        search.addEventListener("input", () => {
+          const selected = select.value, catalogue = schema?.settings?.find(s => s.name === "pairs");
+          const key = text => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+          const query = key(search.value.trim());
+          const matches = (catalogue?.choices || []).filter(p => key(`${p} ${catalogue.labels?.[p] || ""}`).includes(query));
+          const retained = selected && !matches.includes(selected);
+          const options = retained ? [selected, ...matches] : matches;
+          select.replaceChildren(...options.map(p => new Option(catalogue.labels?.[p] || p, p)));
+          select.value = selected;
+          status.textContent = query ? `${matches.length} matching markets${retained ? " · current selection retained" : ""}` : "";
+        });
+      }
+      search.value = "";
+      document.getElementById("watch-pair-search-status").textContent = "";
+    }
   }
   const selectedValues = (selector) => [...document.querySelectorAll(`${selector} input:checked`)].map((input) => input.value);
   const confirmationModels = () => alertSchema?.confirmation_models || (alertSchema?.conditions || []).filter((c) => ["breakout", "engulfing", "fourth_man"].includes(c.value));

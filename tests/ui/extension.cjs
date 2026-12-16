@@ -110,5 +110,6 @@ const dir=path.resolve(__dirname,'../../extension');
  assert.equal(await host.locator('#pair').inputValue(),'DVR75');
  await page.evaluate(()=>document.querySelector('[data-testid="chart-symbol"]').textContent='Volatility 25 Index');
  await page.waitForFunction(()=>document.querySelector('#slk-chart-alerts-host').shadowRoot.querySelector('#pair').value==='DVR25');
+ await require('./market_search.cjs')(browser);
  await browser.close();console.log('Extension separate Price/Confirmation flows, Any/scoped/recurring models, credentials, hover dock, drag bounds and chart follow passed');
 })().catch(e=>{console.error(e);process.exit(1)});
