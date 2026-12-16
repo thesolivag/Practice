@@ -607,3 +607,15 @@ def test_daily_candle_is_named_by_its_trading_day():
  bar=dict(start='2026-12-14T22:00:00Z',end='2026-12-15T22:00:00Z',open=1,high=2,low=.5,close=1.5)   # starts Mon 23:00 WAT, is TUESDAY's candle
  out=a.label_bars({'pair':'USDCAD','bars':{'D':[bar],'H4':[dict(bar,start='2026-12-16T06:00:00Z')]}},now)['bars']
  assert out['D'][0]['when']=='Yesterday (Tue 15 Dec)' and out['H4'][0]['when'].startswith('Today 07:00')
+
+
+def test_code_finds_the_tapped_daily_level_without_any_screenshot():
+ from slk import ai_review as a
+ D=lambda o,h,l,c:dict(open=o,high=h,low=l,close=c)
+ dd=[D(1.4500,1.4510,1.4300,1.4320),D(1.4320,1.4330,1.4210,1.4230),D(1.4230,1.4380,1.4220,1.4360),D(1.4250,1.4410,1.4240,1.4400),   # big green day, closes 1.4400
+     D(1.4400,1.4402,1.4370,1.4382),                      # red day after it: the A shape, level 1.4400
+     D(1.4382,1.4440,1.4371,1.4427),                      # green day wicks through 1.4400 and closes above
+     D(1.4427,1.4458,1.4396,1.4425)]                      # doji wicks to 1.4396 and closes above
+ assert a.auto_levels(dd,1.4465)==[(1.44,'BUY')]
+ flat=[D(1.0,1.01,.99,1.005)]*9
+ assert a.auto_levels(flat,1.0)==[]

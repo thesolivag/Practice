@@ -20,7 +20,7 @@ ADDITIONAL REQUIRED SCHEMA: assessment must be WAIT_RETRACE, WAIT_CONFIRMATION, 
 
 SYSTEM += '''
 ANALYST MODE (supersedes earlier statements about unpublished free text and default caution): act as an experienced discretionary analyst who has studied Kevin King's method from the supplied notes and the two worked video examples. Charts never repeat exactly, so reason from the principles instead of matching patterns literally: two-timeframe storyline (HTF tap + reject + close, then confirmation on the next TF by a QM/sweep-and-break or a breakout), A/V-shape key levels, liquidity sweeps, entry on the confirming TF, and when two entries compete prefer the one with rejection. When the principles are met, propose BUY or SELL with entry, stop and target and explain your reasoning in Kevin's terms in the reasoning field (max 900 characters). When you WAIT, say plainly what is missing. Your reasoning and invalidation text are shown to the owner labelled as unverified AI opinion; only the claims you list are checked by code and unverifiable ones are dropped, so copy candle timestamps verbatim from the supplied bars. Do not default to WAIT when the principles are met.
- TIME STYLE: every candle has a 'when' label (start of the candle, already in the trader's time zone, relative first, e.g. 'Yesterday 16:00 (Tue 8 Dec)' or '2 days ago 20:00 (Mon 7 Dec)'). Daily candles are labelled by their trading day (e.g. 'Yesterday (Tue 15 Dec)'). If the message holds CODE-CHECKED FACTS, they were computed by code from the real candles at the trader's own level: use them as the starting point, never contradict them, and explain them plainly. Refer to candles ONLY by that exact label text; never write raw dates such as 12-08, 2026-12-08 or UTC times.'''
+ TIME STYLE: every candle has a 'when' label (start of the candle, already in the trader's time zone, relative first, e.g. 'Yesterday 16:00 (Tue 8 Dec)' or '2 days ago 20:00 (Mon 7 Dec)'). Daily candles are labelled by their trading day (e.g. 'Yesterday (Tue 15 Dec)'). If the message holds CODE-CHECKED FACTS, they were computed by code from the real candles at the trader's own level: use them as the starting point, never contradict them, and explain them plainly. Never ask the trader to type prices or describe their lines: the code has already searched the daily and 4H candles for the level that was tapped; if you still cannot read a drawn line, say which level you used and why. Refer to candles ONLY by that exact label text; never write raw dates such as 12-08, 2026-12-08 or UTC times.'''
 
 def encode(x):return json.dumps(x,default=str,allow_nan=False)
 def tg(method,payload=None,files=None):
@@ -392,6 +392,24 @@ def side_in_text(text):
     t=text.lower();buy=bool(re.search(r'\b(buy|long|bullish|support)\b',t));sell=bool(re.search(r'\b(sell|short|bearish|resistance)\b',t))
     return 'BUY' if buy and not sell else 'SELL' if sell and not buy else None
 
+def auto_levels(dd,last):
+    """Daily key levels that a recent finished daily candle tapped and rejected, found by code (no screenshot needed).
+    A level is the close of an A shape (green then red candle) for a BUY, or of a V shape (red then green) for a SELL, formed before the tap.
+    Returns [(price, side)] newest tap first, at most 2."""
+    out=[];n=len(dd)
+    for t in range(n-1,max(n-6,2),-1):
+        T=dd[t]
+        for side in ('BUY','SELL'):
+            for j in range(t-2,max(t-30,-1),-1):
+                a,b=dd[j],dd[j+1]
+                if side=='BUY' and not (a['close']>a['open'] and b['close']<b['open']):continue
+                if side=='SELL' and not (a['close']<a['open'] and b['close']>b['open']):continue
+                L=float(a['close'])
+                if (T['low']<=L<T['close']) if side=='BUY' else (T['high']>=L>T['close']):
+                    if abs(L-last)<=.2*last and not any(abs(L-x[0])<=.0005*last and side==x[1] for x in out):out.append((L,side))
+                    break
+    return out[:2]
+
 def structure_facts(p,text,imgs,model,now):
     """Levels the trader mentioned or drew -> the rules of the method applied by code (the answer key the AI was trained on).
     Independent of the trading bot: only the finished candles and the trader's own level are used."""
@@ -406,11 +424,14 @@ def structure_facts(p,text,imgs,model,now):
     if imgs and not levels:
         got,s=read_levels(model,imgs,p['pair'])
         levels=[v for v in got if abs(v-last)<=.2*last];side=side or s
+    found={}
+    for v,s in auto_levels(dd,last):
+        if not any(abs(v-x)<=.0005*last for x in levels):levels.append(v);found[v]=s
     if not levels:return ''
     lab=label_bars({'pair':p['pair'],'bars':{'D':dd[-8:],'H4':h4}},now)['bars']
     lines=[]
     for level in levels[:3]:
-        for sd in ([side] if side else ['BUY','SELL']):
+        for sd in ([found[level]] if level in found else [side] if side else ['BUY','SELL']):
             sell=sd=='SELL'
             rej=[b for b in lab['D'] if (b['high']>=level>b['close'] if sell else b['low']<=level<b['close'])]
             rows=[dict(n=i,start=b['start'],open=b['open'],high=b['high'],low=b['low'],close=b['close']) for i,b in enumerate(lab['H4'],1)]
@@ -418,7 +439,7 @@ def structure_facts(p,text,imgs,model,now):
             sol=ai_eval.solve(case)
             if sol['verdict']=='NO_TAP' and not rej:continue
             o=lambda b:'O %g H %g L %g C %g'%(b['open'],b['high'],b['low'],b['close'])
-            L=['Level '+('%g'%level)+', '+sd+' story:']
+            L=['Level '+('%g'%level)+(' (found by code from the daily candles)' if level in found else '')+', '+sd+' story:']
             L.append('- Daily: '+('; '.join(b['when']+' ('+o(b)+') wicked through the level and closed back '+('below' if sell else 'above')+' it = a daily reject day' for b in rej[-2:]) if rej else 'no daily candle tapped and rejected this level'))
             if sol['verdict']=='NO_TAP':L.append('- 4H: no H4 candle tapped this level and closed back on its own side.')
             else:
@@ -750,7 +771,7 @@ def label_bars(market,now):
             except Exception:pass
         return when(b['start'],now,short=True)
     for tf,rows in market['bars'].items():
-        out[tf]=[{**b,'when':label(tf,b),'color':('red' if b['close']<b['open'] else 'green' if b['close']>b['open'] else 'flat')} for b in rows]
+        out[tf]=[{**{k:v for k,v in b.items() if not (tf=='D' and k in ('start','end'))},'when':label(tf,b),'color':('red' if b['close']<b['open'] else 'green' if b['close']>b['open'] else 'flat')} for b in rows]
     return {**market,'bars':out}
 
 PLAIN={'WAIT_RETRACE':'Price needs to pull back before there is a sensible entry.',
