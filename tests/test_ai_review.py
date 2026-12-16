@@ -557,3 +557,21 @@ def test_deriv_synthetics_are_24_7_and_h4_bars_close_on_utc_bins():
  with candles.market('DVR100'):
   b=a.closed_bars(h,'H4',now)
  assert pd.Timestamp(b['start'].iloc[-1])==pd.Timestamp('2026-12-10T04:00Z')   # 04:00-08:00 is done, 08:00-12:00 is still forming
+
+
+def test_message_naming_several_pairs_loads_each_pair(monkeypatch):
+ from slk import ai_review as a, store
+ now=pd.Timestamp('2026-12-16T06:39Z');state={'chat:last':'BTCUSD'};notes=[];fetched=[];asked=[]
+ monkeypatch.setattr(a,'get',lambda k,d=None:state.get(k,d));monkeypatch.setattr(a,'put',lambda k,v:state.__setitem__(k,v))
+ monkeypatch.setattr(a,'tg',lambda m,payload=None,files=None:{'chat':{'id':a.OWNER}})
+ monkeypatch.setattr(a,'notify',lambda x:notes.append(x) or {'chat':{'id':a.OWNER}})
+ monkeypatch.setattr(a,'model_catalog',lambda:{a.VISION[0]})
+ monkeypatch.setattr(store,'update',lambda pair,**k:fetched.append(pair))
+ monkeypatch.setattr(a,'packet',lambda pair,now,relaxed=False:{'pair':pair,'as_of':str(now),'closed_h1_end':str(now),'bars':{'H1':[1]}})
+ monkeypatch.setattr(a,'chart',lambda p:b'png')
+ monkeypatch.setattr(a,'chat_ask',lambda model,p,png,vision,history,q,prev,user_img=None,**kw:asked.append(p['pair']) or 'Fine. Verdict: WEAK')
+ msg='USDCAD · BUY · M↑ W↑\nUSDCHF · BUY\nGBPUSD · SELL\nNZDUSD · SELL\nAlignment only'
+ assert a.mentioned_pairs(msg)==['USDCAD','USDCHF','GBPUSD','NZDUSD'] and a.mentioned_pairs('hello world')==[]
+ a.CHATS[:]=[(None,msg)];a.answer_chats(now)
+ assert fetched==['USDCAD','USDCHF','GBPUSD','NZDUSD'] and asked==fetched     # not BTCUSD
+ assert state['chat:last']=='USDCAD' and sum('Verdict' in n for n in notes)==4
