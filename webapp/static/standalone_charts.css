@@ -119,3 +119,16 @@ body[data-standalone=charts] #replay-panel #workspace-favourites:not([hidden]){p
 body[data-standalone=charts] #replay-panel #workspace-favourites.vertical:not([hidden]){flex-direction:column;width:44px;max-width:44px}
 body[data-standalone=charts] #replay-panel #workspace-favourites .favourites-drag-handle{touch-action:none;cursor:grab;min-width:26px;width:26px;flex:0 0 26px;padding:2px;font-size:22px}
 body[data-standalone=charts] #replay-panel #workspace-favourites .favourites-drag-handle:active{cursor:grabbing}
+
+@media(max-width:850px){
+ body[data-standalone=charts] .charts-mobile-toolbar{height:94px;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:40px 44px}
+ body[data-standalone=charts] .charts-mobile-toolbar #charts-mobile-market{grid-column:span 2}
+ .charts-favourite-timeframes{grid-column:span 6;display:flex;gap:4px;overflow-x:auto;min-width:0;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+ body[data-standalone=charts] .charts-favourite-timeframes button{flex:0 0 auto;width:auto;min-width:42px;max-width:none;font-size:13px;height:36px;padding:4px 8px}
+ body[data-standalone=charts] #replay-panel,body[data-standalone=charts] #replay-panel.chart-full{bottom:118px}
+ .charts-statusbar{bottom:94px}
+ .charts-watchlist{bottom:118px}
+ body[data-standalone=charts] #replay-panel .chart-tool-content{bottom:94px}
+ body[data-standalone=charts] #replay-panel .workspace-sheet-footer{bottom:94px}
+ body[data-standalone=charts] #replay-panel #workspace-tf-sheet{bottom:99px}
+}

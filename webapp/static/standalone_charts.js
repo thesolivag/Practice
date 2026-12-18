@@ -43,7 +43,10 @@
  });
  const syncStyle=()=>styleButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String($('workspace-chart-style').value===(i?'line':'candles'))));
  document.addEventListener('replay-chart-style',syncStyle);syncStyle();
- bottom.append(mobileMarket,mobileTf,...styleButtons,draw,button(glyph('undo'),()=>$('chart-undo').click(),'Undo drawing'),button(glyph('redo'),()=>$('chart-redo').click(),'Redo drawing'),button(glyph('watch'),toggleWatchlist,'Watchlist and alerts'),button(glyph('more'),()=>moreMenu.showModal(),'More chart options'));document.body.append(bottom);
+ const tfStrip=node("nav","charts-favourite-timeframes");tfStrip.setAttribute("aria-label","Favourite timeframes");
+ const syncFavourites=()=>{tfStrip.replaceChildren();for(const source of $("workspace-timeframes").querySelectorAll("[data-tf]")){const b=button(source.textContent,()=>source.click(),"Switch to "+source.textContent);b.dataset.interval=source.dataset.tf;b.setAttribute("aria-pressed",String(source.dataset.tf===$("chart-timeframe").value));tfStrip.append(b);}if(!tfStrip.children.length)tfStrip.append(button("Star timeframes",()=>$("workspace-tf-open").click()));};
+ new MutationObserver(syncFavourites).observe($("workspace-timeframes"),{childList:true,subtree:true,attributes:true,attributeFilter:["aria-pressed"]});syncFavourites();
+ bottom.append(mobileMarket,tfStrip,mobileTf,...styleButtons,draw,button(glyph('undo'),()=>$('chart-undo').click(),'Undo drawing'),button(glyph('redo'),()=>$('chart-redo').click(),'Redo drawing'),button(glyph('watch'),toggleWatchlist,'Watchlist and alerts'),button(glyph('more'),()=>moreMenu.showModal(),'More chart options'));document.body.append(bottom);
  const moreMenu=node('dialog','charts-more-menu');moreMenu.setAttribute('aria-label','More chart options');
  const menuAction=(label,fn,icon)=>moreMenu.append(button(`${glyph(icon)}  ${label}`,()=>{moreMenu.close();fn();},label));
  menuAction('Save layout',()=>save.click(),'save');
