@@ -1280,7 +1280,8 @@
   if (standalone) window.SLKCharts = {
     api, show, openReplay, stopReplay, latestMode:true,
     state:()=>replayState,
-    priceText:p=>Number(p).toFixed(replayViewport?.precision??5),
+    priceText:p=>String(Number(Number(p).toFixed(replayViewport?.precision??5))),
+    priceAxisWidth:()=>replayViewport?.chart.priceScale("right").width()||48,
     horizontalLine:price=>{if(Number.isFinite(price)&&chartDrawings.length<50)addedDrawing({kind:"line",price});},
     drawings:()=>JSON.parse(JSON.stringify(chartDrawings)),
     restoreDrawings:items=>{chartDrawings=Array.isArray(items)?items.slice(0,200):[];chartSelected=-1;syncDrawingEditor();redrawChart();},

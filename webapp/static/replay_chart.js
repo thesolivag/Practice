@@ -5,7 +5,7 @@
     constructor(host, overlay, options) {
       this.overlay=overlay; this.options=options; this.bars=[]; this.key=null;
       const css=getComputedStyle(host.closest('#replay-panel')||host), color=k=>css.getPropertyValue(k).trim();
-      this.chart=LightweightCharts.createChart(host,{autoSize:true,layout:{background:{color:color('--bg')||'#fff'},textColor:color('--text')||'#222',attributionLogo:true},grid:{vertLines:{color:'#2a2e3960',style:2},horzLines:{color:'#2a2e3960',style:2}},rightPriceScale:{borderVisible:false,minimumWidth:48},timeScale:{timeVisible:true,secondsVisible:false,lockVisibleTimeRangeOnResize:true,rightOffset:5,borderVisible:false,tickMarkFormatter:(t,type)=>options.tick(t,type)},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{timeFormatter:t=>options.format(t)},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true},handleScale:{axisPressedMouseMove:{time:true,price:true},mouseWheel:true,pinch:true}});
+      this.chart=LightweightCharts.createChart(host,{autoSize:true,layout:{background:{color:color('--bg')||'#fff'},textColor:color('--text')||'#222',attributionLogo:true},grid:{vertLines:{color:'#2a2e3960',style:2},horzLines:{color:'#2a2e3960',style:2}},rightPriceScale:{borderVisible:false,minimumWidth:42},timeScale:{timeVisible:true,secondsVisible:false,lockVisibleTimeRangeOnResize:true,rightOffset:5,borderVisible:false,tickMarkFormatter:(t,type)=>options.tick(t,type)},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{timeFormatter:t=>options.format(t)},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true},handleScale:{axisPressedMouseMove:{time:true,price:true},mouseWheel:true,pinch:true}});
       this.series=this.chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false,priceFormat:{type:'price',precision:5,minMove:.00001}});
       this.candles=this.series;
       this.line=this.chart.addSeries(LightweightCharts.LineSeries,{color:'#568ee8',lineWidth:2,visible:false,priceFormat:{type:'price',precision:5,minMove:.00001}});
@@ -51,8 +51,8 @@
       this.schedule();
     }
     setPrecision(pair,tick){
-      const precision=Number.isFinite(tick)&&tick>0?([0,1,2,3,4,5,6,7,8].find(n=>Math.abs(tick*10**n-Math.round(tick*10**n))<1e-8)??8):(/JPY$/.test(pair)?3:/^(XAU|XAG|US[0-9]|JP[0-9]|UK[0-9]|DE[0-9]|NAS|SPX)/.test(pair)?2:5);
-      this.precision=precision;const priceFormat={type:"price",precision,minMove:Number.isFinite(tick)&&tick>0?tick:10**-precision};
+      const precision=Number.isFinite(tick)&&tick>0?([0,1,2,3,4,5,6,7,8].find(n=>Math.abs(tick*10**n-Math.round(tick*10**n))<1e-8)??8):(/JPY$/.test(pair)?3:/^(XAU|XAG|US[0-9]|JP[0-9]|UK[0-9]|DE[0-9]|NAS|SPX|BTC|ETH|LTC|BCH)/.test(pair)?2:5);
+      this.precision=precision;const priceFormat={type:"custom",formatter:p=>String(Number(Number(p).toFixed(precision))),precision,minMove:Number.isFinite(tick)&&tick>0?tick:10**-precision};
       this.candles.applyOptions({priceFormat});this.line.applyOptions({priceFormat});
     }
     setStyle(style){
