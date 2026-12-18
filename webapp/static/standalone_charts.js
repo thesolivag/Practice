@@ -37,7 +37,13 @@
  const mobileMarket=button('Market',()=>picker.showModal(),'Search chart markets');mobileMarket.id='charts-mobile-market';
  const mobileTf=button('1H',()=>$('workspace-tf-open').click(),'Choose chart timeframe');mobileTf.id='charts-mobile-timeframe';
  const draw=button(glyph('draw'),()=>{tools.open=!tools.open;},'Drawing tools');
- bottom.append(mobileMarket,mobileTf,draw,button(glyph('undo'),()=>$('chart-undo').click(),'Undo drawing'),button(glyph('redo'),()=>$('chart-redo').click(),'Redo drawing'),button(glyph('watch'),toggleWatchlist,'Watchlist and alerts'),button(glyph('more'),()=>moreMenu.showModal(),'More chart options'));document.body.append(bottom);
+ const styleButtons=['candles','line'].map(style=>{
+  const b=button('',()=>{const select=$('workspace-chart-style');select.value=style;select.dispatchEvent(new Event('change'));},style==='candles'?'Candlestick chart':'Line chart');
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(style==='candles'?'M6 2v5m0 9v6M3 7h6v9H3zM17 2v10m0 7v3M14 12h6v7h-6z':'M2 18l6-7 5 3 9-11')+'"/></svg>';return b;
+ });
+ const syncStyle=()=>styleButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String($('workspace-chart-style').value===(i?'line':'candles'))));
+ document.addEventListener('replay-chart-style',syncStyle);syncStyle();
+ bottom.append(mobileMarket,mobileTf,...styleButtons,draw,button(glyph('undo'),()=>$('chart-undo').click(),'Undo drawing'),button(glyph('redo'),()=>$('chart-redo').click(),'Redo drawing'),button(glyph('watch'),toggleWatchlist,'Watchlist and alerts'),button(glyph('more'),()=>moreMenu.showModal(),'More chart options'));document.body.append(bottom);
  const moreMenu=node('dialog','charts-more-menu');moreMenu.setAttribute('aria-label','More chart options');
  const menuAction=(label,fn,icon)=>moreMenu.append(button(`${glyph(icon)}  ${label}`,()=>{moreMenu.close();fn();},label));
  menuAction('Save layout',()=>save.click(),'save');
@@ -109,8 +115,8 @@
  priceMenu.append(addPriceAlert,addPriceLine,button('Cancel',()=>priceMenu.close()));document.body.append(priceMenu);
  const pricePlus=button('+',()=>{if(!Number.isFinite(selectedPrice))return;addPriceAlert.textContent=`Add alert on ${pair} at ${bridge.priceText(selectedPrice)}`;addPriceLine.textContent=`Draw horizontal line at ${bridge.priceText(selectedPrice)}`;addPriceAlert.setAttribute("aria-label",addPriceAlert.textContent);addPriceLine.setAttribute("aria-label",addPriceLine.textContent);priceMenu.showModal();},'Actions at selected price');
  pricePlus.className='charts-price-plus';pricePlus.hidden=true;$('replay-chart-stage').append(pricePlus);
- new ResizeObserver(()=>{pricePlus.style.right=(bridge.priceAxisWidth()+8)+'px';}).observe($('replay-chart-stage'));
- document.addEventListener('chart-price-point',e=>{if(!ready||$('chart-tool').value!=='cursor'||document.body.dataset.chartPanel)return;selectedPrice=e.detail.price;pricePlus.style.right=(bridge.priceAxisWidth()+8)+'px';pricePlus.style.top=Math.max(10,Math.min($('replay-chart-stage').clientHeight-40,e.detail.y-14))+'px';pricePlus.hidden=false;});
+ new ResizeObserver(()=>{pricePlus.style.right=(bridge.priceAxisWidth()+8+(innerWidth<=850&&!$('workspace-favourites').hidden?$('workspace-favourites').getBoundingClientRect().width+8:0))+'px';$('replay-chart-stage').style.setProperty('--chart-axis-width',bridge.priceAxisWidth()+'px');}).observe($('replay-chart-stage'));
+ document.addEventListener('chart-price-point',e=>{if(!ready||$('chart-tool').value!=='cursor'||document.body.dataset.chartPanel)return;selectedPrice=e.detail.price;pricePlus.style.right=(bridge.priceAxisWidth()+8+(innerWidth<=850&&!$('workspace-favourites').hidden?$('workspace-favourites').getBoundingClientRect().width+8:0))+'px';pricePlus.style.top=Math.max(10,Math.min($('replay-chart-stage').clientHeight-40,e.detail.y-14))+'px';pricePlus.hidden=false;});
  $('replay-chart-stage').addEventListener('contextmenu',e=>{if(!pricePlus.hidden){e.preventDefault();pricePlus.click();}});
  async function selectPair(value){if(!markets.includes(value))return;pricePlus.hidden=true;saveDrawings();pair=value;marketButton.textContent=pair;quote.textContent='';renderMarkets();$('replay-pair').value=pair;await openLatest();}
  async function openLatest(){

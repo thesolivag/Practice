@@ -98,3 +98,14 @@ body[data-standalone=charts] #replay-panel #chart-tools-panel{flex:0 0 0;height:
 .charts-startup:not([hidden]){position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--surface,#fff);color:var(--ink,#222);padding:24px;text-align:center}.charts-startup button{padding:12px 20px;border:1px solid #999;border-radius:8px}
 
 .charts-price-plus:not([hidden]){position:absolute;right:54px;z-index:12;width:30px;height:30px;padding:0;border:1px solid #888;border-radius:6px;background:var(--surface);color:var(--ink);font-size:22px}.charts-picker>button{display:block;margin:12px 0;padding:12px;max-width:100%}
+
+@media(max-width:850px){
+ body[data-standalone=charts] #replay-panel #workspace-favourites:not([hidden]){display:flex!important;position:absolute!important;inset:12px calc(var(--chart-axis-width,60px) + 8px) auto auto!important;width:auto;max-width:calc(100% - 90px);height:auto;max-height:60%;flex-direction:row;border:1px solid var(--line);border-radius:10px;padding:4px;gap:2px;background:var(--surface);overflow:auto;z-index:15}
+ body[data-standalone=charts] #replay-panel #workspace-favourites.vertical:not([hidden]){flex-direction:column;width:44px;max-width:44px}
+ body[data-standalone=charts] #replay-panel #workspace-favourites button{min-height:38px;width:36px;flex:0 0 38px}
+ body[data-standalone=charts] .charts-mobile-toolbar button{min-width:30px;flex:1 1 32px}
+ body[data-standalone=charts] .charts-mobile-toolbar #charts-mobile-market{min-width:60px;flex:0 1 72px}
+ body[data-standalone=charts] .charts-mobile-toolbar #charts-mobile-timeframe{flex:0 0 34px;margin-right:0}
+ .charts-mobile-toolbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6}
+ .charts-mobile-toolbar button[aria-pressed=true]{color:#2962ff!important;background:var(--surface3)!important;border-radius:7px}
+}

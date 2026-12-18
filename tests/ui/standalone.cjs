@@ -52,6 +52,13 @@ const root=path.resolve(__dirname,'../../webapp/static');
 
  const stage=await page.locator('#replay-chart-stage').boundingBox();assert(stage.width>250&&stage.height>400,JSON.stringify(stage));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ if(width<500){
+ const rail=await page.locator('#workspace-favourites').boundingBox();assert(rail&&rail.height>rail.width);assert(await page.locator('#workspace-favourites').evaluate(el=>el.classList.contains('vertical')));
+ await page.getByRole('button',{name:'Line chart',exact:true}).click();assert.equal(await page.locator('#workspace-chart-style').inputValue(),'line');assert.equal(await page.getByRole('button',{name:'Line chart',exact:true}).getAttribute('aria-pressed'),'true');
+ await page.getByRole('button',{name:'Candlestick chart',exact:true}).click();assert.equal(await page.locator('#workspace-chart-style').inputValue(),'candles');
+ const toolbar=await page.locator('.charts-mobile-toolbar').evaluate(el=>({scroll:el.scrollWidth,width:el.clientWidth}));assert(toolbar.scroll<=toolbar.width);
+ }
+
  assert.equal(await page.locator('.charts-header').isVisible(),width>=500);assert.equal(await page.locator('.charts-mobile-toolbar').isVisible(),width<500);
  if(width<500){await page.getByRole('button',{name:'Choose chart timeframe',exact:true}).click();await page.locator('#workspace-tf-sheet').getByRole('button',{name:'4h',exact:true}).click();}else await page.locator('#workspace-timeframes [data-tf=H4]').click();
  await page.waitForFunction(()=>document.querySelector('#chart-timeframe').value==='H4'&&!document.querySelector('#charts-latest').disabled);
