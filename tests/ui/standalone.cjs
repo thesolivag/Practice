@@ -53,7 +53,8 @@ const root=path.resolve(__dirname,'../../webapp/static');
  const stage=await page.locator('#replay-chart-stage').boundingBox();assert(stage.width>250&&stage.height>400,JSON.stringify(stage));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  if(width<500){
- const rail=await page.locator('#workspace-favourites').boundingBox();assert(rail&&rail.height>rail.width);assert(await page.locator('#workspace-favourites').evaluate(el=>el.classList.contains('vertical')));
+ const rail=await page.locator('#workspace-favourites').boundingBox();assert(rail&&rail.width>rail.height);assert(!await page.locator('#workspace-favourites').evaluate(el=>el.classList.contains('vertical')));
+ const grip=await page.getByRole('button',{name:'Drag favourite tools',exact:true}).boundingBox();await page.mouse.move(grip.x+10,grip.y+10);await page.mouse.down();await page.mouse.move(grip.x+25,grip.y+190,{steps:10});await page.mouse.up();const moved=await page.locator('#workspace-favourites').boundingBox();assert(moved.y>rail.y+100);assert(moved.width>moved.height);
  await page.getByRole('button',{name:'Line chart',exact:true}).click();assert.equal(await page.locator('#workspace-chart-style').inputValue(),'line');assert.equal(await page.getByRole('button',{name:'Line chart',exact:true}).getAttribute('aria-pressed'),'true');
  await page.getByRole('button',{name:'Candlestick chart',exact:true}).click();assert.equal(await page.locator('#workspace-chart-style').inputValue(),'candles');
  const toolbar=await page.locator('.charts-mobile-toolbar').evaluate(el=>({scroll:el.scrollWidth,width:el.clientWidth}));assert(toolbar.scroll<=toolbar.width);
@@ -74,7 +75,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
  assert.equal(created.pair,'GBPUSD');assert(created.models.includes('fourth_man'));
  assert(!await page.locator('#watch-pair option[value=DVR75]').count());
  await page.getByRole('button',{name:'Close workspace panel'}).click();
- if(width<500){await page.locator('.charts-mobile-toolbar').getByRole('button',{name:'Drawing tools',exact:true}).click();await page.locator('#workspace-tool-list [data-tool=ray]').click();}else await page.locator('#workspace-favourites [data-tool=ray]').click();await page.locator('#replay-chart-stage').click({position:{x:150,y:210}});assert.equal(await page.locator('#drawing-select option').count(),2);
+ if(width<500){await page.locator('.charts-mobile-toolbar').getByRole('button',{name:'Drawing tools',exact:true}).click();await page.locator('#workspace-tool-list [data-tool=ray]').click();}else await page.locator('#workspace-favourites [data-tool=ray]').click();await page.locator('#replay-chart-stage').click({position:{x:150,y:400}});assert.equal(await page.locator('#drawing-select option').count(),2);
  if(width<500)await page.getByRole('button',{name:'More chart options',exact:true}).click();
  await page.getByRole('button',{name:'Save layout',exact:true}).click();
  await page.reload();await page.waitForFunction(()=>document.querySelector('#drawing-select').options.length===2);
