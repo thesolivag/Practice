@@ -4,87 +4,21 @@
    "periods": [
     "M15"
    ],
-   "start": "2024-12-01",
+   "start": "2026-11-01",
    "pairs": [
-    "AUDCAD",
-    "AUDCHF",
-    "AUDJPY",
-    "AUDUSD",
-    "BTCUSD",
-    "CADCHF",
-    "CADJPY",
-    "CHFJPY",
-    "DVR25",
-    "DVR75",
-    "ETHUSD",
-    "EURCAD",
-    "EURCHF",
-    "EURGBP",
-    "EURJPY",
-    "EURNZD",
-    "EURUSD",
-    "GBPAUD",
-    "GBPCAD",
-    "GBPCHF",
-    "GBPJPY",
-    "GBPNZD",
-    "GBPUSD",
-    "JP225",
-    "NZDCAD",
-    "NZDJPY",
-    "UK100",
-    "US30",
-    "USDCAD",
-    "USDCHF",
-    "USDJPY",
-    "USTEC",
-    "XAGUSD",
-    "XAUUSD"
+    "USDCAD"
    ]
   },
   {
    "periods": [
     "M1"
    ],
-   "start": "2026-11-20",
+   "start": "2026-12-10",
    "pairs": [
-    "AUDCAD",
-    "AUDCHF",
-    "AUDJPY",
-    "AUDUSD",
-    "BTCUSD",
-    "CADCHF",
-    "CADJPY",
-    "CHFJPY",
-    "DVR25",
-    "DVR75",
-    "ETHUSD",
-    "EURCAD",
-    "EURCHF",
-    "EURGBP",
-    "EURJPY",
-    "EURNZD",
-    "EURUSD",
-    "GBPAUD",
-    "GBPCAD",
-    "GBPCHF",
-    "GBPJPY",
-    "GBPNZD",
-    "GBPUSD",
-    "JP225",
-    "NZDCAD",
-    "NZDJPY",
-    "UK100",
-    "US30",
-    "USDCAD",
-    "USDCHF",
-    "USDJPY",
-    "USTEC",
-    "XAGUSD",
-    "XAUUSD"
+    "USDCAD"
    ]
   }
  ],
- "suffix": "_paper",
- "run": 3
+ "suffix": "_paper2",
+ "run": 4
 }
