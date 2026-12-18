@@ -1,0 +1,2216 @@
+{
+ "params": "{\"min_rr\":2.0,\"entry_tfs\":[[\"M\",[\"4H\",\"1H\"]],[\"W\",[\"4H\",\"1H\"]],[\"D\",[\"4H\",\"1H\"]]],\"zone_htf_gate\":false,\"gate_h4_required\":false,\"stop_cap_fx_pips\":40,\"stop_cap_jpy_pips\":60}",
+ "results": {
+  "WR-A1": {
+   "id": "WR-A1",
+   "split": "TRAIN",
+   "pair": "EURAUD",
+   "call_type": "bias",
+   "conf": "H",
+   "signal_tf": "W",
+   "entry_tf": "W",
+   "dir": "sell",
+   "scored": true,
+   "engine_dirs": {
+    "4H": -1,
+    "D": -1,
+    "W": -1,
+    "M": 1
+   },
+   "tf_scored": true,
+   "tf_dir": -1,
+   "match_tf": true,
+   "story_dir": -1,
+   "story": {
+    "B": "D",
+    "grade": "LOW",
+    "counter": true
+   },
+   "match_story": true,
+   "story_none": false,
+   "stack_agree_WD": true,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "weekly_level",
+      "price": 1.71717,
+      "hit_any_tf": true,
+      "named_tf": "W",
+      "hit_named_tf": false,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.25,
+    "chance_rate": 0.72
+   }
+  },
+  "WR-A2": {
+   "id": "WR-A2",
+   "split": "TRAIN",
+   "pair": "EURAUD",
+   "call_type": "bias",
+   "conf": "M",
+   "signal_tf": "D",
+   "entry_tf": "D",
+   "dir": "sell",
+   "scored": true,
+   "engine_dirs": {
+    "4H": -1,
+    "D": -1,
+    "W": -1,
+    "M": 1
+   },
+   "tf_scored": true,
+   "tf_dir": -1,
+   "match_tf": true,
+   "story_dir": -1,
+   "story": {
+    "B": "D",
+    "grade": "LOW",
+    "counter": true
+   },
+   "match_story": true,
+   "story_none": false,
+   "stack_agree_WD": true,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "daily_levels",
+      "price": 1.715,
+      "hit_any_tf": false,
+      "named_tf": "D",
+      "hit_named_tf": false,
+      "hit_htf": false
+     },
+     {
+      "name": "daily_levels",
+      "price": 1.6995,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": false,
+      "hit_htf": false
+     },
+     {
+      "name": "daily_levels",
+      "price": 1.685,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": false,
+      "hit_htf": false
+     },
+     {
+      "name": "daily_levels",
+      "price": 1.6825,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": false,
+      "hit_htf": false
+     },
+     {
+      "name": "daily_levels",
+      "price": 1.68,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "daily_levels",
+      "price": 1.71279,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": false,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.34,
+    "chance_rate": 0.8975
+   }
+  },
+  "WR-A3": {
+   "id": "WR-A3",
+   "split": "TRAIN",
+   "pair": "EURAUD",
+   "call_type": "level",
+   "conf": "M",
+   "signal_tf": "D",
+   "entry_tf": "4H",
+   "dir": "sell",
+   "prices": [
+    {
+     "name": "zone",
+     "price": 1.6795,
+     "hit_any_tf": true,
+     "named_tf": null,
+     "hit_named_tf": null,
+     "hit_htf": true
+    },
+    {
+     "name": "zone",
+     "price": 1.681,
+     "hit_any_tf": true,
+     "named_tf": null,
+     "hit_named_tf": null,
+     "hit_htf": true
+    },
+    {
+     "name": "low",
+     "price": 1.66217,
+     "hit_any_tf": true,
+     "named_tf": null,
+     "hit_named_tf": null,
+     "hit_htf": false
+    }
+   ],
+   "scored": true,
+   "chance_rate_htf": 0.335,
+   "chance_rate": 0.88,
+   "loose": {
+    "prices": [
+     {
+      "name": "zone",
+      "price": 1.6795,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "zone",
+      "price": 1.681,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "low",
+      "price": 1.66217,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.66,
+    "chance_rate": 1.0
+   }
+  },
+  "WR-A5": {
+   "id": "WR-A5",
+   "split": "TRAIN",
+   "pair": "EURAUD",
+   "call_type": "trade",
+   "conf": "L",
+   "signal_tf": "4H",
+   "entry_tf": "4H",
+   "dir": "sell",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": -1,
+   "bias_dir_end": -1,
+   "dir_match_dir": false,
+   "entry_scored": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "level",
+      "price": 1.67487,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.6675,
+    "chance_rate": 1.0
+   }
+  },
+  "WR-B1": {
+   "id": "WR-B1",
+   "split": "TRAIN",
+   "pair": "GBPAUD",
+   "call_type": "bias",
+   "conf": "M",
+   "signal_tf": "W",
+   "entry_tf": "D",
+   "dir": "sell",
+   "scored": true,
+   "engine_dirs": {
+    "4H": -1,
+    "D": -1,
+    "W": -1,
+    "M": -1
+   },
+   "tf_scored": true,
+   "tf_dir": -1,
+   "match_tf": true,
+   "story_dir": -1,
+   "story": {
+    "B": "W",
+    "grade": "LOW",
+    "counter": false
+   },
+   "match_story": true,
+   "story_none": false,
+   "stack_agree_WD": true,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "daily_levels",
+      "price": 1.98,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": false,
+      "hit_htf": false
+     },
+     {
+      "name": "daily_levels",
+      "price": 1.97,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "daily_levels",
+      "price": 1.96,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "daily_levels",
+      "price": 1.95,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "recent_low",
+      "price": 1.91238,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.5625,
+    "chance_rate": 0.985
+   }
+  },
+  "WR2-E2": {
+   "id": "WR2-E2",
+   "split": "TRAIN",
+   "pair": "EURCHF",
+   "call_type": "bias",
+   "conf": "M",
+   "signal_tf": "W",
+   "entry_tf": "W",
+   "dir": "sell",
+   "scored": true,
+   "engine_dirs": {
+    "4H": -1,
+    "D": -1,
+    "W": -1,
+    "M": -1
+   },
+   "tf_scored": true,
+   "tf_dir": -1,
+   "match_tf": true,
+   "story_dir": null,
+   "story": null,
+   "match_story": false,
+   "story_none": true,
+   "stack_agree_WD": true,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "weekly_level",
+      "price": 0.93564,
+      "hit_any_tf": true,
+      "named_tf": "W",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "last_close",
+      "price": 0.909,
+      "hit_any_tf": false,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.4325,
+    "chance_rate": 0.805
+   }
+  },
+  "WR2-E4": {
+   "id": "WR2-E4",
+   "split": "TRAIN",
+   "pair": "EURCHF",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "1D",
+   "entry_tf": "4H",
+   "dir": "sell",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "zone",
+      "price": 0.915,
+      "hit_any_tf": false,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     },
+     {
+      "name": "zone",
+      "price": 0.916,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "lines",
+      "price": 0.916,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "lines",
+      "price": 0.915,
+      "hit_any_tf": false,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     },
+     {
+      "name": "lines",
+      "price": 0.913,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "lines",
+      "price": 0.9123,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     },
+     {
+      "name": "ref",
+      "price": 0.91483,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.09,
+    "chance_rate": 0.325
+   }
+  },
+  "WR2-G1": {
+   "id": "WR2-G1",
+   "split": "TRAIN",
+   "pair": "CHFJPY",
+   "call_type": "bias",
+   "conf": "M",
+   "signal_tf": "M",
+   "entry_tf": "M",
+   "dir": "buy",
+   "scored": true,
+   "engine_dirs": {
+    "4H": 1,
+    "D": 1,
+    "W": 1,
+    "M": 1
+   },
+   "tf_scored": true,
+   "tf_dir": 1,
+   "match_tf": true,
+   "story_dir": null,
+   "story": null,
+   "match_story": false,
+   "story_none": true,
+   "stack_agree_WD": true,
+   "levels_supp": {
+    "scored": false,
+    "why": "no numeric levels"
+   }
+  },
+  "WR2-G4": {
+   "id": "WR2-G4",
+   "split": "TRAIN",
+   "pair": "CHFJPY",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "1D",
+   "entry_tf": "4H",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "3D_box_top",
+      "price": 203.435,
+      "hit_any_tf": false,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.115,
+    "chance_rate": 0.62
+   }
+  },
+  "WR2-G5": {
+   "id": "WR2-G5",
+   "split": "TRAIN",
+   "pair": "CHFJPY",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "4H",
+   "entry_tf": "4H",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "scored": false,
+    "why": "no numeric levels"
+   }
+  },
+  "WR2-H2": {
+   "id": "WR2-H2",
+   "split": "TRAIN",
+   "pair": "NZDCAD",
+   "call_type": "trade",
+   "conf": "L",
+   "signal_tf": "4H",
+   "entry_tf": "4H",
+   "dir": "unknown",
+   "scored": false,
+   "why": "direction unknown",
+   "levels_supp": {
+    "scored": false,
+    "why": "no numeric levels"
+   }
+  },
+  "WR12-2": {
+   "id": "WR12-2",
+   "split": "TRAIN",
+   "pair": "CHFJPY",
+   "call_type": "level",
+   "conf": "L",
+   "signal_tf": "3H",
+   "entry_tf": "3H",
+   "dir": "unknown",
+   "prices": [
+    {
+     "name": "lines",
+     "price": 201.429,
+     "hit_any_tf": true,
+     "named_tf": null,
+     "hit_named_tf": null,
+     "hit_htf": false
+    },
+    {
+     "name": "lines",
+     "price": 199.451,
+     "hit_any_tf": true,
+     "named_tf": null,
+     "hit_named_tf": null,
+     "hit_htf": true
+    },
+    {
+     "name": "lines",
+     "price": 198.338,
+     "hit_any_tf": true,
+     "named_tf": null,
+     "hit_named_tf": null,
+     "hit_htf": false
+    }
+   ],
+   "scored": true,
+   "chance_rate_htf": 0.14,
+   "chance_rate": 0.65,
+   "loose": {
+    "prices": [
+     {
+      "name": "lines",
+      "price": 201.429,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     },
+     {
+      "name": "lines",
+      "price": 199.451,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "lines",
+      "price": 198.338,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.5625,
+    "chance_rate": 0.9475
+   }
+  },
+  "TN-E4": {
+   "id": "TN-E4",
+   "split": "TRAIN",
+   "pair": "EURJPY",
+   "call_type": "bias",
+   "conf": "L",
+   "signal_tf": "D",
+   "entry_tf": "D",
+   "dir": "sell",
+   "scored": true,
+   "engine_dirs": {
+    "4H": 1,
+    "D": -1,
+    "W": 1,
+    "M": 1
+   },
+   "tf_scored": true,
+   "tf_dir": -1,
+   "match_tf": true,
+   "story_dir": null,
+   "story": null,
+   "match_story": false,
+   "story_none": true,
+   "stack_agree_WD": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "daily_level",
+      "price": 177.185,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": false,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.145,
+    "chance_rate": 0.8125
+   }
+  },
+  "TR-A2b": {
+   "id": "TR-A2b",
+   "split": "TRAIN",
+   "pair": "AUDJPY",
+   "call_type": "trade",
+   "conf": "L",
+   "signal_tf": "4H",
+   "entry_tf": "30m",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "scored": false,
+    "why": "no numeric levels"
+   }
+  },
+  "TR-A2d": {
+   "id": "TR-A2d",
+   "split": "TRAIN",
+   "pair": "AUDJPY",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "4H",
+   "entry_tf": "30m",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "scored": false,
+    "why": "no numeric levels"
+   }
+  },
+  "TD-E2": {
+   "id": "TD-E2",
+   "split": "TRAIN",
+   "pair": "AUDJPY",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "D",
+   "entry_tf": "30m",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "daily_level",
+      "price": 92.434,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "4H_level",
+      "price": 92.4,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.2625,
+    "chance_rate": 0.9675
+   }
+  },
+  "TRS1-S": {
+   "id": "TRS1-S",
+   "split": "TRAIN",
+   "pair": "CADJPY",
+   "call_type": "trade",
+   "conf": "L",
+   "signal_tf": "4H",
+   "entry_tf": "1H",
+   "dir": "sell",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "4H_level",
+      "price": 105.15,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.2975,
+    "chance_rate": 0.9125
+   }
+  },
+  "TRS1-K": {
+   "id": "TRS1-K",
+   "split": "TRAIN",
+   "pair": "CADJPY",
+   "call_type": "trade",
+   "conf": "H",
+   "signal_tf": "W",
+   "entry_tf": "15m",
+   "dir": "sell",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "4H_level",
+      "price": 105.41,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.245,
+    "chance_rate": 0.9275
+   }
+  },
+  "TRS1-G": {
+   "id": "TRS1-G",
+   "split": "TRAIN",
+   "pair": "GBPUSD",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "1H",
+   "entry_tf": "15m",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "swept_low",
+      "price": 1.287,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     },
+     {
+      "name": "top",
+      "price": 1.2975,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.4725,
+    "chance_rate": 1.0
+   }
+  },
+  "TRS1-A": {
+   "id": "TRS1-A",
+   "split": "TRAIN",
+   "pair": "AUDUSD",
+   "call_type": "no_trade",
+   "conf": "L",
+   "signal_tf": "D",
+   "entry_tf": "1H",
+   "dir": "unknown",
+   "scored": true,
+   "n_any": 0,
+   "n_same_dir": 0,
+   "pass_any": true,
+   "pass_same": true,
+   "orders": [],
+   "levels_supp": {
+    "scored": false,
+    "why": "no numeric levels"
+   }
+  },
+  "TRS2-AU": {
+   "id": "TRS2-AU",
+   "split": "TRAIN",
+   "pair": "AUDUSD",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "4H",
+   "entry_tf": "15m",
+   "dir": "sell",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "upper",
+      "price": 0.633,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     },
+     {
+      "name": "lower",
+      "price": 0.6278,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.2,
+    "chance_rate": 0.9675
+   }
+  },
+  "TRS2-NZ": {
+   "id": "TRS2-NZ",
+   "split": "TRAIN",
+   "pair": "NZDUSD",
+   "call_type": "trade",
+   "conf": "L",
+   "signal_tf": "D",
+   "entry_tf": "30m",
+   "dir": "sell",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": false,
+   "levels_supp": {
+    "scored": false,
+    "why": "no numeric levels"
+   }
+  },
+  "TRS2-EJ": {
+   "id": "TRS2-EJ",
+   "split": "TRAIN",
+   "pair": "EURJPY",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "1H",
+   "entry_tf": "1H",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "1H_level",
+      "price": 161.92,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "swept",
+      "price": 161.45,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.5,
+    "chance_rate": 1.0
+   }
+  },
+  "TRS2-EA": {
+   "id": "TRS2-EA",
+   "split": "TRAIN",
+   "pair": "EURAUD",
+   "call_type": "no_trade",
+   "conf": "M",
+   "signal_tf": "D",
+   "entry_tf": "1H",
+   "dir": "unknown",
+   "scored": true,
+   "n_any": 0,
+   "n_same_dir": 0,
+   "pass_any": true,
+   "pass_same": true,
+   "orders": [],
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "1H",
+      "price": 1.7185,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     },
+     {
+      "name": "1H",
+      "price": 1.7054,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.1375,
+    "chance_rate": 0.7525
+   }
+  },
+  "D3-1": {
+   "id": "D3-1",
+   "split": "TRAIN",
+   "pair": "CADCHF",
+   "call_type": "bias",
+   "conf": "M",
+   "signal_tf": "W",
+   "entry_tf": "W",
+   "dir": "sell",
+   "scored": true,
+   "engine_dirs": {
+    "4H": -1,
+    "D": -1,
+    "W": -1,
+    "M": -1
+   },
+   "tf_scored": true,
+   "tf_dir": -1,
+   "match_tf": true,
+   "story_dir": -1,
+   "story": {
+    "B": "M",
+    "grade": "HIGH",
+    "counter": false
+   },
+   "match_story": true,
+   "story_none": false,
+   "stack_agree_WD": true,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "weekly_level",
+      "price": 0.57695,
+      "hit_any_tf": true,
+      "named_tf": "W",
+      "hit_named_tf": false,
+      "hit_htf": false
+     },
+     {
+      "name": "wick",
+      "price": 0.5795,
+      "hit_any_tf": false,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.3475,
+    "chance_rate": 0.7775
+   }
+  },
+  "D3-2": {
+   "id": "D3-2",
+   "split": "TRAIN",
+   "pair": "CADCHF",
+   "call_type": "level",
+   "conf": "M",
+   "signal_tf": "D",
+   "entry_tf": "D",
+   "dir": "sell",
+   "prices": [
+    {
+     "name": "daily_level",
+     "price": 0.5769,
+     "hit_any_tf": true,
+     "named_tf": "D",
+     "hit_named_tf": false,
+     "hit_htf": false
+    },
+    {
+     "name": "low",
+     "price": 0.5722,
+     "hit_any_tf": true,
+     "named_tf": null,
+     "hit_named_tf": null,
+     "hit_htf": true
+    }
+   ],
+   "scored": true,
+   "chance_rate_htf": 0.5825,
+   "chance_rate": 0.9775,
+   "loose": {
+    "prices": [
+     {
+      "name": "daily_level",
+      "price": 0.5769,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "low",
+      "price": 0.5722,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.9475,
+    "chance_rate": 1.0
+   }
+  },
+  "D3-3": {
+   "id": "D3-3",
+   "split": "TRAIN",
+   "pair": "CADCHF",
+   "call_type": "trade",
+   "conf": "H",
+   "signal_tf": "4H",
+   "entry_tf": "4H",
+   "dir": "sell",
+   "scored": true,
+   "n_same_dir_orders": 1,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": -1,
+   "bias_dir_end": -1,
+   "dir_match_dir": true,
+   "entry_scored": true,
+   "match_full": true,
+   "closest_entry_dist_pips": 1.7000000000000348,
+   "engine": {
+    "order": "O74",
+    "tf_e": "4H",
+    "model": "CM",
+    "entry": 0.57524,
+    "stop": 0.5765499999999999,
+    "target": 0.57198,
+    "rr": 2.4885496183207043,
+    "grade": "A",
+    "status": "CANCELLED_TARGET_FIRST",
+    "created": "2026-03-23 21:00:00+00:00",
+    "fill": null,
+    "r": null
+   },
+   "stop_pips_kevin": 7.900000000000684,
+   "stop_pips_engine": 13.099999999999223,
+   "tgt_pips_kevin": 30.89999999999926,
+   "tgt_pips_engine": 32.5999999999993,
+   "rr_kevin_calc": 3.911392405062859,
+   "rr_engine": 2.4885496183207043,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "upper",
+      "price": 0.577,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.585,
+    "chance_rate": 1.0
+   }
+  },
+  "D4-1": {
+   "id": "D4-1",
+   "split": "TRAIN",
+   "pair": "USDCAD",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "D",
+   "entry_tf": "4H",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": 1,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "W_target",
+      "price": 1.39172,
+      "hit_any_tf": true,
+      "named_tf": "W",
+      "hit_named_tf": false,
+      "hit_htf": false
+     },
+     {
+      "name": "D",
+      "price": 1.3675,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "D",
+      "price": 1.3693,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "4H_CM",
+      "price": 1.3725,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "4H_CM",
+      "price": 1.373,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.795,
+    "chance_rate": 1.0
+   }
+  },
+  "D4-2": {
+   "id": "D4-2",
+   "split": "TRAIN",
+   "pair": "USDCHF",
+   "call_type": "no_trade",
+   "conf": "M",
+   "signal_tf": "D",
+   "entry_tf": "4H",
+   "dir": "sell",
+   "scored": true,
+   "n_any": 0,
+   "n_same_dir": 0,
+   "pass_any": true,
+   "pass_same": true,
+   "orders": [],
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "lines",
+      "price": 0.796,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "lines",
+      "price": 0.7879,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     },
+     {
+      "name": "lines",
+      "price": 0.792,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     },
+     {
+      "name": "CM",
+      "price": 0.79187,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "CM",
+      "price": 0.79124,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.4175,
+    "chance_rate": 0.915
+   }
+  },
+  "D5-3": {
+   "id": "D5-3",
+   "split": "TRAIN",
+   "pair": "GBPCAD",
+   "call_type": "trade",
+   "conf": "H",
+   "signal_tf": "D",
+   "entry_tf": "2H",
+   "dir": "sell",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "D_level",
+      "price": 1.8499,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "4H",
+      "price": 1.85,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "4H",
+      "price": 1.8468,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "4H",
+      "price": 1.8416,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "4H",
+      "price": 1.83,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": false
+     },
+     {
+      "name": "4H",
+      "price": 1.827,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.5975,
+    "chance_rate": 0.9925
+   }
+  },
+  "D5-6": {
+   "id": "D5-6",
+   "split": "TRAIN",
+   "pair": "EURGBP",
+   "call_type": "trade",
+   "conf": "L",
+   "signal_tf": "1H",
+   "entry_tf": "2H",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "scored": false,
+    "why": "no numeric levels"
+   }
+  },
+  "D5-7": {
+   "id": "D5-7",
+   "split": "TRAIN",
+   "pair": "USDCAD",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "D",
+   "entry_tf": "4H",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": 1,
+   "dir_match_dir": false,
+   "entry_scored": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "entry_zone",
+      "price": 1.3715,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "entry_zone",
+      "price": 1.3747,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "tp_alt",
+      "price": 1.3846,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.805,
+    "chance_rate": 1.0
+   }
+  },
+  "D6-1": {
+   "id": "D6-1",
+   "split": "TRAIN",
+   "pair": "EURUSD",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "W",
+   "entry_tf": "4H",
+   "dir": "sell",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "D_swing_high",
+      "price": 1.1613,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "inducement",
+      "price": 1.159,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     },
+     {
+      "name": "low",
+      "price": 1.1403,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.4225,
+    "chance_rate": 0.95
+   }
+  },
+  "BB-E1": {
+   "id": "BB-E1",
+   "split": "TRAIN",
+   "pair": "XAUUSD",
+   "call_type": "bias",
+   "conf": "M",
+   "signal_tf": "D",
+   "entry_tf": "H4",
+   "dir": "buy",
+   "scored": false,
+   "why": "no price file (data limit)"
+  },
+  "BB-E2": {
+   "id": "BB-E2",
+   "split": "TRAIN",
+   "pair": "USDJPY",
+   "call_type": "bias",
+   "conf": "M",
+   "signal_tf": "D",
+   "entry_tf": "H4",
+   "dir": "buy",
+   "scored": true,
+   "engine_dirs": {
+    "4H": 1,
+    "D": 1,
+    "W": 1,
+    "M": 1
+   },
+   "tf_scored": true,
+   "tf_dir": 1,
+   "match_tf": true,
+   "story_dir": null,
+   "story": null,
+   "match_story": false,
+   "story_none": true,
+   "stack_agree_WD": true,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "daily_level",
+      "price": 149.6,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "daily_level",
+      "price": 149.85,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "A",
+      "price": 150.4,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "A",
+      "price": 150.55,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "B",
+      "price": 151.2,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "tap_low",
+      "price": 149.381,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.4325,
+    "chance_rate": 0.99
+   }
+  },
+  "HF-B2": {
+   "id": "HF-B2",
+   "split": "TRAIN",
+   "pair": "GBPAUD",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "D",
+   "entry_tf": "4H",
+   "dir": "sell",
+   "scored": true,
+   "n_same_dir_orders": 7,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": -1,
+   "bias_dir_end": -1,
+   "dir_match_dir": true,
+   "entry_scored": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "4H",
+      "price": 1.882,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "4H",
+      "price": 1.878,
+      "hit_any_tf": true,
+      "named_tf": "4H",
+      "hit_named_tf": true,
+      "hit_htf": true
+     },
+     {
+      "name": "crosshair",
+      "price": 1.87544,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.365,
+    "chance_rate": 0.97
+   }
+  },
+  "HF-B3": {
+   "id": "HF-B3",
+   "split": "TRAIN",
+   "pair": "USDCAD",
+   "call_type": "no_trade",
+   "conf": "L",
+   "signal_tf": "4H",
+   "entry_tf": "D",
+   "dir": "unknown",
+   "scored": true,
+   "n_any": 3,
+   "n_same_dir": 3,
+   "pass_any": false,
+   "pass_same": false,
+   "orders": [
+    {
+     "dir": 1,
+     "entry": 1.36884,
+     "created": "2026-05-13 14:00:00+00:00",
+     "status": "REPLACED"
+    },
+    {
+     "dir": 1,
+     "entry": 1.36948,
+     "created": "2026-05-13 17:00:00+00:00",
+     "status": "CANCELLED_TARGET_FIRST"
+    },
+    {
+     "dir": 1,
+     "entry": 1.36993,
+     "created": "2026-05-13 18:00:00+00:00",
+     "status": "CANCELLED_LIMITS"
+    }
+   ],
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "V_low",
+      "price": 1.36653,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "daily_KL",
+      "price": 1.3719,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": true,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.9625,
+    "chance_rate": 1.0
+   }
+  },
+  "ST-E2": {
+   "id": "ST-E2",
+   "split": "TRAIN",
+   "pair": "GBPJPY",
+   "call_type": "bias",
+   "conf": "M",
+   "signal_tf": "W",
+   "entry_tf": "D",
+   "dir": "buy",
+   "scored": true,
+   "engine_dirs": {
+    "4H": 1,
+    "D": 1,
+    "W": -1,
+    "M": -1
+   },
+   "tf_scored": true,
+   "tf_dir": -1,
+   "match_tf": false,
+   "story_dir": null,
+   "story": null,
+   "match_story": false,
+   "story_none": true,
+   "stack_agree_WD": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "weekly_level",
+      "price": 185.0,
+      "hit_any_tf": true,
+      "named_tf": "W",
+      "hit_named_tf": false,
+      "hit_htf": true
+     },
+     {
+      "name": "daily_line",
+      "price": 190.276,
+      "hit_any_tf": true,
+      "named_tf": "D",
+      "hit_named_tf": false,
+      "hit_htf": false
+     },
+     {
+      "name": "wk_low",
+      "price": 184.375,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     },
+     {
+      "name": "wk_close",
+      "price": 187.677,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.3975,
+    "chance_rate": 0.985
+   }
+  },
+  "VD-V6": {
+   "id": "VD-V6",
+   "split": "TRAIN",
+   "pair": "NZDCAD",
+   "call_type": "bias",
+   "conf": "L",
+   "signal_tf": "M",
+   "entry_tf": "4H",
+   "dir": "sell",
+   "scored": true,
+   "engine_dirs": {
+    "4H": -1,
+    "D": -1,
+    "W": 1,
+    "M": -1
+   },
+   "tf_scored": true,
+   "tf_dir": -1,
+   "match_tf": true,
+   "story_dir": null,
+   "story": null,
+   "match_story": false,
+   "story_none": true,
+   "stack_agree_WD": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "4H_line",
+      "price": 0.7843,
+      "hit_any_tf": false,
+      "named_tf": "4H",
+      "hit_named_tf": false,
+      "hit_htf": false
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.57,
+    "chance_rate": 0.9575
+   }
+  },
+  "VD-V7": {
+   "id": "VD-V7",
+   "split": "TRAIN",
+   "pair": "GBPAUD",
+   "call_type": "trade",
+   "conf": "L",
+   "signal_tf": "M",
+   "entry_tf": "4H",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 1,
+   "bias_dir_start": null,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "price_at_note",
+      "price": 1.96999,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.5325,
+    "chance_rate": 0.995
+   }
+  },
+  "KL-E3": {
+   "id": "KL-E3",
+   "split": "TRAIN",
+   "pair": "GBPUSD",
+   "call_type": "trade",
+   "conf": "M",
+   "signal_tf": "H4",
+   "entry_tf": "H4",
+   "dir": "sell",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": -1,
+   "bias_dir_end": null,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "key_level",
+      "price": 1.2372,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.47,
+    "chance_rate": 0.995
+   }
+  },
+  "KL-E4": {
+   "id": "KL-E4",
+   "split": "TRAIN",
+   "pair": "CADCHF",
+   "call_type": "level",
+   "conf": "L",
+   "signal_tf": "H4",
+   "entry_tf": "H4",
+   "dir": "sell",
+   "prices": [
+    {
+     "name": "OC",
+     "price": 0.6299,
+     "hit_any_tf": true,
+     "named_tf": null,
+     "hit_named_tf": null,
+     "hit_htf": true
+    },
+    {
+     "name": "OC",
+     "price": 0.6353,
+     "hit_any_tf": true,
+     "named_tf": null,
+     "hit_named_tf": null,
+     "hit_htf": true
+    },
+    {
+     "name": "OC",
+     "price": 0.633,
+     "hit_any_tf": true,
+     "named_tf": null,
+     "hit_named_tf": null,
+     "hit_htf": true
+    }
+   ],
+   "scored": true,
+   "chance_rate_htf": 0.43,
+   "chance_rate": 0.9625,
+   "loose": {
+    "prices": [
+     {
+      "name": "OC",
+      "price": 0.6299,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "OC",
+      "price": 0.6353,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     },
+     {
+      "name": "OC",
+      "price": 0.633,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.8575,
+    "chance_rate": 1.0
+   }
+  },
+  "KL-E5": {
+   "id": "KL-E5",
+   "split": "TRAIN",
+   "pair": "XAUUSD",
+   "call_type": "level",
+   "conf": "L",
+   "signal_tf": "1h",
+   "entry_tf": "15m",
+   "dir": "unknown",
+   "scored": false,
+   "why": "no price file (data limit)"
+  },
+  "AM-2b": {
+   "id": "AM-2b",
+   "split": "TRAIN",
+   "pair": "GBPUSD",
+   "call_type": "trade",
+   "conf": "L",
+   "signal_tf": "4H",
+   "entry_tf": "30m",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 0,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": 1,
+   "dir_match_dir": false,
+   "entry_scored": true,
+   "match_full": false,
+   "levels_supp": {
+    "prices": [
+     {
+      "name": "swept_low",
+      "price": 1.223,
+      "hit_any_tf": true,
+      "named_tf": null,
+      "hit_named_tf": null,
+      "hit_htf": true
+     }
+    ],
+    "scored": true,
+    "chance_rate_htf": 0.55,
+    "chance_rate": 1.0
+   }
+  },
+  "AM-2c": {
+   "id": "AM-2c",
+   "split": "TRAIN",
+   "pair": "GBPUSD",
+   "call_type": "trade",
+   "conf": "L",
+   "signal_tf": "4H",
+   "entry_tf": "30m",
+   "dir": "buy",
+   "scored": true,
+   "n_same_dir_orders": 1,
+   "n_opp_dir_orders": 0,
+   "bias_dir_start": null,
+   "bias_dir_end": 1,
+   "dir_match_dir": true,
+   "entry_scored": true,
+   "match_full": false,
+   "closest_entry_dist_pips": 251.09999999999965,
+   "levels_supp": {
+    "scored": false,
+    "why": "no numeric levels"
+   }
+  }
+ },
+ "fp": {
+  "TRAIN": {
+   "pair_days": 109.7,
+   "pair_weeks": 15.67,
+   "orders": 7,
+   "fp_orders": 5,
+   "fp_filled": 1,
+   "fp_orders_per_pair_week": 0.32,
+   "fp_filled_per_pair_week": 0.06,
+   "per_pair": {
+    "EURAUD": {
+     "days": 6.5,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "EURCHF": {
+     "days": 4.0,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "CHFJPY": {
+     "days": 9.0,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "NZDCAD": {
+     "days": 10.0,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "AUDJPY": {
+     "days": 1.8,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "CADJPY": {
+     "days": 0.7,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "GBPUSD": {
+     "days": 25.2,
+     "orders": 1,
+     "fp_orders": 1,
+     "fp_filled": 1
+    },
+    "AUDUSD": {
+     "days": 3.0,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "NZDUSD": {
+     "days": 0.2,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "EURJPY": {
+     "days": 0.2,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "CADCHF": {
+     "days": 1.0,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "USDCAD": {
+     "days": 17.9,
+     "orders": 3,
+     "fp_orders": 3,
+     "fp_filled": 0
+    },
+    "USDCHF": {
+     "days": 4.0,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "GBPCAD": {
+     "days": 2.5,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "EURGBP": {
+     "days": 4.0,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "EURUSD": {
+     "days": 6.0,
+     "orders": 0,
+     "fp_orders": 0,
+     "fp_filled": 0
+    },
+    "GBPAUD": {
+     "days": 13.9,
+     "orders": 3,
+     "fp_orders": 1,
+     "fp_filled": 0
+    }
+   }
+  }
+ },
+ "summary": {
+  "TRAIN": {
+   "records": 45,
+   "unscorable": 3,
+   "trade_dir": [
+    3,
+    24
+   ],
+   "trade_full": [
+    1,
+    18
+   ],
+   "no_trade_pass_any": [
+    3,
+    4
+   ],
+   "no_trade_pass_same": [
+    3,
+    4
+   ],
+   "bias_story": [
+    4,
+    10
+   ],
+   "bias_tf": [
+    9,
+    10
+   ],
+   "bias_story_none": [
+    6,
+    10
+   ],
+   "level_price_any": [
+    11,
+    11
+   ],
+   "level_price_named": [
+    0,
+    1
+   ],
+   "level_price_loose": [
+    11,
+    11
+   ],
+   "level_chance": 0.8675,
+   "level_price_htf": [
+    7,
+    11
+   ],
+   "level_chance_htf": 0.371875,
+   "supp_level_price_any": [
+    73,
+    80
+   ],
+   "supp_level_chance": 0.9073333333333334,
+   "by_conf": {
+    "H": {
+     "trade_dir": [
+      1,
+      3
+     ],
+     "trade_full": [
+      1,
+      3
+     ],
+     "bias_story": [
+      1,
+      1
+     ],
+     "no_trade_pass": [
+      0,
+      0
+     ]
+    },
+    "M": {
+     "trade_dir": [
+      1,
+      13
+     ],
+     "trade_full": [
+      0,
+      10
+     ],
+     "bias_story": [
+      3,
+      7
+     ],
+     "no_trade_pass": [
+      2,
+      2
+     ]
+    },
+    "L": {
+     "trade_dir": [
+      1,
+      8
+     ],
+     "trade_full": [
+      0,
+      5
+     ],
+     "bias_story": [
+      0,
+      2
+     ],
+     "no_trade_pass": [
+      1,
+      2
+     ]
+    }
+   }
+  }
+ }
+}

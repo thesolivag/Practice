@@ -1,0 +1,10585 @@
+[
+ {
+  "trade_id": "T002",
+  "pair": "AUDCHF",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "4H",
+   "45m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 6,
+   "n_confirmed": 2,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ]
+   ],
+   "entry_story_R": [
+    "D442B458",
+    "D451B472",
+    "D452B474"
+   ],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "D",
+    "4H"
+   ],
+   "stop_pips": 7.899999999999574
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T004",
+  "pair": "AUDUSD",
+  "dir": "sell",
+  "set": "pre",
+  "outcome": "W",
+  "r": 8.674074074074314,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "4H",
+   "1H"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 6,
+   "n_confirmed": 4,
+   "alive": [
+    "W91S517",
+    "D454S519"
+   ],
+   "gate_fail": [
+    "W",
+    "D"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ]
+   ],
+   "entry_story_R": [
+    "D454S519"
+   ],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "1H",
+    "1H"
+   ],
+   "stop_pips": 13.499999999999623
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T007",
+  "pair": "AUDUSD",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "W",
+  "r": 5.0791366906474416,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "1D",
+   "45m"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 5,
+   "n_confirmed": 1,
+   "alive": [
+    "M20B516"
+   ],
+   "gate_fail": [
+    "D",
+    "4H"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ]
+   ],
+   "entry_story_R": [
+    "D442B505",
+    "D444B506",
+    "W90B509"
+   ],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [],
+   "stop_pips": 13.900000000000023
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T009",
+  "pair": "GBPUSD",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "W",
+  "r": 9.830357142859171,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "1D",
+   "30m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 3,
+   "n_confirmed": 1,
+   "alive": [],
+   "ended": [
+    "invalidated_B_close_beyond_K"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [],
+   "stop_pips": 11.199999999997878
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T086",
+  "pair": "GBPAUD",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "4H",
+   "45m",
+   "15m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 3,
+   "n_confirmed": 2,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "1H",
+    "1H",
+    "30m",
+    "30m",
+    "30m",
+    "30m",
+    "15m"
+   ],
+   "stop_pips": 9.999999999998899
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T110",
+  "pair": "USDJPY",
+  "dir": "sell",
+  "set": "pre",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "1D",
+   "4H",
+   "1H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 4,
+   "n_confirmed": 3,
+   "alive": [],
+   "ended": [
+    "done_final_target",
+    "invalidated_by_opposite"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "W",
+     "A"
+    ],
+    [
+     "W",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [
+    "D699S759"
+   ],
+   "target_liq": [
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "D"
+   ],
+   "stop_pips": 10.900000000000887
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T112",
+  "pair": "XAUUSD",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "W",
+  "r": 3.163844901082742,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "4H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 4,
+   "n_confirmed": 4,
+   "alive": [],
+   "ended": [
+    "done_final_target",
+    "done_replaced_same_dir",
+    "invalidated_B_close_beyond_K"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ],
+    [
+     "D",
+     "close"
+    ],
+    [
+     "D",
+     "wick"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "OC_BEAR"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [
+    "D689B682",
+    "D690B684",
+    "D691B685"
+   ],
+   "target_liq": [
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "D"
+   ],
+   "stop_pips": 115.25290000000041
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T120",
+  "pair": "AUDJPY",
+  "dir": "sell",
+  "set": "pre",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "1H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 1,
+   "n_confirmed": 1,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "M",
+     "V"
+    ],
+    [
+     "W",
+     "V"
+    ],
+    [
+     "D",
+     "OC_BULL"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "4H",
+    "1H",
+    "30m",
+    "15m"
+   ],
+   "stop_pips": 7.0140000000009195
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T122",
+  "pair": "EURUSD",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "W",
+  "r": 3.27868852459017,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "2H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 6,
+   "n_confirmed": 3,
+   "alive": [],
+   "ended": [
+    "done_final_target",
+    "invalidated_B_close_beyond_K"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "W",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [
+    "W141B839",
+    "D709B852"
+   ],
+   "target_liq": [
+    [
+     "D",
+     "unswept_wick"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "D",
+    "4H",
+    "2H",
+    "2H",
+    "1H",
+    "1H",
+    "1H",
+    "30m",
+    "30m",
+    "30m",
+    "30m"
+   ],
+   "stop_pips": 36.599999999999966
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T126",
+  "pair": "EURCHF",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "2H"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 5,
+   "n_confirmed": 4,
+   "alive": [
+    "D712B876"
+   ],
+   "gate_fail": [
+    "D"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "M",
+     "V"
+    ],
+    [
+     "W",
+     "OC_BEAR"
+    ],
+    [
+     "W",
+     "V"
+    ],
+    [
+     "D",
+     "OC_BULL"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "4H",
+    "2H",
+    "1H"
+   ],
+   "stop_pips": 10.199999999999099
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T131",
+  "pair": "EURGBP",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "1W",
+   "1D",
+   "4H"
+  ],
+  "stage": "match",
+  "det": {
+   "level_hit": true,
+   "n_story": 4,
+   "n_confirmed": 3,
+   "alive": [
+    "D716B893"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ],
+    [
+     "D",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "W",
+     "A"
+    ],
+    [
+     "W",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [
+    "D698B865",
+    "D705B874",
+    "D706B877"
+   ],
+   "entry_story_K": [
+    "D715B891",
+    "D716B893"
+   ],
+   "target_liq": [
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "D",
+    "D",
+    "4H",
+    "4H",
+    "4H"
+   ],
+   "stop_pips": 21.299999999999653
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T136",
+  "pair": "USDJPY",
+  "dir": "sell",
+  "set": "pre",
+  "outcome": "W",
+  "r": 2.218253799779245,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "4H"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 5,
+   "n_confirmed": 2,
+   "alive": [
+    "D717S785"
+   ],
+   "gate_fail": [
+    "W",
+    "D"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ],
+    [
+     "D",
+     "wick"
+    ],
+    [
+     "D",
+     "wick"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "W",
+     "V"
+    ],
+    [
+     "W",
+     "V"
+    ],
+    [
+     "W",
+     "A"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ]
+   ],
+   "entry_story_R": [
+    "D699S759"
+   ],
+   "entry_story_K": [
+    "D699S759",
+    "W141S762",
+    "D704S765",
+    "D707S769",
+    "D708S770",
+    "D709S772",
+    "W143S775"
+   ],
+   "target_liq": [
+    [
+     "D",
+     "unswept_wick"
+    ],
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "unswept_wick"
+    ],
+    [
+     "4H",
+     "unswept_wick"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "D",
+    "D",
+    "D",
+    "D",
+    "4H",
+    "4H",
+    "4H",
+    "4H",
+    "2H",
+    "2H"
+   ],
+   "stop_pips": 94.21600000000012
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T138",
+  "pair": "GBPUSD",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "15m",
+   "1H"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 5,
+   "n_confirmed": 4,
+   "alive": [
+    "D720B841"
+   ],
+   "gate_fail": [
+    "W"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "W",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [
+    "D720B841"
+   ],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ],
+    [
+     "15m",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [
+    "4H",
+    "2H",
+    "2H",
+    "1H",
+    "1H",
+    "1H",
+    "1H",
+    "30m",
+    "30m"
+   ],
+   "stop_pips": 10.999999999998789
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T149",
+  "pair": "EURJPY",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "W",
+  "r": 7.937500000001027,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "30m",
+   "15m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 4,
+   "n_confirmed": 1,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [
+    "30m",
+    "30m"
+   ],
+   "stop_pips": 6.399999999999295
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T154",
+  "pair": "USDCAD",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "2H"
+  ],
+  "stage": "match",
+  "det": {
+   "level_hit": true,
+   "n_story": 4,
+   "n_confirmed": 4,
+   "alive": []
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "D",
+    "2H",
+    "2H",
+    "1H",
+    "30m"
+   ],
+   "stop_pips": 5.299999999999194
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T202",
+  "pair": "GBPCHF",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "W",
+  "r": 5.494117647058655,
+  "split": "TEST",
+  "chart_tfs": [
+   "15m",
+   "1H",
+   "30m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 4,
+   "n_confirmed": 1,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "D",
+    "4H",
+    "1H",
+    "30m",
+    "15m"
+   ],
+   "stop_pips": 8.500000000000174
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T219",
+  "pair": "AUDCHF",
+  "dir": "buy",
+  "set": "pre",
+  "outcome": "W",
+  "r": 8.409836065573908,
+  "split": "TEST",
+  "chart_tfs": [
+   "4H"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 5,
+   "n_confirmed": 4,
+   "alive": [
+    "W166B955",
+    "D834B963"
+   ],
+   "gate_fail": [
+    "D",
+    "4H"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "unswept_wick"
+    ],
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "unswept_wick"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "2H"
+   ],
+   "stop_pips": 6.099999999999994
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T032",
+  "pair": "CHFJPY",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "W",
+  "r": 15.872000000000071,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "1D",
+   "4H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 5,
+   "n_confirmed": 3,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [],
+   "entry_engine_level": [
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [],
+   "stop_swing": [
+    "4H",
+    "2H",
+    "1H"
+   ],
+   "stop_pips": 12.5
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T080",
+  "pair": "USDCHF",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "W",
+  "r": 8.142857142856645,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "30m",
+   "15m",
+   "5m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 5,
+   "n_confirmed": 1,
+   "alive": [],
+   "ended": [
+    "invalidated_B_close_beyond_K"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [],
+   "entry_engine_level": [
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "4H"
+   ],
+   "stop_pips": 7.000000000000339
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T111",
+  "pair": "EURUSD",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "15m"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 4,
+   "n_confirmed": 1,
+   "alive": [
+    "W142S844"
+   ],
+   "gate_fail": [
+    "W",
+    "D"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "W",
+     "OC_BULL"
+    ],
+    [
+     "D",
+     "OC_BEAR"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ]
+   ],
+   "entry_story_R": [
+    "D697S833"
+   ],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "unswept_wick"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "2H",
+    "30m",
+    "15m",
+    "15m"
+   ],
+   "stop_pips": 8.099999999999774
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T113",
+  "pair": "XAUUSD",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "W",
+  "r": 10.257575757575164,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "15m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 4,
+   "n_confirmed": 4,
+   "alive": [],
+   "ended": [
+    "done_final_target",
+    "done_replaced_same_dir",
+    "invalidated_B_close_beyond_K"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ],
+    [
+     "D",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [],
+   "stop_swing": [
+    "4H",
+    "2H",
+    "2H",
+    "1H",
+    "1H",
+    "30m",
+    "15m",
+    "15m"
+   ],
+   "stop_pips": 33.00000000000182
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T132",
+  "pair": "AUDUSD",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "1H"
+  ],
+  "stage": "stop",
+  "det": {
+   "level_hit": true,
+   "n_story": 6,
+   "n_confirmed": 4,
+   "alive": [
+    "W144B855"
+   ],
+   "rejects": [
+    "stop_cap"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ],
+    [
+     "4H",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "M",
+     "A"
+    ],
+    [
+     "W",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [],
+   "stop_pips": 5.1000000000001044
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T137",
+  "pair": "GBPUSD",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "45m",
+   "15m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 5,
+   "n_confirmed": 1,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "D",
+    "4H",
+    "2H"
+   ],
+   "stop_pips": 12.300000000000644
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T143",
+  "pair": "EURJPY",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "W",
+  "r": 6.560606060605702,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "1H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 7,
+   "n_confirmed": 5,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "1H",
+    "30m",
+    "30m",
+    "30m",
+    "30m",
+    "15m"
+   ],
+   "stop_pips": 6.60000000000025
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T145",
+  "pair": "NZDCAD",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "15m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 3,
+   "n_confirmed": 1,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "2H",
+    "1H",
+    "1H",
+    "1H",
+    "30m",
+    "30m",
+    "15m"
+   ],
+   "stop_pips": 5.299999999999194
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T148",
+  "pair": "EURNZD",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "W",
+  "r": 19.8404255319162,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "45m",
+   "15m"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 4,
+   "n_confirmed": 3,
+   "alive": [
+    "D757B858"
+   ],
+   "gate_fail": [
+    "4H"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "unswept_wick"
+    ],
+    [
+     "2H",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [],
+   "stop_pips": 9.399999999999409
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T165",
+  "pair": "GBPAUD",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "W",
+  "r": 7.922330097090292,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "1H",
+   "5m",
+   "30m"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 5,
+   "n_confirmed": 4,
+   "alive": [
+    "D772B856"
+   ],
+   "gate_fail": [
+    "W",
+    "4H"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "wick"
+    ],
+    [
+     "D",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "OC_BULL"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "unswept_wick"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [
+    "4H",
+    "2H",
+    "1H",
+    "1H",
+    "30m",
+    "30m",
+    "30m",
+    "30m",
+    "15m",
+    "15m",
+    "15m"
+   ],
+   "stop_pips": 10.299999999996423
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T166",
+  "pair": "CADJPY",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "W",
+  "r": 8.560000000000432,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "15m",
+   "30m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 3,
+   "n_confirmed": 2,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "unswept_wick"
+    ],
+    [
+     "15m",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [
+    "1H",
+    "30m",
+    "15m"
+   ],
+   "stop_pips": 9.999999999999432
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T169",
+  "pair": "EURCHF",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TRAIN",
+  "chart_tfs": [
+   "15m",
+   "1H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 5,
+   "n_confirmed": 4,
+   "alive": [],
+   "ended": [
+    "done_final_target",
+    "done_replaced_same_dir"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [
+    "D762B956"
+   ],
+   "entry_story_K": [
+    "D774B970"
+   ],
+   "target_liq": [
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "unswept_wick"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "4H",
+    "4H",
+    "2H",
+    "2H",
+    "2H",
+    "1H",
+    "1H",
+    "1H",
+    "30m",
+    "30m",
+    "30m",
+    "30m",
+    "30m",
+    "15m",
+    "15m",
+    "15m",
+    "15m",
+    "15m"
+   ],
+   "stop_pips": 3.9000000000000146
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T173",
+  "pair": "CHFJPY",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "2H",
+   "30m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 2,
+   "n_confirmed": 2,
+   "alive": [],
+   "ended": [
+    "done_replaced_same_dir",
+    "invalidated_B_close_beyond_K"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "unswept_wick"
+    ],
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "unswept_wick"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "D",
+    "4H",
+    "30m",
+    "30m",
+    "15m"
+   ],
+   "stop_pips": 11.400000000000432
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T181",
+  "pair": "GBPCAD",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "15m",
+   "45m",
+   "1H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 7,
+   "n_confirmed": 4,
+   "alive": [],
+   "ended": [
+    "done_final_target",
+    "done_replaced_same_dir"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "W",
+     "V"
+    ],
+    [
+     "W",
+     "A"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [
+    "W155S834"
+   ],
+   "target_liq": [
+    [
+     "4H",
+     "unswept_wick"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "unswept_wick"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [
+    "2H",
+    "2H",
+    "1H",
+    "1H",
+    "30m",
+    "30m",
+    "15m",
+    "15m",
+    "15m",
+    "15m",
+    "15m"
+   ],
+   "stop_pips": 7.099999999999884
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T182",
+  "pair": "USDJPY",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "45m",
+   "15m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 6,
+   "n_confirmed": 4,
+   "alive": [],
+   "ended": [
+    "done_final_target",
+    "done_replaced_same_dir"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ]
+   ],
+   "entry_story_R": [
+    "D781B857",
+    "D782B858"
+   ],
+   "entry_story_K": [
+    "D782B858"
+   ],
+   "target_liq": [
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "unswept_wick"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "4H"
+   ],
+   "stop_pips": 9.499999999999886
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T201",
+  "pair": "NZDJPY",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "W",
+  "r": 7.693877551020538,
+  "split": "TEST",
+  "chart_tfs": [
+   "1H"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 1,
+   "n_confirmed": 1,
+   "alive": [
+    "M36B867"
+   ],
+   "gate_fail": [
+    "4H"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [],
+   "entry_engine_level": [
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "4H",
+    "2H",
+    "1H",
+    "1H",
+    "30m",
+    "15m",
+    "15m"
+   ],
+   "stop_pips": 9.799999999999898
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T218",
+  "pair": "AUDJPY",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "4H",
+   "30m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 4,
+   "n_confirmed": 4,
+   "alive": [],
+   "ended": [
+    "done_final_target",
+    "done_replaced_same_dir"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [
+    "D834B904"
+   ],
+   "target_liq": [
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "4H",
+    "1H",
+    "30m",
+    "30m",
+    "15m",
+    "15m",
+    "15m"
+   ],
+   "stop_pips": 10.899999999999466
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T229",
+  "pair": "NZDUSD",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "1H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 2,
+   "n_confirmed": 1,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "W",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "unswept_wick"
+    ],
+    [
+     "4H",
+     "unswept_wick"
+    ],
+    [
+     "2H",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [
+    "2H"
+   ],
+   "stop_pips": 9.200000000000319
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T247",
+  "pair": "GBPNZD",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "15m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 7,
+   "n_confirmed": 5,
+   "alive": [],
+   "ended": [
+    "done_final_target",
+    "invalidated_by_opposite"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [],
+   "entry_engine_level": [
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "unswept_wick"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "2H",
+    "1H",
+    "1H",
+    "30m",
+    "15m"
+   ],
+   "stop_pips": 16.500000000001513
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T249",
+  "pair": "CADCHF",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "30m",
+   "1H"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 7,
+   "n_confirmed": 6,
+   "alive": [
+    "W177B1109",
+    "D879B1111"
+   ],
+   "gate_fail": [
+    "W"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "W",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ]
+   ],
+   "entry_story_R": [
+    "W174B1081",
+    "D864B1083",
+    "D865B1085",
+    "D879B1111"
+   ],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [
+    "4H",
+    "4H",
+    "2H",
+    "2H",
+    "2H",
+    "1H",
+    "1H",
+    "30m",
+    "30m",
+    "30m",
+    "30m"
+   ],
+   "stop_pips": 5.7000000000007045
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T252",
+  "pair": "CADJPY",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "1H"
+  ],
+  "stage": "match",
+  "det": {
+   "level_hit": true,
+   "n_story": 2,
+   "n_confirmed": 2,
+   "alive": [
+    "D880B949"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ]
+   ],
+   "entry_story_R": [
+    "D880B949"
+   ],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [
+    "2H",
+    "2H",
+    "2H",
+    "1H"
+   ],
+   "stop_pips": 8.70000000000033
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T266",
+  "pair": "GBPAUD",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "W",
+  "r": 8.355263157893514,
+  "split": "TEST",
+  "chart_tfs": [
+   "15m",
+   "45m",
+   "30m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 3,
+   "n_confirmed": 3,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "15m",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "unswept_wick"
+    ],
+    [
+     "4H",
+     "unswept_wick"
+    ],
+    [
+     "2H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [
+    "2H",
+    "1H",
+    "30m",
+    "15m"
+   ],
+   "stop_pips": 7.600000000000939
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T269",
+  "pair": "USDCHF",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "1H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 2,
+   "n_confirmed": 2,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "wick"
+    ],
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "W",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "unswept_wick"
+    ],
+    [
+     "4H",
+     "unswept_wick"
+    ],
+    [
+     "4H",
+     "unswept_wick"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "unswept_wick"
+    ],
+    [
+     "2H",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [
+    "4H",
+    "2H",
+    "2H",
+    "1H",
+    "1H",
+    "30m",
+    "30m"
+   ],
+   "stop_pips": 5.5000000000005045
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T272",
+  "pair": "EURNZD",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "2H",
+   "1H",
+   "30m"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 8,
+   "n_confirmed": 5,
+   "alive": [],
+   "ended": [
+    "done_final_target",
+    "done_replaced_same_dir"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "D",
+     "close"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "wick"
+    ],
+    [
+     "30m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ]
+   ],
+   "entry_story_R": [
+    "D884S1017"
+   ],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "4H",
+    "4H",
+    "2H",
+    "1H",
+    "30m"
+   ],
+   "stop_pips": 15.600000000000058
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T281",
+  "pair": "GBPJPY",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "2H",
+   "1H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 4,
+   "n_confirmed": 2,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "wick"
+    ],
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "2H",
+     "wick"
+    ],
+    [
+     "2H",
+     "close"
+    ],
+    [
+     "1H",
+     "wick"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [],
+   "stop_swing": [
+    "D",
+    "4H",
+    "2H",
+    "1H",
+    "1H",
+    "30m"
+   ],
+   "stop_pips": 13.2000000000005
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T286",
+  "pair": "AUDUSD",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "W",
+  "r": 7.27868852459017,
+  "split": "TEST",
+  "chart_tfs": [
+   "1H",
+   "5m"
+  ],
+  "stage": "alignment",
+  "det": {
+   "level_hit": true,
+   "n_story": 7,
+   "n_confirmed": 5,
+   "alive": [
+    "W190S1137",
+    "D945S1139"
+   ],
+   "gate_fail": [
+    "W"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "30m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [
+    "D940S1132",
+    "D942S1134",
+    "D945S1139"
+   ],
+   "target_liq": [
+    [
+     "D",
+     "unswept_wick"
+    ],
+    [
+     "4H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "D",
+    "4H",
+    "4H",
+    "2H",
+    "2H",
+    "1H"
+   ],
+   "stop_pips": 6.099999999999994
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T296",
+  "pair": "XAUUSD",
+  "dir": "buy",
+  "set": "live",
+  "outcome": "L",
+  "r": -1.0,
+  "split": "TEST",
+  "chart_tfs": [
+   "4H"
+  ],
+  "stage": "breakout",
+  "det": {
+   "level_hit": true,
+   "n_story": 3,
+   "n_confirmed": 0,
+   "alive": [],
+   "pending": [
+    "IDLE",
+    "REJECTED_PENDING_BO",
+    "abandon_B_close_beyond_K"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [],
+   "entry_engine_level": [
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "4H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "2H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "30m",
+    "15m"
+   ],
+   "stop_pips": 84.399999999996
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T298",
+  "pair": "EURUSD",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "W",
+  "r": 10.88888888888898,
+  "split": "TEST",
+  "chart_tfs": [
+   "4H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 3,
+   "n_confirmed": 2,
+   "alive": [],
+   "ended": [
+    "done_final_target"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "wick"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [
+    "D1000S1221"
+   ],
+   "target_liq": [
+    [
+     "1H",
+     "unswept_wick"
+    ],
+    [
+     "1H",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "unswept_wick"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "30m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ],
+    [
+     "15m",
+     "swing_close"
+    ]
+   ],
+   "stop_swing": [
+    "4H",
+    "4H",
+    "2H"
+   ],
+   "stop_pips": 5.399999999999849
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": true,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ },
+ {
+  "trade_id": "T299",
+  "pair": "GBPUSD",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "W",
+  "r": 12.105263157896905,
+  "split": "TEST",
+  "chart_tfs": [
+   "4H"
+  ],
+  "stage": "lifecycle",
+  "det": {
+   "level_hit": true,
+   "n_story": 5,
+   "n_confirmed": 2,
+   "alive": [],
+   "ended": [
+    "done_replaced_same_dir",
+    "invalidated_by_opposite"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "4H",
+     "close"
+    ],
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ],
+    [
+     "15m",
+     "wick"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "W",
+     "V"
+    ],
+    [
+     "D",
+     "V"
+    ],
+    [
+     "D",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "V"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "A"
+    ]
+   ],
+   "entry_story_R": [
+    "D997S1222"
+   ],
+   "entry_story_K": [],
+   "target_liq": [
+    [
+     "D",
+     "unswept_wick"
+    ]
+   ],
+   "stop_swing": [
+    "D",
+    "4H"
+   ],
+   "stop_pips": 7.599999999998719
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": true,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   }
+  ]
+ },
+ {
+  "trade_id": "T304",
+  "pair": "EURCAD",
+  "dir": "sell",
+  "set": "live",
+  "outcome": "W",
+  "r": 5.694117647058654,
+  "split": "TEST",
+  "chart_tfs": [
+   "15m",
+   "1H"
+  ],
+  "stage": "entry_zone",
+  "det": {
+   "level_hit": true,
+   "n_story": 3,
+   "n_confirmed": 3,
+   "alive": [
+    "M47S1268"
+   ],
+   "rejects": [
+    "stop_cap",
+    "zone_used",
+    "stop_cap",
+    "zone_used"
+   ]
+  },
+  "anchors": {
+   "entry_bo_retest": [
+    [
+     "1H",
+     "close"
+    ],
+    [
+     "30m",
+     "close"
+    ],
+    [
+     "15m",
+     "close"
+    ]
+   ],
+   "entry_engine_level": [
+    [
+     "4H",
+     "A"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BULL"
+    ],
+    [
+     "4H",
+     "OC_BEAR"
+    ]
+   ],
+   "entry_story_R": [],
+   "entry_story_K": [],
+   "target_liq": [],
+   "stop_swing": [
+    "1H",
+    "15m"
+   ],
+   "stop_pips": 8.500000000000174
+  },
+  "ctrl": [
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": false
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": false,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": false,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": true
+   },
+   {
+    "entry_bo_retest": true,
+    "entry_story_R": false,
+    "entry_story_K": false,
+    "target_liq": true,
+    "stop_swing": false
+   }
+  ]
+ }
+]

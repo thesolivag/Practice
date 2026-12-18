@@ -1,0 +1,24 @@
+{
+ "full": [
+  {
+   "periods": [
+    "M15"
+   ],
+   "start": "2026-11-01",
+   "pairs": [
+    "USDCAD"
+   ]
+  },
+  {
+   "periods": [
+    "M1"
+   ],
+   "start": "2026-12-10",
+   "pairs": [
+    "USDCAD"
+   ]
+  }
+ ],
+ "suffix": "_paper2",
+ "run": 4
+}

@@ -1,0 +1,130 @@
+[
+ {
+  "pair": "EURUSD",
+  "cut": "2023-09-15",
+  "full": 25,
+  "truncated": 25,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "EURUSD",
+  "cut": "2024-06-12",
+  "full": 58,
+  "truncated": 58,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "EURUSD",
+  "cut": "2025-03-19",
+  "full": 81,
+  "truncated": 81,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "EURUSD",
+  "cut": "2026-02-11",
+  "full": 108,
+  "truncated": 108,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "GBPJPY",
+  "cut": "2023-09-15",
+  "full": 26,
+  "truncated": 26,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "GBPJPY",
+  "cut": "2024-06-12",
+  "full": 46,
+  "truncated": 46,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "GBPJPY",
+  "cut": "2025-03-19",
+  "full": 60,
+  "truncated": 60,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "GBPJPY",
+  "cut": "2026-02-11",
+  "full": 94,
+  "truncated": 94,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "AUDCAD",
+  "cut": "2023-09-15",
+  "full": 21,
+  "truncated": 21,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "AUDCAD",
+  "cut": "2024-06-12",
+  "full": 46,
+  "truncated": 46,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "AUDCAD",
+  "cut": "2025-03-19",
+  "full": 65,
+  "truncated": 65,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "AUDCAD",
+  "cut": "2026-02-11",
+  "full": 88,
+  "truncated": 88,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "XAUUSD",
+  "cut": "2023-09-15",
+  "full": 16,
+  "truncated": 16,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "XAUUSD",
+  "cut": "2024-06-12",
+  "full": 32,
+  "truncated": 32,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "XAUUSD",
+  "cut": "2025-03-19",
+  "full": 48,
+  "truncated": 48,
+  "only_full": 0,
+  "only_truncated": 0
+ },
+ {
+  "pair": "XAUUSD",
+  "cut": "2026-02-11",
+  "full": 86,
+  "truncated": 86,
+  "only_full": 0,
+  "only_truncated": 0
+ }
+]

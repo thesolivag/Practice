@@ -1,0 +1,839 @@
+[0.1-12.1] Okay, so now the essence of this zoom is just to explain what consistency rule is and how it works.
+[12.1-21.1] Now, the truth is that a lot of them will not want you to know why it works.
+[21.1-41.0] I know why I'm saying it, but I'm not under any obligation not to inform you about it, but one thing you should know is that in life genera, in life genera, something that you really do not understand, it is very, very, very difficult to succeed there.
+[41.0-50.0] Now, I'm not going to tell you if consistency rule is bad or if it is good, but I'm just going to explain it to you.
+[50.0-61.7] And then you are going to decide by yourself if it is bad or if it is good.
+[61.7-79.1] So you use consistency rule and a lot of people do fail accounts that ask consistency rule probably because they do not know how to go about it.
+[79.1-98.1] Now, the truth is that accounts with consistency rule is not really difficult to pass, is not difficult to pass, but when you do not understand it, when you do not understand it, it becomes very, very difficult and sometimes impossible.
+[98.1-102.1] Now, I'm going to give an example.
+[103.1-107.1] Now, let's say, let me get a paper.
+[107.1-137.1] Now, let's say a little student or little kids were giving, let's say a little student were giving 20 biscuits to eat 20 or 20 biscuits.
+[137.1-165.7] Now, you do not tell them how to eat that biscuit, but the thing is that out of that 20, out of that 20, if a student decide to eat that 20 biscuits that very day, like decide to eat that 20 biscuits that very day, the next day do you think they will have anything to eat?
+[165.7-166.7] No.
+[167.7-168.7] So you know have anything to eat.
+[168.7-179.7] Now, let's say there's another student, there's another student out of that 20 biscuits decide to eat that biscuit 44 in a day.
+[179.7-186.4] How many days will it take that student to eat that biscuit?
+[186.4-188.4] Five days, are we?
+[188.4-189.4] Five days.
+[189.4-194.4] Now, you see that one of them has something to eat for just one day.
+[194.4-199.4] And the other have something to eat for just about five days.
+[199.4-216.4] Now, these two students or these two kids, which of them do you think has a better conservation or a better method of eating that biscuit so that they will not starve?
+[216.4-219.4] The one that ate his own for five days, are we?
+[219.4-220.4] Yes.
+[220.4-224.4] Now, these are actually about consistent zero.
+[224.4-235.4] Now, consistent zero, consistent zero benefits both you as a trader and please use our talking.
+[235.4-241.4] Consistent zero benefits both you as a trader and also protects the firms.
+[241.4-245.4] Now, this is how it works, this is how it works.
+[245.4-261.4] The downside about consistent zero is that when you trade consistent zero, a firm with a consistent zero, you will not be able to pass your accounts with just one treat or just one day.
+[261.4-263.4] You will not be able to do that.
+[263.4-272.4] Just like that student that you give that 20 piece of biscuit so you will not be able to pass it one day or in one treat.
+[272.4-284.4] And the reason is because, you know, some firms as this rule of gambling or whatever you do to bet all your profit target on a particular trade.
+[284.4-288.4] So, it's also a way for them to remove that practice.
+[288.4-293.4] Now, when they have consistent zero, it tells you that you cannot eat all the biscuits one day.
+[293.4-297.4] Instead, you need to take them little by little.
+[297.4-308.4] Now, what this does is that you as a trader, you as a trader, consistent zero makes you not to over risk.
+[308.4-322.4] Now, the downside is that you cannot trade, you cannot pass your trade in one day, you cannot pass your account in one day or pass your account with just one treat.
+[322.4-324.4] That is just the downside.
+[324.4-336.8] And then maybe if you are this kind of person that targets very big profit, you cannot do it in one trade.
+[336.8-344.8] But the good side of consistent zero is that consistent zero, it helps you to not over risk.
+[344.8-352.5] Now, when you don't over risk, you keep your account for a longer period of time.
+[352.5-367.5] You keep your account for a longer period of time and it helps you to stay consistent in terms of your trading, not just that when you have just one big win, you are done.
+[367.5-375.5] But when you break your own little by little, little by little, little by little, you become consistent over time.
+[375.5-385.5] Now, but the problem is that something as a 40% consistent zero, 20% consistent zero and 30% consistent zero.
+[385.5-394.5] Now, the thing is that these things, these different level of consistent zero overall, they are not really bad.
+[394.5-395.5] They are not really bad.
+[395.5-405.5] What it does for you is that they keep your accounts for a longer time, help you to stay consistent and also protect you from over risking your account.
+[405.5-409.5] But when people get it wrong, it's the calculation, the calculation.
+[409.5-415.5] Now, in fact, consistent zero helps you to become a better trader.
+[415.5-416.5] I'm going to explain.
+[416.5-423.5] Now, I'm not saying this because I'm trying to sell an account that has consistent zero for you.
+[423.5-429.5] If you remember, sometime ago, when I was still with Fundy Pips, I put out this question.
+[429.5-433.5] I think I posted it on the telegram and also on Twitter.
+[433.5-437.5] And I explained that consistent zero overall, they are not really bad.
+[437.5-443.5] They favor the trader more, but just that people do not understand how it works.
+[443.5-452.5] Now, if you want to trade an account with consistent zero, let me use this mavin, buy an appellator to make an example for you.
+[452.5-464.2] Now, that accounts during your evaluation phase, there is no consistent zero and there is no minimum trading days.
+[464.2-470.2] So it means that you can just trade with one, you can just pass the account with one trade and all of that.
+[470.2-481.2] But when it comes to the funded accounts, it has consistent zero and a 20% consistent zero.
+[482.2-489.2] So now, what does it mean and how can you trade an account, a funded account with consistent zero?
+[489.2-493.2] Now, the thing is that it all boils down to planning.
+[493.2-497.2] First and first, how many percent is the consistent zero?
+[497.2-499.2] It's 20%.
+[499.2-507.2] All firms have a different percentage of consistent zero that they follow, but this one is 20%.
+[507.2-514.2] Now, what that means is that your total profit that you are going to request.
+[514.2-522.2] Now, somebody on the group yesterday posted that he made $2,600 from a good funded account.
+[522.2-531.2] At the end of the day, it was paid $462, sorry, $462 instead of $2,600.
+[531.2-533.2] Now, this is why.
+[534.2-539.2] When you are trading an account of 20% consistent zero, for example.
+[539.2-545.2] Now, what it means is that the total profit you are going to withdraw from that account.
+[545.2-550.2] Let's say you target to withdraw $2,000 from that account.
+[550.2-553.2] If you target to withdraw $2,000 from that account.
+[553.2-562.3] Now, what is 20% of $2,000?
+[562.3-564.3] What is 20% of $2,000?
+[565.3-569.9] $200.
+[569.9-571.9] $200 or $400?
+[573.9-575.9] $200.
+[577.9-579.9] $200.
+[579.9-586.0] Yeah, $200.
+[586.0-590.0] So now, 20% is $400.
+[590.0-593.0] Yeah, 20% of $100 is $200.
+[593.0-597.0] 20% of $100 is $400.
+[597.0-599.0] So now, what it means is that.
+[599.0-603.0] If account has 20% consistent zero.
+[603.0-610.0] And now, you are targeting to make $2,000 from that account.
+[610.0-616.0] What it means is that in a single day, in a single day.
+[616.0-621.0] Do not, since your profit target is $2,000.
+[621.0-628.0] In a single day, do not make more than this $400 in this account.
+[630.7-638.8] In a single day, do not make more than $400.
+[638.8-641.8] You can make $400 on the dot.
+[641.8-643.8] You can make $350.
+[643.8-646.8] You can make $300 in a day.
+[646.8-650.8] But do not make more than $400.
+[650.8-652.8] Now, if you make more than $400.
+[652.8-657.8] You see that your consistency will not be more than 20%.
+[657.8-663.8] But if you stay below $400.
+[663.8-666.8] Your consistency will not go above that 20%.
+[666.8-669.8] Now, that is why at the beginning, I made an example that.
+[669.8-677.9] If you should give a little child 20 biscuits.
+[677.9-681.9] And one of them decided to eat the 20 in a single day.
+[681.9-684.9] Why the other decided to take his own?
+[684.9-687.9] Four per day.
+[688.9-694.9] Now, let's say you have a $2,000 target to meet.
+[694.9-697.9] Like you have a $2,000 target to meet.
+[697.9-710.9] With your 20k account, you have $2,000 target to meet.
+[710.9-712.9] So now, how should you trade it?
+[712.9-716.9] You trade it in a way that every day.
+[716.9-718.9] That you are going to trade.
+[718.9-722.9] Do not make more than $400 from that account.
+[722.9-727.9] Now, this reduces the amount of profit you are going to make.
+[727.9-733.9] But at the same time, it reduces your risk that you are going to take.
+[733.9-738.9] And at the same time, it protects you from over risking.
+[738.9-743.9] And then being able to hold your account for a longer period of time.
+[743.9-747.9] Now, there are some set up that you see that.
+[747.9-758.3] This set up can give you $2,000 if you go to TP.
+[758.3-763.0] But with 20% consistent zero, what do you do?
+[763.0-767.0] At $400, you have to exit the trade.
+[767.0-771.0] And you are done for that day.
+[771.0-774.0] Then the next day, if you come back to the chat.
+[774.0-776.0] If you see another set up.
+[776.0-778.0] You take again.
+[778.0-783.0] You would close at the same $400 or you close again at $350.
+[783.0-786.0] It may close $200 or $100.
+[786.0-787.0] It does not matter.
+[787.0-793.0] But the fact that you do not go above 20% of the initial profit you targeted.
+[793.0-794.0] You are safe.
+[794.0-800.0] Now, so what this means is that when you are trading an account with consistency rules.
+[800.0-803.0] It requires an accurate planning.
+[803.0-806.0] Now, what I mean by an accurate planning.
+[806.0-811.0] Let's say for example now, you want to trade this.
+[811.0-814.0] This Marvin 100K accounts.
+[814.0-818.0] Let's say you want to trade this Marvin 100K accounts.
+[818.0-822.0] And then from the 100K accounts, you are funded already.
+[822.0-824.0] And there is a 20% consistency rule.
+[824.0-827.0] Now, if there is a 20% consistency rule.
+[827.0-829.0] You target that.
+[829.0-835.0] I'm going to make $4,000 from this accounts.
+[835.0-839.5] Before I make a withdrawal.
+[839.5-844.5] So first in first now, you have a target to meet.
+[844.5-848.1] That is where planning starts.
+[848.1-850.1] What do you do first?
+[850.1-854.1] You plan the amount you want to take from that very account.
+[854.1-861.5] Are you with me?
+[861.5-863.5] Yes.
+[864.5-866.5] Now, this is why.
+[866.5-872.5] Now, this is the part of consistency rule that may I like.
+[872.5-875.5] This is the part of the consistency rule that may I like.
+[875.5-878.5] It forces you to become disciplined by all means.
+[878.5-882.1] As you are planning your trade.
+[882.1-886.1] You are also planning your account size.
+[886.1-888.1] And what you are going to take from that account.
+[888.1-891.1] Now, I have a 100K accounts.
+[891.1-897.1] And 4% of 100K accounts is $4,000.
+[897.1-899.1] And now I target that.
+[899.1-904.1] I want to make 4% of my 100K accounts by the end of the month.
+[904.1-908.1] Now, there is a 20% consistency rule in that account.
+[908.1-910.1] How do I do it?
+[910.1-918.5] Now, 20% of that $4,000 is $800.
+[918.5-926.2] So first, I know that my target for that account is $4,000.
+[926.2-930.2] And I know that since there is a 20% consistency rule.
+[930.2-933.2] I should not trade more than 20%.
+[933.2-939.2] I should not make profit of more than 20% of that $4,000 in a single day.
+[939.2-942.5] Abbi?
+[942.5-948.1] Yes.
+[948.1-954.1] So now, it means that if I am planning to make $4,000 from that account.
+[954.1-957.5] I am going to plan.
+[957.5-967.5] I am going to say $4,000 divided by 800 which is 20%.
+[967.5-970.5] So I will not have 5 days.
+[970.5-975.5] So it means that I have like 5 trading days at least.
+[975.5-980.5] 5 trading days to make that $4,000.
+[980.5-985.5] That is if all my trade goes to TP or the day I am going to trade.
+[985.5-988.5] So first and first now, I know that okay.
+[988.5-996.5] I need to make only 20% of my total profit in a day.
+[996.5-998.5] I can make less.
+[998.5-999.5] I can make $100.
+[999.5-1000.5] I can make $200.
+[1000.5-1001.5] I can make $300.
+[1001.5-1002.5] I can make $400.
+[1002.5-1006.5] But I should not make more than 20% which is $800.
+[1006.5-1007.5] Abbi?
+[1007.5-1012.5] Most.
+[1012.5-1013.5] Most.
+[1013.5-1016.5] So it means that I have to plan carefully.
+[1016.5-1019.5] So now I have $4,000.
+[1019.5-1020.5] I have $4,000.
+[1020.5-1023.5] And now I have $100K account.
+[1023.5-1025.5] My target is $4,000.
+[1025.5-1026.5] So I will say that okay.
+[1026.5-1028.5] Throughout this month.
+[1028.5-1029.5] Throughout this month.
+[1029.5-1033.5] If I risk $200 from my $100 account.
+[1033.5-1037.5] If I risk $200 from my $100 account.
+[1037.5-1042.5] And I am able to eat one ratio 40p in all my trade.
+[1042.5-1045.5] One ratio 40p.
+[1045.5-1057.0] So which means I have greatly reduced the time that it will take me to blow that account.
+[1057.0-1061.0] Now imagine having a $100K account.
+[1061.0-1063.0] Now this is the bad part of it too.
+[1063.0-1068.0] It limits the profit target that you should.
+[1068.0-1072.0] Now you can set 50K target as your own.
+[1072.0-1074.0] Me I am just being realistic.
+[1074.0-1077.0] Because in this part of the country we are.
+[1077.0-1080.0] If you are able to make $4,000 in a month.
+[1080.0-1082.0] You are a big man.
+[1082.0-1085.9] Abbi now.
+[1085.9-1087.9] I am being realistic.
+[1087.9-1090.9] $4,000 in a month is a good money.
+[1090.9-1095.9] Now let's say you have a $100 account.
+[1095.9-1099.9] Imagine you risking $200.
+[1099.9-1102.9] Or if you decide to say okay.
+[1102.9-1105.9] I want to risk $400.
+[1105.9-1109.9] Which is not involved to 0.5% of the accounts.
+[1109.9-1111.9] Let's say if you decide to risk $400.
+[1111.9-1115.9] It means that you only need one ratio 2.
+[1115.9-1117.9] To close for the day.
+[1117.9-1118.9] To eat your daily target.
+[1118.9-1122.7] Which is $800 abbi.
+[1122.7-1123.7] Yes.
+[1123.7-1125.7] Now if throughout that month.
+[1125.7-1127.7] You are able to do it 5 times.
+[1127.7-1130.7] Only 5 times throughout that month.
+[1130.7-1132.7] Which is just like an average of.
+[1132.7-1134.7] Let's just say.
+[1134.7-1136.7] One ratio 4 throughout the week.
+[1136.7-1138.7] Like you need only one ratio 4 throughout the week.
+[1138.7-1140.7] Let's just leave it like that.
+[1140.7-1142.7] Throughout the 5 trading days.
+[1142.7-1144.7] You only need one ratio 4.
+[1144.7-1147.7] And you are risking.
+[1147.7-1150.7] I say one ratio 4 safe.
+[1150.7-1151.7] One ratio 2 rather.
+[1151.7-1153.7] Because you are risking $400.
+[1153.7-1155.7] So throughout the week.
+[1155.7-1157.7] You only need one ratio 2.
+[1157.7-1159.7] To eat your.
+[1159.7-1160.7] Weekly target.
+[1160.7-1161.7] Which is.
+[1161.7-1162.7] The $800.
+[1162.7-1164.7] Now you are risking $400.
+[1164.7-1166.7] Now you get one ratio 2.
+[1166.7-1167.7] Which is your $800.
+[1167.7-1169.7] You are able to do it.
+[1169.7-1171.7] 5 days.
+[1171.7-1172.7] Inside.
+[1172.7-1174.7] The 30 days we have.
+[1175.7-1176.7] Now.
+[1176.7-1178.7] Did you pass the consistent zero?
+[1178.7-1187.0] Did you pass the consistent zero?
+[1187.0-1189.0] You did.
+[1189.0-1190.0] Yes.
+[1190.0-1192.0] Now.
+[1192.0-1194.0] Let's say you are even risking.
+[1194.0-1196.0] Out of your $200.
+[1196.0-1198.0] Out of your $100 accounts.
+[1198.0-1201.0] And your target is $400.
+[1201.0-1203.0] And you said to even drop it more.
+[1203.0-1205.0] You are risking.
+[1205.0-1206.0] $200.
+[1206.0-1208.0] Per trade.
+[1208.0-1210.0] Now remember that.
+[1210.0-1212.0] To blow the account.
+[1212.0-1213.0] To blow your account.
+[1213.0-1215.0] You need a daily drawdown of.
+[1215.0-1217.0] $400.
+[1217.0-1218.0] Abbey.
+[1218.0-1220.0] From 100k accounts.
+[1220.0-1222.0] You need a daily drawdown of $400.
+[1222.0-1223.0] Now.
+[1223.0-1224.0] If you are risking.
+[1224.0-1226.0] $200.
+[1226.0-1228.0] If you are risking $200.
+[1228.0-1230.0] How many trades in a day.
+[1230.0-1232.0] Do you think it will take you.
+[1232.0-1233.0] To blow the accounts.
+[1233.0-1237.1] Like in a day.
+[1237.1-1239.1] When it is $400.
+[1240.1-1243.1] I think it's 20.
+[1243.1-1245.1] 20.
+[1245.1-1247.1] It means that you need to take.
+[1247.1-1249.1] 20 trades in a day.
+[1249.1-1251.1] Without having a single way.
+[1251.1-1253.1] Before you blow the accounts.
+[1254.1-1256.1] That thing is almost impossible.
+[1256.1-1258.1] Like almost impossible.
+[1258.1-1260.1] If you actually.
+[1262.1-1264.1] Before it will take up to 20 trades.
+[1264.1-1266.1] You know me anyway.
+[1266.1-1267.1] You don't tire.
+[1267.1-1268.1] You will be frustrated.
+[1268.1-1270.1] You will be forced to leave the chart.
+[1270.1-1271.1] Now this is why I say that.
+[1271.1-1272.1] Consistency.
+[1272.1-1273.1] One thing is always that.
+[1273.1-1275.1] It helps you to take your account.
+[1275.1-1277.1] And keep your accounts.
+[1277.1-1279.1] For a longer period of time.
+[1280.1-1281.1] Now.
+[1281.1-1284.1] What is the benefit of Consistency to the Fame.
+[1284.1-1286.1] The benefit is that.
+[1286.1-1288.1] It helps them to reduce.
+[1289.1-1291.1] Use use kind of payout.
+[1292.1-1295.1] It helps them reduce use kind of payout.
+[1296.1-1297.1] Remember.
+[1297.1-1299.1] There is a guy recently that.
+[1299.1-1300.1] Traded on.
+[1300.1-1302.1] On funding pips.
+[1302.1-1304.1] So I think he did a short on.
+[1304.1-1306.1] USD.
+[1306.1-1307.1] JPY.
+[1307.1-1308.1] And he made.
+[1308.1-1310.1] $25,000 from.
+[1310.1-1312.1] $25,000 accounts.
+[1312.1-1313.1] Did you see it?
+[1313.1-1318.2] No sir.
+[1318.2-1320.2] So now the thing is that.
+[1322.2-1324.2] When there is Consistency.
+[1324.2-1325.2] It prevents.
+[1325.2-1326.2] It prevents.
+[1326.2-1328.2] It prevents those kind of trades.
+[1328.2-1329.2] Now.
+[1329.2-1332.5] If you ask that guy to recreate that.
+[1332.5-1334.5] Particular kind of.
+[1336.5-1338.5] Profit or set up again.
+[1338.5-1339.5] You may find out that.
+[1339.5-1341.5] He will blow up to like 20 account.
+[1341.5-1344.5] Before we finally get the one that will click for him like that.
+[1344.5-1345.5] Now.
+[1345.5-1346.5] So.
+[1346.5-1347.5] Those behavior.
+[1347.5-1348.5] Those behavior.
+[1348.5-1349.5] All these things.
+[1349.5-1350.5] They just call it.
+[1350.5-1352.5] Betting kind of behavior.
+[1352.5-1353.5] So.
+[1353.5-1354.5] They don't encourage it.
+[1354.5-1355.5] Most of the time.
+[1355.5-1356.5] That is why some of them have this.
+[1356.5-1357.5] Consistency.
+[1357.5-1358.5] Now.
+[1358.5-1359.5] Consistency.
+[1359.5-1360.5] It just helps you.
+[1360.5-1361.5] To.
+[1361.5-1362.5] To play your trade very well.
+[1362.5-1363.5] And make sure that.
+[1364.5-1366.5] You are trading consistently.
+[1366.5-1368.5] By not going above.
+[1368.5-1370.5] The target you set.
+[1370.5-1371.5] Now.
+[1371.5-1372.5] First emphasis.
+[1372.5-1373.5] Consistency.
+[1373.5-1374.5] In a format.
+[1374.5-1375.5] Account.
+[1375.5-1376.5] Set.
+[1376.5-1377.5] Your own profit.
+[1377.5-1378.5] Target.
+[1378.5-1379.5] If it's an evaluation.
+[1379.5-1380.5] It's the same.
+[1380.5-1382.5] That is going to set the target for you.
+[1382.5-1383.5] Which is.
+[1383.5-1384.5] Some phase one.
+[1384.5-1385.5] Eight percent.
+[1386.5-1387.5] And phase two.
+[1387.5-1388.5] And.
+[1390.5-1391.5] And.
+[1391.5-1392.5] Four percent.
+[1392.5-1393.5] Now.
+[1393.5-1394.5] Let's say.
+[1394.5-1395.5] In a phase.
+[1395.5-1396.5] One account.
+[1396.5-1397.5] That.
+[1397.5-1398.5] 100k.
+[1398.5-1399.5] Phase one account.
+[1399.5-1400.5] That has.
+[1400.5-1401.5] 20 percent.
+[1401.5-1402.5] Consistency.
+[1402.5-1403.5] So.
+[1403.5-1404.5] It means that.
+[1404.5-1405.5] You should not make.
+[1405.5-1406.5] More than that.
+[1406.5-1407.5] Eight.
+[1407.5-1408.5] Eight percent is.
+[1408.5-1409.5] Eight thousand dollars.
+[1409.5-1410.5] Abby.
+[1410.5-1413.7] So.
+[1413.7-1414.7] You should not make more than.
+[1414.7-1415.7] 20 percent.
+[1415.7-1416.7] Of.
+[1416.7-1417.7] Eight thousand dollars.
+[1417.7-1419.7] In a single day.
+[1419.7-1420.7] Now.
+[1420.7-1421.7] 20 percent is.
+[1421.7-1422.7] One thousand.
+[1422.7-1423.7] Six hundred dollars.
+[1423.7-1424.7] So.
+[1424.7-1425.7] 20 percent is one thousand.
+[1425.7-1426.7] Six hundred dollars.
+[1426.7-1427.7] So what you just have to do is that.
+[1427.7-1428.7] Just divide.
+[1428.7-1429.7] Okay.
+[1429.7-1431.7] Any day I come to the.
+[1431.7-1433.7] Any day I treat this my accounts.
+[1433.7-1437.7] I should not make more than one thousand six hundred dollars.
+[1437.7-1439.7] I can make one five but.
+[1439.7-1441.7] I can make one six hundred dollars but.
+[1441.7-1443.7] I should not make more than.
+[1443.7-1446.7] One thousand six hundred dollars.
+[1446.7-1447.7] Now.
+[1447.7-1449.7] If you buy an account.
+[1449.7-1451.7] And you set this through your method.
+[1451.7-1452.7] Okay.
+[1452.7-1453.7] Before the end of.
+[1453.7-1455.7] Any day I treat.
+[1455.7-1456.7] I should not make more than.
+[1456.7-1459.7] One thousand six hundred dollars.
+[1459.7-1461.7] And you start taking profit.
+[1461.7-1462.7] At.
+[1462.7-1463.7] One thousand five hundred dollars.
+[1463.7-1465.7] Do you think you are going to pass the accounts?
+[1465.7-1473.4] Yes sir.
+[1473.4-1474.4] That is the truth.
+[1474.4-1476.4] You are still going to pass it.
+[1476.4-1478.4] It's just that.
+[1478.4-1480.4] It makes you become more disciplined.
+[1480.4-1481.4] That.
+[1481.4-1482.4] Okay.
+[1482.4-1483.4] Every single day that I treat.
+[1483.4-1484.4] I can make one thousand.
+[1484.4-1485.4] I can make one five.
+[1485.4-1487.4] I can make five hundred.
+[1487.4-1488.4] But I should not go above.
+[1488.4-1490.4] One thousand six hundred.
+[1490.4-1491.4] Now.
+[1491.4-1493.4] If you are doing it in a.
+[1493.4-1494.4] Let's say.
+[1494.4-1495.4] In a.
+[1495.4-1497.4] Twenty K account.
+[1497.4-1501.4] If you are doing it in like a twenty K account.
+[1501.4-1502.4] You just say okay.
+[1502.4-1505.4] I want to make one thousand dollars.
+[1505.4-1507.4] From this twenty K account.
+[1507.4-1509.4] First and first is that.
+[1509.4-1511.4] You set a target of how much you want to make.
+[1511.4-1512.4] Which for example is.
+[1512.4-1513.4] In your twenty K account.
+[1513.4-1514.4] You say I want to take.
+[1514.4-1516.4] I want to make a withdrawal of.
+[1516.4-1518.4] One thousand dollars.
+[1518.4-1520.4] But since there is a consistency of twenty percent.
+[1520.4-1522.4] How do I make.
+[1522.4-1524.4] One thousand dollars.
+[1524.4-1526.4] Now how do I make it.
+[1526.4-1527.4] Now.
+[1527.4-1535.6] What is twenty percent of one thousand dollars.
+[1535.6-1540.3] Okay.
+[1540.3-1541.3] Two hundred dollars.
+[1541.3-1542.3] Very fine.
+[1542.3-1543.3] Two hundred dollars.
+[1543.3-1545.3] So it means that from.
+[1545.3-1547.3] Your twenty K account.
+[1547.3-1548.3] Okay.
+[1548.3-1550.3] From your twenty K account.
+[1550.3-1554.6] Each day you come to trade.
+[1554.6-1556.6] Do not make more than.
+[1556.6-1558.6] Two hundred dollars from it.
+[1558.6-1563.9] Abby.
+[1563.9-1564.9] Yes.
+[1564.9-1565.9] That means.
+[1565.9-1566.9] I can risk.
+[1566.9-1568.9] Fifty dollar from a twenty K account.
+[1568.9-1569.9] I can risk fifty dollar.
+[1569.9-1572.9] I close my profit at one ratio four.
+[1572.9-1574.9] Which is two hundred dollar profit.
+[1574.9-1575.9] Abby.
+[1575.9-1577.9] So once I eat that one ratio four from.
+[1577.9-1578.9] My.
+[1578.9-1579.9] My.
+[1579.9-1581.9] Two hundred dollars risk.
+[1581.9-1583.9] I'm done for the day.
+[1583.9-1585.9] So if I'm the type that risk.
+[1585.9-1586.9] Hundred dollars per trade.
+[1586.9-1587.9] So I'm not risk.
+[1587.9-1588.9] Hundred dollars.
+[1588.9-1590.9] If I get one ratio two for that day.
+[1590.9-1591.9] That's one hundred dollars.
+[1591.9-1593.9] I'm done for the day.
+[1593.9-1598.1] Yes sir.
+[1598.1-1599.1] So if let's say.
+[1599.1-1601.1] I'm able to do it like.
+[1601.1-1603.1] Before the end of the month.
+[1603.1-1605.1] I'm able to get.
+[1605.1-1607.1] One ratio four.
+[1607.1-1608.1] Four times.
+[1608.1-1611.6] Even if I get it.
+[1611.6-1612.6] Let's say.
+[1612.6-1614.6] In the first week.
+[1614.6-1615.6] Of the month.
+[1615.6-1616.6] Maybe that week.
+[1616.6-1618.6] Everyday I just got tipped back to back.
+[1618.6-1620.6] So Monday I made two hundred.
+[1620.6-1622.6] On Tuesday I made two hundred.
+[1622.6-1623.6] On Wednesday I made two hundred.
+[1623.6-1625.6] On Thursday I made two hundred.
+[1625.6-1626.6] That is.
+[1627.6-1629.6] On Friday I made two hundred.
+[1629.6-1631.6] That is one hundred dollars.
+[1631.6-1632.6] Yes sir.
+[1632.6-1634.6] I don't hit my profit targets.
+[1634.6-1636.6] So all I just have to do is.
+[1636.6-1638.6] I need to wait for my withdrawal.
+[1638.6-1642.1] Yes sir.
+[1642.1-1644.1] So it's not like the thing is.
+[1644.1-1646.1] Very difficult or rocket science.
+[1646.1-1648.1] You just have to be.
+[1648.1-1650.1] A bit more disciplines.
+[1650.1-1651.1] And then.
+[1651.1-1653.1] You have to plan properly.
+[1653.1-1655.1] You have to plan properly.
+[1655.1-1657.1] So that is just our consistency.
+[1657.1-1658.1] It's not like.
+[1658.1-1660.1] You cannot trade accounts with consistent zero.
+[1660.1-1662.1] You can't trade it.
+[1662.1-1663.1] But before you trade it.
+[1663.1-1665.1] You have to understand it.
+[1665.1-1666.1] So.
+[1666.1-1668.1] A 30% consistent zero means that.
+[1668.1-1669.1] Okay.
+[1669.1-1671.1] If I want to make four thousand dollars.
+[1671.1-1673.1] From my 100k account.
+[1673.1-1674.1] It means that.
+[1674.1-1676.1] Everyday I come to the trade.
+[1676.1-1678.1] Since this account has 30% consistent zero.
+[1678.1-1680.1] That four thousand dollars target.
+[1680.1-1681.1] I said for myself.
+[1681.1-1683.1] I will not make.
+[1683.1-1684.1] More than.
+[1684.1-1686.1] 30% of that four thousand dollars.
+[1686.1-1687.1] In a single day.
+[1687.1-1689.1] That is what it is.
+[1689.1-1690.1] It is.
+[1690.1-1691.1] That simple.
+[1691.1-1692.1] It is that clear.
+[1692.1-1693.1] Now.
+[1693.1-1696.5] The benefit to you is that.
+[1696.5-1698.5] It will help you keep your account.
+[1698.5-1699.5] For a longer period of time.
+[1699.5-1700.5] Now.
+[1700.5-1701.5] What in the bat.
+[1701.5-1702.5] Getting funded is.
+[1702.5-1703.5] How long.
+[1703.5-1705.5] Can you keep your funded accounts.
+[1705.5-1708.5] And that is where consistent zero comes in.
+[1708.5-1710.5] If you actually understand it.
+[1710.5-1711.5] You can follow it.
+[1711.5-1713.5] You have a problem.
+[1713.5-1715.5] Before you even blow that account.
+[1715.5-1716.5] It will be very difficult.
+[1716.5-1717.5] Now.
+[1717.5-1718.5] Imagine.
+[1718.5-1719.5] You setting a.
+[1719.5-1722.5] Four thousand dollar target in your 100k account.
+[1722.5-1723.5] And now.
+[1723.5-1725.5] Your trade are usually one ratio four.
+[1725.5-1726.5] One ratio four.
+[1726.5-1728.5] It means that from your 100k account.
+[1728.5-1729.5] You only need to risk.
+[1729.5-1732.5] 200 dollars per trade.
+[1732.5-1733.5] So.
+[1733.5-1734.5] Why should you blow your account.
+[1734.5-1737.5] When you are risking 200 dollars a 100k account.
+[1737.5-1738.5] And at the end of the month.
+[1738.5-1740.5] You are simply to meet up with your.
+[1740.5-1742.5] Four thousand dollars target.
+[1742.5-1743.5] Now.
+[1743.5-1745.5] If less you are able to do it like this.
+[1745.5-1747.5] If less you are able to do it like this.
+[1747.5-1749.5] It will keep you disciplined.
+[1749.5-1750.5] It will keep you disciplined.
+[1750.5-1751.5] Now.
+[1751.5-1753.5] If you need to.
+[1753.5-1755.5] To start over risking.
+[1755.5-1757.5] You can go and get.
+[1757.5-1759.5] A fame without consistent zero.
+[1759.5-1761.5] Or you start funding from the capital.
+[1761.5-1763.5] Or from the profit.
+[1763.5-1764.5] You made from that one.
+[1764.5-1765.5] But.
+[1765.5-1767.5] One thing consistent zero will teach you is.
+[1767.5-1769.5] How to plan properly.
+[1769.5-1771.5] And how to stay disciplined.
+[1771.5-1774.5] If you truly understand it.
+[1774.5-1776.5] It is not a problem.
+[1776.5-1778.5] I hope it is clear.
+[1778.5-1786.3] I hope it is clear.
+[1786.3-1787.3] Now.
+[1787.3-1788.3] Did you think.
+[1788.3-1789.3] Do you think.
+[1789.3-1790.3] Consistency.
+[1790.3-1792.3] Is actually bad like you told.
+[1792.3-1794.3] Do you think it is actually bad.
+[1794.3-1800.2] To be honest.
+[1800.2-1802.2] Can I talk.
+[1802.2-1803.2] Yes.
+[1803.2-1805.2] Personally I.
+[1805.2-1807.2] It's not bad.
+[1807.2-1809.2] It's it's very very good because.
+[1809.2-1811.2] I think it will help you to control your.
+[1811.2-1813.2] Emotion your psychology and everything.
+[1813.2-1815.2] Just put everything in check.
+[1815.2-1816.2] Because.
+[1816.2-1817.2] It will help you.
+[1817.2-1820.2] It will help you fight against revenge trading.
+[1820.2-1823.1] Exactly.
+[1823.1-1824.1] Now.
+[1824.1-1825.1] Now.
+[1825.1-1826.1] If you've.
+[1826.1-1827.1] If you've.
+[1827.1-1828.1] Got into the stage of.
+[1828.1-1829.1] Being funded before.
+[1829.1-1830.1] Right.
+[1830.1-1831.1] You understand.
+[1831.1-1832.1] How people can.
+[1832.1-1833.1] What I just explained now.
+[1833.1-1834.1] You understand.
+[1834.1-1835.1] How it is.
+[1835.1-1836.1] Now.
+[1836.1-1838.1] You can say it is bad.
+[1838.1-1840.1] If you are the type of trader that.
+[1840.1-1842.1] Probably.
+[1842.1-1843.1] You just trade.
+[1843.1-1844.1] And.
+[1844.1-1845.1] You just play street.
+[1845.1-1846.1] And hope it goes your way.
+[1846.1-1847.1] And if.
+[1847.1-1848.1] I just go your way.
+[1848.1-1849.1] I will draw a stop.
+[1849.1-1850.1] No.
+[1850.1-1851.1] But if you are actually a trader.
+[1851.1-1852.1] You know how to trade.
+[1852.1-1853.1] And you are looking for.
+[1853.1-1854.1] How to scale up.
+[1854.1-1855.1] And.
+[1855.1-1857.1] Not just passing a.
+[1857.1-1858.1] Challenge accounts.
+[1858.1-1859.1] Is the ultimate target.
+[1859.1-1860.1] But how long.
+[1860.1-1861.1] Can you keep your funded accounts.
+[1861.1-1862.1] So.
+[1862.1-1863.1] Okay.
+[1863.1-1864.1] So this person asking.
+[1864.1-1865.1] So.
+[1865.1-1870.2] Respect trade will always be.
+[1870.2-1871.2] Less than.
+[1871.2-1872.2] Em.
+[1872.2-1873.2] And.
+[1873.2-1874.2] 0.5%.
+[1874.2-1875.2] No.
+[1875.2-1876.2] That's not the case.
+[1876.2-1877.2] You can even risk 1%.
+[1877.2-1878.2] You can risk 2%.
+[1878.2-1879.2] The thing is that.
+[1879.2-1880.2] Is your target.
+[1880.2-1881.2] That matters.
+[1881.2-1882.2] Not the risk.
+[1882.2-1883.2] Is not what you are risking.
+[1883.2-1884.2] You can do more.
+[1884.2-1885.2] You pass it.
+[1885.2-1886.2] If.
+[1886.2-1887.2] Let's say.
+[1887.2-1888.2] So you are doing 20%.
+[1888.2-1889.2] Consistency room.
+[1889.2-1890.2] Any.
+[1890.2-1891.2] 100K account.
+[1891.2-1892.2] Which is.
+[1892.2-1893.2] Like.
+[1893.2-1894.2] $800.
+[1894.2-1895.2] You can be risking $800.
+[1895.2-1896.2] She'll hit more.
+[1896.2-1897.2] She'll know.
+[1897.2-1898.2] You.
+[1898.2-1899.2] You are done.
+[1899.2-1900.2] For that day.
+[1900.2-1901.2] And.
+[1901.2-1902.2] You.
+[1902.2-1903.2] You are done.
+[1903.2-1904.2] For that day.
+[1904.2-1907.2] It just limits the profit cap for the day.
+[1907.2-1908.2] Nah.
+[1908.2-1909.2] Just.
+[1909.2-1910.2] Will not be anything.
+[1910.2-1912.2] It just limits the profit cap for the day.
+[1912.2-1913.2] That is what it is.
+[1913.2-1914.2] So.
+[1914.2-1915.2] Is not like.
+[1915.2-1916.2] It's limiting your risk.
+[1916.2-1917.2] You can risk.
+[1917.2-1918.2] You can even be doing.
+[1918.2-1919.2] You can.
+[1919.2-1920.2] You can do.
+[1920.2-1921.2] Like.
+[1921.2-1922.2] Em.
+[1922.2-1924.2] One ratio.
+[1924.2-1925.2] Is 0.
+[1925.2-1926.2] Are we at 2 ratio?
+[1926.2-1927.2] No.
+[1927.2-1928.2] Are safe.
+[1928.2-1929.2] You feel.
+[1930.2-1931.2] But.
+[1931.2-1933.2] That is not the kind of trading we do.
+[1933.2-1934.2] But the thing is that.
+[1934.2-1935.2] Is the profit.
+[1935.2-1936.2] That ask up.
+[1936.2-1937.2] The profit.
+[1937.2-1938.2] That ask up.
+[1938.2-1939.2] So.
+[1939.2-1941.2] When you do it like that.
+[1941.2-1942.2] When you do it like that.
+[1942.2-1943.2] When you follow it carefully.
+[1943.2-1944.2] You see that.
+[1944.2-1945.2] It just.
+[1945.2-1946.2] Keep you in check.
+[1946.2-1947.2] Like.
+[1947.2-1948.2] The other guy said.
+[1948.2-1949.2] It helps you to.
+[1949.2-1951.2] Control your emotions and.
+[1951.2-1953.2] Psychology and all of that.
+[1953.2-1955.2] That is what it does.
+[1955.2-1956.2] And.
+[1957.2-1959.2] I don't think any big trade has.
+[1959.2-1961.2] Problem with consistency rule.
+[1961.2-1962.2] Because.
+[1962.2-1963.2] There are some persons that.
+[1963.2-1964.2] There are some persons that.
+[1964.2-1966.2] Can target up to.
+[1966.2-1967.2] $10,000.
+[1967.2-1968.2] In.
+[1968.2-1969.2] A 100K account.
+[1969.2-1971.2] They can have a target that.
+[1971.2-1972.2] Okay.
+[1972.2-1973.2] I want to make.
+[1973.2-1975.2] 10% of this account.
+[1975.2-1976.2] Which is $10,000.
+[1976.2-1977.2] What is there is a.
+[1977.2-1978.2] Consistency rule.
+[1978.2-1979.2] So they just know that.
+[1979.2-1980.2] Okay.
+[1980.2-1981.2] In a day.
+[1981.2-1982.2] I'm not going to make.
+[1982.2-1983.2] More than $2,000.
+[1983.2-1984.2] From this.
+[1984.2-1985.2] 100K account.
+[1985.2-1986.2] So you be.
+[1987.2-1988.2] You can even say.
+[1988.2-1989.2] Okay.
+[1989.2-1990.2] In account of.
+[1990.2-1991.2] 20%.
+[1991.2-1992.2] Consistency rule.
+[1993.2-1994.2] Out of the 100K account.
+[1994.2-1995.2] Giving to you.
+[1995.2-1996.2] You can see.
+[1996.2-1997.2] Make $50,000.
+[1997.2-1998.2] But you just know how to calculate it.
+[1998.2-1999.2] That is just the thing.
+[1999.2-2000.2] You just know how to calculate it.
+[2000.2-2001.2] And stay within.
+[2001.2-2003.2] The profit limit for the day.
+[2005.2-2006.2] I'm.
+[2006.2-2007.2] Xiaomi.
+[2007.2-2009.2] You are raising your hand please.
+[2009.2-2011.2] It seems you have to make a contribution.
+[2011.2-2012.2] Go on.
+[2012.2-2017.9] Actually.
+[2017.9-2018.9] It's not a contribution.
+[2018.9-2020.9] I wanted to ask a question.
+[2020.9-2021.9] Okay.
+[2022.9-2023.9] That.
+[2023.9-2025.9] Consistency rule now.
+[2025.9-2026.9] Yes.
+[2026.9-2027.9] What you are not.
+[2027.9-2029.9] Is it possible you must.
+[2029.9-2032.9] Is it possible you must make up to that amount.
+[2032.9-2033.9] That day.
+[2033.9-2034.9] No.
+[2034.9-2035.9] No, it's not compulsory.
+[2035.9-2036.9] The thing is that.
+[2036.9-2037.9] Don't go above that amount.
+[2037.9-2039.9] Just stay below it.
+[2039.9-2040.9] The thing is that.
+[2040.9-2041.9] Okay.
+[2041.9-2042.9] You on your own.
+[2042.9-2043.9] You need to know.
+[2043.9-2044.9] Okay.
+[2044.9-2045.9] If.
+[2045.9-2046.9] Like that guy that said.
+[2046.9-2047.9] Okay.
+[2047.9-2049.9] He made $2,000 or something.
+[2049.9-2050.9] So.
+[2050.9-2052.9] It's from the beginning you plan your target.
+[2052.9-2054.9] You plan it from the very beginning.
+[2055.9-2057.9] So if in the beginning you said.
+[2057.9-2058.9] Okay.
+[2058.9-2060.9] I want to withdraw $2,000.
+[2060.9-2062.9] I just know that.
+[2062.9-2064.9] Every day that I'm going to trade.
+[2064.9-2068.9] I'm not going to make more than 20% of that $2,000.
+[2068.9-2070.9] That is just it.
+[2070.9-2071.9] If let's say.
+[2071.9-2073.9] The one I stay within it.
+[2073.9-2074.9] The two I stay within it.
+[2074.9-2075.9] And now the three.
+[2075.9-2077.9] I go way above it.
+[2077.9-2078.9] And.
+[2078.9-2080.9] And I use the photo balance.
+[2080.9-2081.9] It's that.
+[2081.9-2082.9] That data you went above it.
+[2082.9-2083.9] He don't spoil it.
+[2083.9-2085.9] I go increase the consistent zero.
+[2085.9-2088.9] Because your target is the $2,000.
+[2088.9-2089.9] Unless now.
+[2089.9-2091.9] What you have to do is now that.
+[2092.9-2093.9] The thing is that.
+[2093.9-2094.9] Just plan it from the beginning.
+[2094.9-2095.9] I stay below.
+[2096.9-2097.9] That's probably target for the day.
+[2097.9-2098.9] That's just how you pass it.
+[2098.9-2100.9] It's not something difficult.
+[2100.9-2101.9] Just plan it from the beginning.
+[2101.9-2102.9] I stay below it.
+[2103.9-2108.9] If sorry.
+[2108.9-2110.9] I go when I share my.
+[2123.9-2124.9] Is.
+[2124.9-2126.9] At that they forgot.
+[2126.9-2128.9] I'm just explaining.
+[2128.9-2130.9] Consistency in general.
+[2130.9-2131.9] So whatever.
+[2131.9-2134.9] You are going to trade with.
+[2134.9-2156.4] saga
+[2156.4-2165.0] spe merchandise, no certain
+[2174.8-2183.7] You have to decide for yourself, if it is bad or not, what is it for me personally is not bad, especially for eruption, especially for period that
+[2183.7-2190.6] that are still trying to master how to treat, if you are still trying to master how to treat them, then
+[2190.6-2198.8] fame with consistency, they just help you keep your emotion intact, help you with planning your
+[2198.8-2209.0] trades, planning your account and everything, simple, straightforward and open. So this is it,
+[2209.0-2213.9] it's just like this. So have a wonderful day.

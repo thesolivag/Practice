@@ -1,0 +1,1488 @@
+{
+ "params": "DEFAULT",
+ "subset": "B",
+ "summary": {
+  "swing[k1] native-close": {
+   "n": 8,
+   "hits": 6,
+   "recall": 0.75,
+   "ci95": [
+    0.409,
+    0.929
+   ],
+   "chance": 0.0099,
+   "lift": 75.6,
+   "lift_ci_lo": 41.3
+  },
+  "swing[k1] close-or-wick": {
+   "n": 8,
+   "hits": 7,
+   "recall": 0.875,
+   "ci95": [
+    0.529,
+    0.978
+   ],
+   "chance": 0.0176,
+   "lift": 49.8,
+   "lift_ci_lo": 30.1
+  },
+  "swing[k1] bar-only": {
+   "n": 8,
+   "hits": 7,
+   "recall": 0.875,
+   "ci95": [
+    0.529,
+    0.978
+   ],
+   "chance": 0.0176,
+   "lift": 49.8,
+   "lift_ci_lo": 30.1
+  },
+  "swing[k2] native-close": {
+   "n": 8,
+   "hits": 4,
+   "recall": 0.5,
+   "ci95": [
+    0.215,
+    0.785
+   ],
+   "chance": 0.0099,
+   "lift": 50.4,
+   "lift_ci_lo": 21.7
+  },
+  "swing[k2] close-or-wick": {
+   "n": 8,
+   "hits": 5,
+   "recall": 0.625,
+   "ci95": [
+    0.306,
+    0.863
+   ],
+   "chance": 0.0176,
+   "lift": 35.5,
+   "lift_ci_lo": 17.4
+  },
+  "swing[k2] bar-only": {
+   "n": 8,
+   "hits": 5,
+   "recall": 0.625,
+   "ci95": [
+    0.306,
+    0.863
+   ],
+   "chance": 0.0176,
+   "lift": 35.5,
+   "lift_ci_lo": 17.4
+  },
+  "swing[k1raw] native-close": {
+   "n": 8,
+   "hits": 6,
+   "recall": 0.75,
+   "ci95": [
+    0.409,
+    0.929
+   ],
+   "chance": 0.0099,
+   "lift": 75.6,
+   "lift_ci_lo": 41.3
+  },
+  "swing[k1raw] close-or-wick": {
+   "n": 8,
+   "hits": 7,
+   "recall": 0.875,
+   "ci95": [
+    0.529,
+    0.978
+   ],
+   "chance": 0.0176,
+   "lift": 49.8,
+   "lift_ci_lo": 30.1
+  },
+  "swing[k1raw] bar-only": {
+   "n": 8,
+   "hits": 7,
+   "recall": 0.875,
+   "ci95": [
+    0.529,
+    0.978
+   ],
+   "chance": 0.0176,
+   "lift": 49.8,
+   "lift_ci_lo": 30.1
+  },
+  "bos[k1] native": {
+   "n": 4,
+   "hits": 4,
+   "recall": 1.0,
+   "ci95": [
+    0.51,
+    1
+   ],
+   "chance": 0.019,
+   "lift": 52.6,
+   "lift_ci_lo": 26.8
+  },
+  "bos[k1] bar-only": {
+   "n": 4,
+   "hits": 4,
+   "recall": 1.0,
+   "ci95": [
+    0.51,
+    1
+   ],
+   "chance": 0.019,
+   "lift": 52.6,
+   "lift_ci_lo": 26.8
+  },
+  "bos[k2] native": {
+   "n": 4,
+   "hits": 3,
+   "recall": 0.75,
+   "ci95": [
+    0.301,
+    0.954
+   ],
+   "chance": 0.0182,
+   "lift": 41.3,
+   "lift_ci_lo": 16.5
+  },
+  "bos[k2] bar-only": {
+   "n": 4,
+   "hits": 3,
+   "recall": 0.75,
+   "ci95": [
+    0.301,
+    0.954
+   ],
+   "chance": 0.0182,
+   "lift": 41.3,
+   "lift_ci_lo": 16.5
+  },
+  "level strict(kind+price+time)": {
+   "n": 8,
+   "hits": 8,
+   "recall": 1.0,
+   "ci95": [
+    0.676,
+    1
+   ],
+   "chance": 0.0338,
+   "lift": 29.6,
+   "lift_ci_lo": 20.0
+  },
+  "level any-kind": {
+   "n": 8,
+   "hits": 8,
+   "recall": 1.0,
+   "ci95": [
+    0.676,
+    1
+   ],
+   "chance": 0.0338,
+   "lift": 29.6,
+   "lift_ci_lo": 20.0
+  },
+  "tap strict(price)": {
+   "n": 3,
+   "hits": 3,
+   "recall": 1.0,
+   "ci95": [
+    0.438,
+    1
+   ],
+   "chance": 0.0433,
+   "lift": 23.1,
+   "lift_ci_lo": 10.1
+  },
+  "tap side-only(bar)": {
+   "n": 3,
+   "hits": 3,
+   "recall": 1.0,
+   "ci95": [
+    0.438,
+    1
+   ],
+   "chance": 0.0433,
+   "lift": 23.1,
+   "lift_ci_lo": 10.1
+  },
+  "swing_prec[k1]": {
+   "n_engine": 63,
+   "matched": 6,
+   "precision": 0.095,
+   "precision_any": 0.111,
+   "chance": 0.0033,
+   "lift": 28.8
+  },
+  "swing_prec[k2]": {
+   "n_engine": 34,
+   "matched": 4,
+   "precision": 0.118,
+   "precision_any": 0.147,
+   "chance": 0.0033,
+   "lift": 35.9
+  },
+  "bos_prec[k1]": {
+   "n_engine": 6,
+   "matched": 4,
+   "precision": 0.667,
+   "precision_any": 0.667,
+   "chance": 0.0136,
+   "lift": 49.2
+  },
+  "bos_prec[k2]": {
+   "n_engine": 5,
+   "matched": 3,
+   "precision": 0.6,
+   "precision_any": 0.6,
+   "chance": 0.0159,
+   "lift": 37.8
+  },
+  "level_prec[None]": {
+   "n_engine": 263,
+   "matched": 9,
+   "precision": 0.034,
+   "precision_any": 0.034,
+   "chance": 0.0021,
+   "lift": 16.6
+  },
+  "tap_prec[None]": {
+   "n_engine": 20,
+   "matched": 3,
+   "precision": 0.15,
+   "precision_any": 0.15,
+   "chance": 0.0142,
+   "lift": 10.6
+  },
+  "fresh (state correct | all items)": {
+   "n": 5,
+   "hits": 4,
+   "found_level": 5
+  },
+  "fresh (state correct | level found)": {
+   "n": 5,
+   "hits": 4
+  },
+  "bref R-price ok (native|wick)": {
+   "n": 1,
+   "hits": 1,
+   "chance": 0.067
+  },
+  "bref R-price native close": {
+   "n": 1,
+   "hits": 1
+  },
+  "bref break-time ok": {
+   "n": 1,
+   "hits": 0,
+   "chance": 0.333
+  },
+  "bref engine machine (integrated)": {
+   "n": 2,
+   "hits": 2
+  },
+  "bias[k2]": {
+   "n": 11,
+   "hits": 11,
+   "acc": 1.0,
+   "ci95": [
+    0.741,
+    1
+   ],
+   "chance": 0.5,
+   "lift": 2.0
+  },
+  "bias[k1]": {
+   "n": 11,
+   "hits": 11,
+   "acc": 1.0,
+   "ci95": [
+    0.741,
+    1
+   ],
+   "chance": 0.5,
+   "lift": 2.0
+  },
+  "bias[mom]": {
+   "n": 11,
+   "hits": 10,
+   "acc": 0.909,
+   "ci95": [
+    0.623,
+    0.984
+   ],
+   "chance": 0.5,
+   "lift": 1.82
+  },
+  "bias[k2] TF=M": {
+   "n": 1,
+   "hits": 1,
+   "k1_hits": 1
+  },
+  "bias[k2] TF=W": {
+   "n": 5,
+   "hits": 5,
+   "k1_hits": 5
+  },
+  "bias[k2] TF=D": {
+   "n": 4,
+   "hits": 4,
+   "k1_hits": 4
+  },
+  "bias[k2] TF=4H": {
+   "n": 1,
+   "hits": 1,
+   "k1_hits": 1
+  }
+ },
+ "rows": [
+  {
+   "id": "CT014",
+   "comp": "bias",
+   "pair": "EURAUD",
+   "tf": "W",
+   "truth": -1,
+   "k2": -1,
+   "k1": -1,
+   "mom": -1,
+   "trend_k1": "DOWN",
+   "k2_ok": true,
+   "k1_ok": true,
+   "mom_ok": true,
+   "chance": 0.5,
+   "conf": "H"
+  },
+  {
+   "id": "CT015",
+   "comp": "bias",
+   "pair": "EURAUD",
+   "tf": "D",
+   "truth": -1,
+   "k2": -1,
+   "k1": -1,
+   "mom": -1,
+   "trend_k1": "RANGE",
+   "k2_ok": true,
+   "k1_ok": true,
+   "mom_ok": true,
+   "chance": 0.5,
+   "conf": "H"
+  },
+  {
+   "id": "CT016",
+   "comp": "swing",
+   "pair": "EURAUD",
+   "tf": "D",
+   "anchor": "close",
+   "nb": 1,
+   "k1_bar": true,
+   "k1_native": true,
+   "k1_wick": false,
+   "k1_any": true,
+   "k1_best_dev_pips": 5.999999999999339,
+   "k2_bar": false,
+   "k2_native": false,
+   "k2_wick": false,
+   "k2_any": false,
+   "k2_best_dev_pips": null,
+   "k1raw_bar": true,
+   "k1raw_native": true,
+   "k1raw_wick": false,
+   "k1raw_any": true,
+   "k1raw_best_dev_pips": 5.999999999999339,
+   "chance_native": 0.004666666666666667,
+   "chance_any": 0.006333333333333333,
+   "conf": "M"
+  },
+  {
+   "id": "CT017",
+   "comp": "swing",
+   "pair": "EURAUD",
+   "tf": "D",
+   "anchor": "close",
+   "nb": 1,
+   "k1_bar": true,
+   "k1_native": true,
+   "k1_wick": true,
+   "k1_any": true,
+   "k1_best_dev_pips": 3.5999999999991594,
+   "k2_bar": true,
+   "k2_native": true,
+   "k2_wick": true,
+   "k2_any": true,
+   "k2_best_dev_pips": 3.5999999999991594,
+   "k1raw_bar": true,
+   "k1raw_native": true,
+   "k1raw_wick": true,
+   "k1raw_any": true,
+   "k1raw_best_dev_pips": 3.5999999999991594,
+   "chance_native": 0.004333333333333333,
+   "chance_any": 0.009333333333333334,
+   "conf": "M"
+  },
+  {
+   "id": "CT018",
+   "comp": "swing",
+   "pair": "EURAUD",
+   "tf": "D",
+   "anchor": "close",
+   "nb": 1,
+   "k1_bar": true,
+   "k1_native": true,
+   "k1_wick": false,
+   "k1_any": true,
+   "k1_best_dev_pips": 5.1000000000001044,
+   "k2_bar": true,
+   "k2_native": true,
+   "k2_wick": false,
+   "k2_any": true,
+   "k2_best_dev_pips": 5.1000000000001044,
+   "k1raw_bar": true,
+   "k1raw_native": true,
+   "k1raw_wick": false,
+   "k1raw_any": true,
+   "k1raw_best_dev_pips": 5.1000000000001044,
+   "chance_native": 0.004333333333333333,
+   "chance_any": 0.011333333333333334,
+   "conf": "M"
+  },
+  {
+   "id": "CT019",
+   "comp": "swing",
+   "pair": "EURAUD",
+   "tf": "D",
+   "anchor": "close",
+   "nb": 1,
+   "k1_bar": true,
+   "k1_native": true,
+   "k1_wick": false,
+   "k1_any": true,
+   "k1_best_dev_pips": 0.700000000000145,
+   "k2_bar": false,
+   "k2_native": false,
+   "k2_wick": false,
+   "k2_any": false,
+   "k2_best_dev_pips": null,
+   "k1raw_bar": true,
+   "k1raw_native": true,
+   "k1raw_wick": false,
+   "k1raw_any": true,
+   "k1raw_best_dev_pips": 0.700000000000145,
+   "chance_native": 0.004,
+   "chance_any": 0.011,
+   "conf": "H"
+  },
+  {
+   "id": "PREC:CT016",
+   "comp": "swing_prec",
+   "var": "k1",
+   "n_engine": 13,
+   "ok_native": 4,
+   "ok_any": 4,
+   "chance": 0.002307692307692309,
+   "pair": "EURAUD",
+   "tf": "D"
+  },
+  {
+   "id": "PREC:CT016",
+   "comp": "swing_prec",
+   "var": "k2",
+   "n_engine": 7,
+   "ok_native": 2,
+   "ok_any": 2,
+   "chance": 0.003142857142857143,
+   "pair": "EURAUD",
+   "tf": "D"
+  },
+  {
+   "id": "CT020",
+   "comp": "bos",
+   "pair": "EURAUD",
+   "tf": "D",
+   "nb": 2,
+   "k1_bar": true,
+   "k1_native": true,
+   "k1_any": true,
+   "k1_kind_ok": true,
+   "chance_k1": 0.014,
+   "k2_bar": true,
+   "k2_native": true,
+   "k2_any": true,
+   "k2_kind_ok": true,
+   "chance_k2": 0.01,
+   "conf": "M"
+  },
+  {
+   "id": "CT021",
+   "comp": "bos",
+   "pair": "EURAUD",
+   "tf": "D",
+   "nb": 1,
+   "k1_bar": true,
+   "k1_native": true,
+   "k1_any": true,
+   "k1_kind_ok": true,
+   "chance_k1": 0.008,
+   "k2_bar": true,
+   "k2_native": true,
+   "k2_any": true,
+   "k2_kind_ok": true,
+   "chance_k2": 0.004,
+   "conf": "M"
+  },
+  {
+   "id": "CT022",
+   "comp": "bos",
+   "pair": "EURAUD",
+   "tf": "D",
+   "nb": 2,
+   "k1_bar": true,
+   "k1_native": true,
+   "k1_any": true,
+   "k1_kind_ok": true,
+   "chance_k1": 0.011333333333333334,
+   "k2_bar": false,
+   "k2_native": false,
+   "k2_any": false,
+   "k2_kind_ok": null,
+   "chance_k2": 0.007666666666666666,
+   "conf": "H"
+  },
+  {
+   "id": "PREC:CT020",
+   "comp": "bos_prec",
+   "var": "k1",
+   "n_engine": 5,
+   "ok_native": 3,
+   "ok_any": 3,
+   "chance": 0.006,
+   "pair": "EURAUD",
+   "tf": "D"
+  },
+  {
+   "id": "PREC:CT020",
+   "comp": "bos_prec",
+   "var": "k2",
+   "n_engine": 4,
+   "ok_native": 2,
+   "ok_any": 2,
+   "chance": 0.0085,
+   "pair": "EURAUD",
+   "tf": "D"
+  },
+  {
+   "id": "CT023",
+   "comp": "swing",
+   "pair": "EURAUD",
+   "tf": "W",
+   "anchor": "close",
+   "nb": 5,
+   "k1_bar": true,
+   "k1_native": false,
+   "k1_wick": false,
+   "k1_any": false,
+   "k1_best_dev_pips": 50.90000000000039,
+   "k2_bar": false,
+   "k2_native": false,
+   "k2_wick": false,
+   "k2_any": false,
+   "k2_best_dev_pips": null,
+   "k1raw_bar": true,
+   "k1raw_native": false,
+   "k1raw_wick": false,
+   "k1raw_any": false,
+   "k1raw_best_dev_pips": 50.90000000000039,
+   "chance_native": 0.026333333333333334,
+   "chance_any": 0.048,
+   "conf": "L"
+  },
+  {
+   "id": "PREC:CT023",
+   "comp": "swing_prec",
+   "var": "k1",
+   "n_engine": 26,
+   "ok_native": 0,
+   "ok_any": 0,
+   "chance": 0.0024358974358974343,
+   "pair": "EURAUD",
+   "tf": "W"
+  },
+  {
+   "id": "PREC:CT023",
+   "comp": "swing_prec",
+   "var": "k2",
+   "n_engine": 12,
+   "ok_native": 0,
+   "ok_any": 0,
+   "chance": 0.0016666666666666668,
+   "pair": "EURAUD",
+   "tf": "W"
+  },
+  {
+   "id": "CT027",
+   "comp": "swing",
+   "pair": "EURCHF",
+   "tf": "M",
+   "anchor": "close",
+   "nb": 2,
+   "k1_bar": true,
+   "k1_native": true,
+   "k1_wick": false,
+   "k1_any": true,
+   "k1_best_dev_pips": 10.399999999999299,
+   "k2_bar": true,
+   "k2_native": true,
+   "k2_wick": false,
+   "k2_any": true,
+   "k2_best_dev_pips": 10.399999999999299,
+   "k1raw_bar": true,
+   "k1raw_native": true,
+   "k1raw_wick": false,
+   "k1raw_any": true,
+   "k1raw_best_dev_pips": 10.399999999999299,
+   "chance_native": 0.028666666666666667,
+   "chance_any": 0.05433333333333333,
+   "conf": "M"
+  },
+  {
+   "id": "PREC:CT027",
+   "comp": "swing_prec",
+   "var": "k1",
+   "n_engine": 4,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.0165,
+   "pair": "EURCHF",
+   "tf": "M"
+  },
+  {
+   "id": "PREC:CT027",
+   "comp": "swing_prec",
+   "var": "k2",
+   "n_engine": 3,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.013555555555555552,
+   "pair": "EURCHF",
+   "tf": "M"
+  },
+  {
+   "id": "CT028",
+   "comp": "bos",
+   "pair": "EURCHF",
+   "tf": "M",
+   "nb": 2,
+   "k1_bar": true,
+   "k1_native": true,
+   "k1_any": true,
+   "k1_kind_ok": false,
+   "chance_k1": 0.042666666666666665,
+   "k2_bar": true,
+   "k2_native": true,
+   "k2_any": true,
+   "k2_kind_ok": true,
+   "chance_k2": 0.051,
+   "conf": "M"
+  },
+  {
+   "id": "PREC:CT028",
+   "comp": "bos_prec",
+   "var": "k1",
+   "n_engine": 1,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.051333333333333335,
+   "pair": "EURCHF",
+   "tf": "M"
+  },
+  {
+   "id": "PREC:CT028",
+   "comp": "bos_prec",
+   "var": "k2",
+   "n_engine": 1,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.04533333333333334,
+   "pair": "EURCHF",
+   "tf": "M"
+  },
+  {
+   "id": "CT029",
+   "comp": "bias",
+   "pair": "EURCHF",
+   "tf": "M",
+   "truth": -1,
+   "k2": -1,
+   "k1": -1,
+   "mom": -1,
+   "trend_k1": "RANGE",
+   "k2_ok": true,
+   "k1_ok": true,
+   "mom_ok": true,
+   "chance": 0.5,
+   "conf": "H"
+  },
+  {
+   "id": "CT030",
+   "comp": "bias",
+   "pair": "EURCHF",
+   "tf": "W",
+   "truth": -1,
+   "k2": -1,
+   "k1": -1,
+   "mom": -1,
+   "trend_k1": "DOWN",
+   "k2_ok": true,
+   "k1_ok": true,
+   "mom_ok": true,
+   "chance": 0.5,
+   "conf": "H"
+  },
+  {
+   "id": "CT037",
+   "comp": "level",
+   "pair": "USDCAD",
+   "tf": "W",
+   "lk": "A",
+   "strict": true,
+   "any_kind": true,
+   "engine_near": [
+    [
+     "A",
+     1.39154,
+     "2026-01-23T22:00"
+    ]
+   ],
+   "chance_strict": 0.012666666666666666,
+   "conf": "M"
+  },
+  {
+   "id": "PREC:CT037",
+   "comp": "level_prec",
+   "n_engine": 6,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.003444444444444445,
+   "pair": "USDCAD",
+   "tf": "W"
+  },
+  {
+   "id": "CT038",
+   "comp": "fresh",
+   "pair": "USDCAD",
+   "tf": "W",
+   "truth": "fresh",
+   "found": true,
+   "engine_state": "FRESH",
+   "ok": true,
+   "conf": "M"
+  },
+  {
+   "id": "CT039",
+   "comp": "level",
+   "pair": "USDCAD",
+   "tf": "D",
+   "lk": "V",
+   "strict": true,
+   "any_kind": true,
+   "engine_near": [
+    [
+     "V",
+     1.36847,
+     "2026-03-17T21:00"
+    ],
+    [
+     "OC_BULL",
+     1.369,
+     "2026-03-18T21:00"
+    ]
+   ],
+   "chance_strict": 0.028333333333333332,
+   "conf": "M"
+  },
+  {
+   "id": "PREC:CT039",
+   "comp": "level_prec",
+   "n_engine": 7,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.013619047619047602,
+   "pair": "USDCAD",
+   "tf": "D"
+  },
+  {
+   "id": "CT040",
+   "comp": "tap",
+   "pair": "USDCAD",
+   "tf": "D",
+   "bar_side": true,
+   "strict": true,
+   "engine_K": [
+    [
+     1.36847,
+     "V",
+     true
+    ]
+   ],
+   "chance_strict": 0.045,
+   "conf": "H"
+  },
+  {
+   "id": "PREC:CT040",
+   "comp": "tap_prec",
+   "n_engine": 10,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.011399999999999981,
+   "pair": "USDCAD",
+   "tf": "D"
+  },
+  {
+   "id": "CT041",
+   "comp": "level",
+   "pair": "USDCAD",
+   "tf": "4H",
+   "lk": "OC_BULL",
+   "strict": true,
+   "any_kind": true,
+   "engine_near": [
+    [
+     "A",
+     1.37204,
+     "2026-03-23T05:00"
+    ],
+    [
+     "V",
+     1.37164,
+     "2026-03-23T09:00"
+    ],
+    [
+     "OC_BULL",
+     1.37243,
+     "2026-03-23T21:00"
+    ],
+    [
+     "OC_BULL",
+     1.37257,
+     "2026-03-24T01:00"
+    ]
+   ],
+   "chance_strict": 0.043333333333333335,
+   "conf": "M"
+  },
+  {
+   "id": "PREC:CT041",
+   "comp": "level_prec",
+   "n_engine": 21,
+   "ok_native": 2,
+   "ok_any": 2,
+   "chance": 0.0019999999999999983,
+   "pair": "USDCAD",
+   "tf": "4H"
+  },
+  {
+   "id": "CT042",
+   "comp": "bref",
+   "pair": "USDCAD",
+   "tf": "4H",
+   "has_R": true,
+   "R": 1.37217,
+   "R_wick": 1.37217,
+   "same_candle": false,
+   "break_end": "2026-03-23T17:00",
+   "time_ok": false,
+   "price_ok": null,
+   "price_native": null,
+   "n_cand": 16,
+   "chance_time": 0.3333333333333333,
+   "machine": [
+    [
+     "D853B1048",
+     "DONE",
+     1.37217,
+     "2026-03-23T17:00"
+    ],
+    [
+     "D854B1050",
+     "DONE",
+     1.37341,
+     "2026-03-24T05:00"
+    ]
+   ],
+   "conf": "M"
+  },
+  {
+   "id": "CT043",
+   "comp": "bias",
+   "pair": "USDCAD",
+   "tf": "D",
+   "truth": 1,
+   "k2": 1,
+   "k1": 1,
+   "mom": 1,
+   "trend_k1": "UP",
+   "k2_ok": true,
+   "k1_ok": true,
+   "mom_ok": true,
+   "chance": 0.5,
+   "conf": "M"
+  },
+  {
+   "id": "CT044",
+   "comp": "bias",
+   "pair": "USDCAD",
+   "tf": "W",
+   "truth": 1,
+   "k2": 1,
+   "k1": 1,
+   "mom": -1,
+   "trend_k1": "RANGE",
+   "k2_ok": true,
+   "k1_ok": true,
+   "mom_ok": false,
+   "chance": 0.5,
+   "conf": "M"
+  },
+  {
+   "id": "CT045",
+   "comp": "bias",
+   "pair": "USDCAD",
+   "tf": "4H",
+   "truth": 1,
+   "k2": 1,
+   "k1": 1,
+   "mom": 1,
+   "trend_k1": "UP",
+   "k2_ok": true,
+   "k1_ok": true,
+   "mom_ok": true,
+   "chance": 0.5,
+   "conf": "H"
+  },
+  {
+   "id": "CT046",
+   "comp": "fresh",
+   "pair": "USDCAD",
+   "tf": "W",
+   "truth": "used",
+   "found": true,
+   "engine_state": "FLIPPED_FRESH",
+   "ok": false,
+   "conf": "M"
+  },
+  {
+   "id": "CT051",
+   "comp": "level",
+   "pair": "USDCAD",
+   "tf": "4H",
+   "lk": "V",
+   "strict": true,
+   "any_kind": true,
+   "engine_near": [
+    [
+     "OC_BEAR",
+     1.36693,
+     "2026-05-11T13:00"
+    ],
+    [
+     "OC_BEAR",
+     1.36673,
+     "2026-05-11T17:00"
+    ],
+    [
+     "V",
+     1.3664,
+     "2026-05-11T21:00"
+    ]
+   ],
+   "chance_strict": 0.051333333333333335,
+   "conf": "H"
+  },
+  {
+   "id": "PREC:CT051",
+   "comp": "level_prec",
+   "n_engine": 11,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.012909090909090933,
+   "pair": "USDCAD",
+   "tf": "4H"
+  },
+  {
+   "id": "CT060",
+   "comp": "level",
+   "pair": "GBPUSD",
+   "tf": "4H",
+   "lk": "V",
+   "strict": true,
+   "any_kind": true,
+   "engine_near": [
+    [
+     "V",
+     1.23722,
+     "2025-01-02T22:00"
+    ]
+   ],
+   "chance_strict": 0.007666666666666666,
+   "conf": "M"
+  },
+  {
+   "id": "PREC:CT060",
+   "comp": "level_prec",
+   "n_engine": 195,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.000105982905982906,
+   "pair": "GBPUSD",
+   "tf": "4H"
+  },
+  {
+   "id": "CT061",
+   "comp": "swing",
+   "pair": "GBPUSD",
+   "tf": "D",
+   "anchor": "wick",
+   "nb": 3,
+   "k1_bar": false,
+   "k1_native": false,
+   "k1_wick": false,
+   "k1_any": false,
+   "k1_best_dev_pips": null,
+   "k2_bar": false,
+   "k2_native": false,
+   "k2_wick": false,
+   "k2_any": false,
+   "k2_best_dev_pips": null,
+   "k1raw_bar": false,
+   "k1raw_native": false,
+   "k1raw_wick": false,
+   "k1raw_any": false,
+   "k1raw_best_dev_pips": null,
+   "chance_native": 0.015333333333333332,
+   "chance_any": 0.01633333333333333,
+   "conf": "M"
+  },
+  {
+   "id": "PREC:CT061",
+   "comp": "swing_prec",
+   "var": "k1",
+   "n_engine": 14,
+   "ok_native": 0,
+   "ok_any": 0,
+   "chance": 0.0013809523809523805,
+   "pair": "GBPUSD",
+   "tf": "D"
+  },
+  {
+   "id": "PREC:CT061",
+   "comp": "swing_prec",
+   "var": "k2",
+   "n_engine": 10,
+   "ok_native": 0,
+   "ok_any": 0,
+   "chance": 0.0022666666666666677,
+   "pair": "GBPUSD",
+   "tf": "D"
+  },
+  {
+   "id": "CT063",
+   "comp": "level",
+   "pair": "GBPJPY",
+   "tf": "W",
+   "lk": "V",
+   "strict": true,
+   "any_kind": true,
+   "engine_near": [
+    [
+     "V",
+     184.839,
+     "2024-09-20T21:00"
+    ]
+   ],
+   "chance_strict": 0.013333333333333334,
+   "conf": "M"
+  },
+  {
+   "id": "PREC:CT063",
+   "comp": "level_prec",
+   "n_engine": 17,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.0019215686274509783,
+   "pair": "GBPJPY",
+   "tf": "W"
+  },
+  {
+   "id": "CT064",
+   "comp": "tap",
+   "pair": "GBPJPY",
+   "tf": "W",
+   "bar_side": true,
+   "strict": true,
+   "engine_K": [
+    [
+     184.839,
+     "V",
+     true
+    ]
+   ],
+   "chance_strict": 0.02266666666666667,
+   "conf": "H"
+  },
+  {
+   "id": "PREC:CT064",
+   "comp": "tap_prec",
+   "n_engine": 5,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.01159999999999998,
+   "pair": "GBPJPY",
+   "tf": "W"
+  },
+  {
+   "id": "CT065",
+   "comp": "level",
+   "pair": "GBPJPY",
+   "tf": "W",
+   "lk": "V",
+   "strict": true,
+   "any_kind": true,
+   "engine_near": [
+    [
+     "V",
+     197.156,
+     "2025-07-11T21:00"
+    ]
+   ],
+   "chance_strict": 0.024666666666666667,
+   "conf": "M"
+  },
+  {
+   "id": "PREC:CT065",
+   "comp": "level_prec",
+   "n_engine": 2,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.028333333333333332,
+   "pair": "GBPJPY",
+   "tf": "W"
+  },
+  {
+   "id": "CT066",
+   "comp": "fresh",
+   "pair": "GBPJPY",
+   "tf": "W",
+   "truth": "fresh",
+   "found": true,
+   "engine_state": "FRESH",
+   "ok": true,
+   "conf": "M"
+  },
+  {
+   "id": "CT067",
+   "comp": "fresh",
+   "pair": "GBPJPY",
+   "tf": "W",
+   "truth": "flipped",
+   "found": true,
+   "engine_state": "FLIPPED_FRESH",
+   "ok": true,
+   "conf": "M"
+  },
+  {
+   "id": "CT074",
+   "comp": "level",
+   "pair": "CADJPY",
+   "tf": "4H",
+   "lk": "OC_BEAR",
+   "strict": true,
+   "any_kind": true,
+   "engine_near": [
+    [
+     "OC_BEAR",
+     105.41,
+     "2025-03-28T09:00"
+    ]
+   ],
+   "chance_strict": 0.089,
+   "conf": "H"
+  },
+  {
+   "id": "PREC:CT074",
+   "comp": "level_prec",
+   "n_engine": 4,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.03266666666666666,
+   "pair": "CADJPY",
+   "tf": "4H"
+  },
+  {
+   "id": "CT075",
+   "comp": "fresh",
+   "pair": "CADJPY",
+   "tf": "4H",
+   "truth": "fresh",
+   "found": true,
+   "engine_state": "FRESH",
+   "ok": true,
+   "conf": "M"
+  },
+  {
+   "id": "CT076",
+   "comp": "swing",
+   "pair": "EURUSD",
+   "tf": "D",
+   "anchor": "close",
+   "nb": 1,
+   "k1_bar": true,
+   "k1_native": true,
+   "k1_wick": false,
+   "k1_any": true,
+   "k1_best_dev_pips": 2.6999999999999247,
+   "k2_bar": true,
+   "k2_native": true,
+   "k2_wick": false,
+   "k2_any": true,
+   "k2_best_dev_pips": 2.6999999999999247,
+   "k1raw_bar": true,
+   "k1raw_native": true,
+   "k1raw_wick": false,
+   "k1raw_any": true,
+   "k1raw_best_dev_pips": 2.6999999999999247,
+   "chance_native": 0.008,
+   "chance_any": 0.019,
+   "conf": "M"
+  },
+  {
+   "id": "CT077",
+   "comp": "swing",
+   "pair": "EURUSD",
+   "tf": "D",
+   "anchor": "wick",
+   "nb": 1,
+   "k1_bar": true,
+   "k1_native": false,
+   "k1_wick": true,
+   "k1_any": true,
+   "k1_best_dev_pips": 10.200000000000209,
+   "k2_bar": true,
+   "k2_native": false,
+   "k2_wick": true,
+   "k2_any": true,
+   "k2_best_dev_pips": 10.200000000000209,
+   "k1raw_bar": true,
+   "k1raw_native": false,
+   "k1raw_wick": true,
+   "k1raw_any": true,
+   "k1raw_best_dev_pips": 10.200000000000209,
+   "chance_native": 0.01,
+   "chance_any": 0.013,
+   "conf": "M"
+  },
+  {
+   "id": "PREC:CT076",
+   "comp": "swing_prec",
+   "var": "k1",
+   "n_engine": 6,
+   "ok_native": 1,
+   "ok_any": 2,
+   "chance": 0.005000000000000003,
+   "pair": "EURUSD",
+   "tf": "D"
+  },
+  {
+   "id": "PREC:CT076",
+   "comp": "swing_prec",
+   "var": "k2",
+   "n_engine": 2,
+   "ok_native": 1,
+   "ok_any": 2,
+   "chance": 0.003,
+   "pair": "EURUSD",
+   "tf": "D"
+  },
+  {
+   "id": "CT078",
+   "comp": "bias",
+   "pair": "EURUSD",
+   "tf": "D",
+   "truth": -1,
+   "k2": -1,
+   "k1": -1,
+   "mom": -1,
+   "trend_k1": "UP",
+   "k2_ok": true,
+   "k1_ok": true,
+   "mom_ok": true,
+   "chance": 0.5,
+   "conf": "H"
+  },
+  {
+   "id": "CT079",
+   "comp": "bias",
+   "pair": "EURUSD",
+   "tf": "W",
+   "truth": -1,
+   "k2": -1,
+   "k1": -1,
+   "mom": -1,
+   "trend_k1": "DOWN",
+   "k2_ok": true,
+   "k1_ok": true,
+   "mom_ok": true,
+   "chance": 0.5,
+   "conf": "H"
+  },
+  {
+   "id": "CT086",
+   "comp": "bias",
+   "pair": "EURGBP",
+   "tf": "W",
+   "truth": 1,
+   "k2": 1,
+   "k1": 1,
+   "mom": 1,
+   "trend_k1": "UP",
+   "k2_ok": true,
+   "k1_ok": true,
+   "mom_ok": true,
+   "chance": 0.5,
+   "conf": "M"
+  },
+  {
+   "id": "CT087",
+   "comp": "bias",
+   "pair": "EURGBP",
+   "tf": "D",
+   "truth": 1,
+   "k2": 1,
+   "k1": 1,
+   "mom": 1,
+   "trend_k1": "RANGE",
+   "k2_ok": true,
+   "k1_ok": true,
+   "mom_ok": true,
+   "chance": 0.5,
+   "conf": "M"
+  },
+  {
+   "id": "CT088",
+   "comp": "bref",
+   "pair": "USDCAD",
+   "tf": "4H",
+   "has_R": true,
+   "R": 1.3664,
+   "R_wick": 1.3664,
+   "same_candle": false,
+   "break_end": null,
+   "time_ok": null,
+   "price_ok": true,
+   "price_native": true,
+   "n_cand": 15,
+   "chance_price": 0.06666666666666667,
+   "machine": [
+    [
+     "D75S70",
+     "DONE",
+     1.36638,
+     "1.3734"
+    ],
+    [
+     "D78S76",
+     "DONE",
+     1.3664,
+     "1.37678"
+    ],
+    [
+     "D252S290",
+     "DONE",
+     1.36654,
+     "1.36996"
+    ],
+    [
+     "D253S293",
+     "DONE",
+     1.36654,
+     "1.36996"
+    ],
+    [
+     "D373S457",
+     "DONE",
+     1.36666,
+     "1.36851"
+    ],
+    [
+     "D419S523",
+     "IDLE",
+     1.36641,
+     "1.37007"
+    ],
+    [
+     "D443S556",
+     "DONE",
+     1.36653,
+     "1.36347"
+    ],
+    [
+     "D833S1017",
+     "IDLE",
+     1.36643,
+     "1.36973"
+    ],
+    [
+     "D834S1019",
+     "DONE",
+     1.36643,
+     "1.37102"
+    ],
+    [
+     "D876S1078",
+     "DONE",
+     1.3664,
+     "1.3703"
+    ],
+    [
+     "D877S1080",
+     "DONE",
+     1.3664,
+     "1.3703"
+    ],
+    [
+     "D889S1099",
+     "REJECTED_PENDING_BO",
+     1.3664,
+     "1.37217"
+    ]
+   ],
+   "conf": "M"
+  },
+  {
+   "id": "CT089",
+   "comp": "tap",
+   "pair": "USDCAD",
+   "tf": "D",
+   "bar_side": true,
+   "strict": true,
+   "engine_K": [
+    [
+     1.37217,
+     "V",
+     true
+    ]
+   ],
+   "chance_strict": 0.06233333333333333,
+   "conf": "M"
+  },
+  {
+   "id": "PREC:CT089",
+   "comp": "tap_prec",
+   "n_engine": 5,
+   "ok_native": 1,
+   "ok_any": 1,
+   "chance": 0.022399999999999958,
+   "pair": "USDCAD",
+   "tf": "D"
+  }
+ ]
+}

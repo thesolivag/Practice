@@ -1,0 +1,2425 @@
+{
+ "n": 85,
+ "note": "Builds kk2/replay/component_truth.json: what Kevin DREW / SAID, one component at a time, independent of any trade replay.\n\nEach item = 'Kevin drew/said X on pair P, TF T, as of D'.  Prices come from the study notes (kk2/study) and from frames I viewed\n(price-axis read-out); every item is then checked against the H1 candle data (`verify`): does a candle structure of the claimed\nkind exist at that price/time?  Run:  python3 -m kk2.replay.component_truth_build   (writes component_truth.json)\n\nFields: id, pair, tf, comp (swing|bos|level|fresh|tap|bref|bias), claim, as_of (UTC; engine may only see bars ended <= as_of),\nside (H|L), dir (+1/-1), price, tol_pips (his drawing error; 1 pip = 0.01 JPY / 0.0001 other), anchor (close|wick: where the line sits),\nt_lo/t_hi (bar START window for swing/tap; bar END window for level creation / break), lk (A|V|OC_BULL|OC_BEAR),\nstate (fresh|used|flipped), src, conf (H/M/L), verify.\n",
+ "items": [
+  {
+   "id": "CT001",
+   "pair": "EURGBP",
+   "tf": "W",
+   "comp": "swing",
+   "claim": "Weekly HH line at the wick top of the Nov-2025 week (0.886)",
+   "as_of": "2026-01-20T04:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01092",
+    "quote": "HH label line"
+   },
+   "conf": "H",
+   "side": "H",
+   "price": 0.8863,
+   "tol_pips": 6,
+   "anchor": "wick",
+   "t_lo": "2025-11-09T22:00:00Z",
+   "t_hi": "2025-11-09T22:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-11-09T22:00:00+00:00",
+      null,
+      "wick",
+      -44.5,
+      2.5
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT002",
+   "pair": "EURGBP",
+   "tf": "W",
+   "comp": "swing",
+   "claim": "Weekly HL line at the wick low of the Aug-2025 week (~0.8595)",
+   "as_of": "2026-01-20T04:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01092",
+    "quote": "HL label line"
+   },
+   "conf": "M",
+   "side": "L",
+   "price": 0.8595,
+   "tol_pips": 6,
+   "anchor": "wick",
+   "t_lo": "2025-08-10T21:00:00Z",
+   "t_hi": "2025-08-10T21:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-08-10T21:00:00+00:00",
+      null,
+      "wick",
+      35.7,
+      -1.0
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT003",
+   "pair": "EURGBP",
+   "tf": "W",
+   "comp": "bos",
+   "claim": "Weekly BOS line 0.8755 (wick high of week 28 Jul), broken upward by the weekly closes of late Oct 2025",
+   "as_of": "2026-01-20T04:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01092",
+    "quote": "BOS line anchored Mon 28 Jul / Mon 3 Nov 2025, price label 0.87552"
+   },
+   "conf": "M",
+   "dir": 1,
+   "price": 0.8755,
+   "tol_pips": 16,
+   "anchor": "wick",
+   "t_lo": "2025-10-31T00:00:00Z",
+   "t_hi": "2025-11-08T00:00:00Z",
+   "kind": "BOS",
+   "note": "tol 16 pips: his line is the wick high 0.87524; the close-vertex swing would be 0.87366 (same break week)",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-10-31T21:00:00+00:00",
+      0.87741,
+      0.87314
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT004",
+   "pair": "EURGBP",
+   "tf": "W",
+   "comp": "bias",
+   "claim": "Weekly bullish ('weekly rejects weekly', buy bias)",
+   "as_of": "2026-01-20T04:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01092",
+    "quote": "weekly bullish; V-shape KL tapped and rejected"
+   },
+   "conf": "H",
+   "dir": 1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT005",
+   "pair": "EURGBP",
+   "tf": "D",
+   "comp": "level",
+   "claim": "Daily bullish open-close KL created Wed 7 Jan 2026 at ~0.8655 (two bull candles, 2.9 pips apart)",
+   "as_of": "2026-01-20T04:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01092",
+    "quote": "daily KL created Wednesday 7th January ... open close key level [1753-1763]"
+   },
+   "conf": "M",
+   "lk": "OC_BULL",
+   "price": 0.8655,
+   "tol_pips": 4,
+   "t_lo": "2026-01-07T18:00:00Z",
+   "t_hi": "2026-01-08T02:00:00Z",
+   "note": "c1.close/c2.open differ by 2.9 pips = 0.033% (engine tol 0.010%)",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-07T22:00:00+00:00",
+      "OC_BULL",
+      1.3,
+      "gap_pips=-2.9"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT006",
+   "pair": "EURGBP",
+   "tf": "D",
+   "comp": "tap",
+   "claim": "Price taps the 7-Jan daily KL on 13 Jan and rejects (close above)",
+   "as_of": "2026-01-20T04:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01092",
+    "quote": "on the 13th price taps into it [1753-1763]"
+   },
+   "conf": "M",
+   "side": "BUY",
+   "price": 0.8655,
+   "tol_pips": 4,
+   "t_lo": "2026-01-12T22:00:00Z",
+   "t_hi": "2026-01-12T22:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-12T22:00:00+00:00",
+      true,
+      true,
+      -3.3,
+      18.7
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT007",
+   "pair": "EURGBP",
+   "tf": "D",
+   "comp": "level",
+   "claim": "Second fresh daily KL line 0.8662 from the 14 Jan candle (V shape, 0.86595/0.86573 junction)",
+   "as_of": "2026-01-20T04:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01728",
+    "quote": "Wed Jan 14 2026 anchor, price 0.86620"
+   },
+   "conf": "M",
+   "lk": "V",
+   "price": 0.8662,
+   "tol_pips": 4,
+   "t_lo": "2026-01-14T22:00:00Z",
+   "t_hi": "2026-01-16T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-15T22:00:00+00:00",
+      "V",
+      -2.5,
+      "gap_pips=-2.2"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT008",
+   "pair": "EURGBP",
+   "tf": "D",
+   "comp": "tap",
+   "claim": "Second KL tapped 16 Jan (wick low 0.86606 is 1 pip ABOVE the V junction 0.86595: he counts it a tap), closes above",
+   "as_of": "2026-01-20T04:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01092",
+    "quote": "touched 16 Jan [1902-1909]"
+   },
+   "conf": "M",
+   "side": "BUY",
+   "price": 0.8662,
+   "tol_pips": 3,
+   "t_lo": "2026-01-15T22:00:00Z",
+   "t_hi": "2026-01-15T22:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-15T22:00:00+00:00",
+      true,
+      true,
+      -1.4,
+      4.6
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT009",
+   "pair": "EURGBP",
+   "tf": "W",
+   "comp": "level",
+   "claim": "Weekly V-shape KL ~0.8650 (Sep 2025 V) that price taps in Jan 2026",
+   "as_of": "2026-01-20T04:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01092",
+    "quote": "weekly V-shape KL tapped & rejected (low ~0.8645)"
+   },
+   "conf": "M",
+   "lk": "V",
+   "price": 0.865,
+   "tol_pips": 5,
+   "t_lo": "2025-09-18T00:00:00Z",
+   "t_hi": "2025-09-21T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-09-19T21:00:00+00:00",
+      "V",
+      -0.1,
+      "gap_pips=-8.2"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT010",
+   "pair": "EURGBP",
+   "tf": "W",
+   "comp": "tap",
+   "claim": "Weekly tap of the V KL (low 0.86444) and close above (0.86784): 'weekly rejects weekly'",
+   "as_of": "2026-01-20T04:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01092",
+    "quote": "weekly rejects weekly"
+   },
+   "conf": "M",
+   "side": "BUY",
+   "price": 0.865,
+   "tol_pips": 5,
+   "t_lo": "2026-01-04T22:00:00Z",
+   "t_hi": "2026-01-04T22:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-04T22:00:00+00:00",
+      true,
+      true,
+      -5.6,
+      28.4
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT011",
+   "pair": "EURGBP",
+   "tf": "4H",
+   "comp": "bref",
+   "claim": "4H breakout reference (EXB) at 0.8675 = last 4H high before the 16 Jan tap; broken by the 4H bar of 18 Jan",
+   "as_of": "2026-01-20T04:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_02084",
+    "quote": "EXB label ~0.8675; 4H breakout on the 18th [1902-1916]"
+   },
+   "conf": "H",
+   "dir": 1,
+   "price": 0.8675,
+   "tol_pips": 2,
+   "k_tap": "CT008",
+   "t_lo": "2026-01-18T22:00:00Z",
+   "t_hi": "2026-01-19T06:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-18T22:00:00+00:00",
+      0.86788
+     ],
+     [
+      "2026-01-19T02:00:00+00:00",
+      0.86803
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT012",
+   "pair": "EURGBP",
+   "tf": "4H",
+   "comp": "bias",
+   "claim": "4H bullish after the 18 Jan breakout (storyline confirmed, enters on return)",
+   "as_of": "2026-01-19T06:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01092",
+    "quote": "4H breakout 18 Jan -> entry on return"
+   },
+   "conf": "M",
+   "dir": 1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT013",
+   "pair": "EURGBP",
+   "tf": "W",
+   "comp": "fresh",
+   "claim": "Weekly V KL 0.8650 is USED (tapped) once the 5 Jan week has closed",
+   "as_of": "2026-01-10T00:00:00Z",
+   "src": {
+    "video": "asm-all-in-1",
+    "frame": "f_01092",
+    "quote": "tap + rejection"
+   },
+   "conf": "M",
+   "lk": "V",
+   "price": 0.865,
+   "tol_pips": 5,
+   "state": "used",
+   "t_lo": "2025-09-18T00:00:00Z",
+   "t_hi": "2025-09-21T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-09-19T21:00:00+00:00",
+      "V",
+      -0.1,
+      "gap_pips=-8.2"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT014",
+   "pair": "EURAUD",
+   "tf": "W",
+   "comp": "bias",
+   "claim": "Weekly bearish (last weekly BOS down)",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "quote": "weekly BOS, bearish only"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT015",
+   "pair": "EURAUD",
+   "tf": "D",
+   "comp": "bias",
+   "claim": "Daily bearish, aligned with weekly",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "quote": "daily BOS down aligned with weekly"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT016",
+   "pair": "EURAUD",
+   "tf": "D",
+   "comp": "swing",
+   "claim": "Daily line-chart swing low drawn at the vertex 1.7138 (close 1.7144)",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "frame": "f_00484/f_01100",
+    "quote": "horizontal line at each successive swing low of the downtrend [434-484]"
+   },
+   "conf": "M",
+   "side": "L",
+   "price": 1.7138,
+   "tol_pips": 8,
+   "anchor": "close",
+   "t_lo": "2026-01-22T22:00:00Z",
+   "t_hi": "2026-01-22T22:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-22T22:00:00+00:00",
+      "close",
+      null,
+      6.0,
+      -38.2
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT017",
+   "pair": "EURAUD",
+   "tf": "D",
+   "comp": "swing",
+   "claim": "Daily line-chart swing low drawn at the vertex 1.6972 (close 1.69756)",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "frame": "f_00484/f_01100",
+    "quote": "horizontal line at each successive swing low of the downtrend [434-484]"
+   },
+   "conf": "M",
+   "side": "L",
+   "price": 1.6972,
+   "tol_pips": 8,
+   "anchor": "close",
+   "t_lo": "2026-01-27T22:00:00Z",
+   "t_hi": "2026-01-27T22:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-27T22:00:00+00:00",
+      "close",
+      "wick",
+      3.6,
+      -3.7
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT018",
+   "pair": "EURAUD",
+   "tf": "D",
+   "comp": "swing",
+   "claim": "Daily line-chart swing low drawn at the vertex 1.6823 (close 1.68281)",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "frame": "f_00484/f_01100",
+    "quote": "horizontal line at each successive swing low of the downtrend [434-484]"
+   },
+   "conf": "M",
+   "side": "L",
+   "price": 1.6823,
+   "tol_pips": 8,
+   "anchor": "close",
+   "t_lo": "2026-02-02T22:00:00Z",
+   "t_hi": "2026-02-02T22:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-02-02T22:00:00+00:00",
+      "close",
+      null,
+      5.1,
+      -60.6
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT019",
+   "pair": "EURAUD",
+   "tf": "D",
+   "comp": "swing",
+   "claim": "Daily line-chart swing low drawn at the vertex 1.6794 (close 1.67947)",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "frame": "f_00484/f_01100",
+    "quote": "horizontal line at each successive swing low of the downtrend [434-484]"
+   },
+   "conf": "H",
+   "side": "L",
+   "price": 1.6794,
+   "tol_pips": 8,
+   "anchor": "close",
+   "t_lo": "2026-02-08T22:00:00Z",
+   "t_hi": "2026-02-08T22:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-02-08T22:00:00+00:00",
+      "close",
+      null,
+      0.7,
+      -8.2
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT020",
+   "pair": "EURAUD",
+   "tf": "D",
+   "comp": "bos",
+   "claim": "Daily BOS down: swing low 1.7144 broken by the close of 27 Jan",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "quote": "series of this very structure on daily"
+   },
+   "conf": "M",
+   "dir": -1,
+   "price": 1.714,
+   "tol_pips": 8,
+   "anchor": "close",
+   "t_lo": "2026-01-27T00:00:00Z",
+   "t_hi": "2026-01-28T22:00:00Z",
+   "kind": "BOS",
+   "note": "break time derived from close-through, price from frame",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-28T22:00:00+00:00",
+      1.69756,
+      1.71675
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT021",
+   "pair": "EURAUD",
+   "tf": "D",
+   "comp": "bos",
+   "claim": "Daily BOS down: swing low 1.6828 broken by the close of 6 Feb (1.67947)",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "quote": "series of this very structure on daily"
+   },
+   "conf": "M",
+   "dir": -1,
+   "price": 1.6823,
+   "tol_pips": 8,
+   "anchor": "close",
+   "t_lo": "2026-02-08T00:00:00Z",
+   "t_hi": "2026-02-09T22:00:00Z",
+   "kind": "BOS",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-02-09T22:00:00+00:00",
+      1.67947,
+      1.68343
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT022",
+   "pair": "EURAUD",
+   "tf": "D",
+   "comp": "bos",
+   "claim": "Most recent daily swing low 1.6794 broken about 9-10 Feb",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "frame": "f_01100",
+    "quote": "swing low broken around 9-10 Feb"
+   },
+   "conf": "H",
+   "dir": -1,
+   "price": 1.6794,
+   "tol_pips": 8,
+   "anchor": "close",
+   "t_lo": "2026-02-10T00:00:00Z",
+   "t_hi": "2026-02-11T22:00:00Z",
+   "kind": "BOS",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-02-11T22:00:00+00:00",
+      1.66544,
+      1.68095
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT023",
+   "pair": "EURAUD",
+   "tf": "W",
+   "comp": "swing",
+   "claim": "Weekly 'last V-shaped key level' line 1.71717 at the Mar-2025 base (body/wick ambiguity)",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "frame": "f_00372",
+    "quote": "last V-shaped key level [358-364]"
+   },
+   "conf": "L",
+   "side": "L",
+   "price": 1.7172,
+   "tol_pips": 25,
+   "anchor": "close",
+   "t_lo": "2025-03-09T00:00:00Z",
+   "t_hi": "2025-03-31T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-03-09T21:00:00+00:00",
+      "close",
+      null,
+      21.5,
+      -68.0
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT024",
+   "pair": "GBPAUD",
+   "tf": "W",
+   "comp": "bias",
+   "claim": "Weekly bearish (same bearish alignment as EURAUD)",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "quote": "same bearish alignment"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT025",
+   "pair": "GBPAUD",
+   "tf": "D",
+   "comp": "bias",
+   "claim": "Daily bearish",
+   "as_of": "2026-02-20T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "quote": "daily line chart confirms bearish"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT026",
+   "pair": "GBPAUD",
+   "tf": "4H",
+   "comp": "level",
+   "claim": "4H V KL 1.9145 (line 1.91456) used for the 20 Feb 2H sell",
+   "as_of": "2026-02-20T09:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap",
+    "frame": "f_01056",
+    "quote": "4H level 1.9145-1.9146"
+   },
+   "conf": "M",
+   "lk": "V",
+   "price": 1.91456,
+   "tol_pips": 3,
+   "t_lo": "2026-02-18T00:00:00Z",
+   "t_hi": "2026-02-18T06:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-02-18T02:00:00+00:00",
+      "V",
+      -1.0,
+      "gap_pips=-11.0"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT027",
+   "pair": "EURCHF",
+   "tf": "M",
+   "comp": "swing",
+   "claim": "Monthly line-chart vertex 0.92893 (Oct 2025 close 0.92786) = last monthly swing low",
+   "as_of": "2026-02-27T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap-2",
+    "frame": "f_00184",
+    "quote": "line at ~0.9289 on the Oct 2025 vertex"
+   },
+   "conf": "M",
+   "side": "L",
+   "price": 0.9289,
+   "tol_pips": 12,
+   "anchor": "close",
+   "t_lo": "2025-09-30T00:00:00Z",
+   "t_hi": "2025-10-02T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-09-30T21:00:00+00:00",
+      "close",
+      null,
+      -10.4,
+      -89.7
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT028",
+   "pair": "EURCHF",
+   "tf": "M",
+   "comp": "bos",
+   "claim": "Monthly BOS down: the 0.9289 vertex is broken by the Jan-2026 monthly close",
+   "as_of": "2026-02-27T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap-2",
+    "quote": "broken by Nov-Feb monthly candles"
+   },
+   "conf": "M",
+   "dir": -1,
+   "price": 0.9289,
+   "tol_pips": 12,
+   "anchor": "close",
+   "t_lo": "2026-01-25T00:00:00Z",
+   "t_hi": "2026-02-10T00:00:00Z",
+   "kind": "BOS",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-30T22:00:00+00:00",
+      0.91613,
+      0.93074
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT029",
+   "pair": "EURCHF",
+   "tf": "M",
+   "comp": "bias",
+   "claim": "Monthly bearish ('monthly last break down')",
+   "as_of": "2026-02-27T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap-2",
+    "quote": "E1 bearish bias"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT030",
+   "pair": "EURCHF",
+   "tf": "W",
+   "comp": "bias",
+   "claim": "Weekly bearish ('weekly last break down')",
+   "as_of": "2026-02-27T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap-2",
+    "quote": "E2 bearish"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT031",
+   "pair": "CHFJPY",
+   "tf": "M",
+   "comp": "bias",
+   "claim": "Monthly very bullish, no sells",
+   "as_of": "2026-02-27T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap-2",
+    "quote": "G1 bullish"
+   },
+   "conf": "H",
+   "dir": 1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT032",
+   "pair": "CHFJPY",
+   "tf": "W",
+   "comp": "bias",
+   "claim": "Weekly bullish",
+   "as_of": "2026-02-27T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap-2",
+    "quote": "G2 bullish"
+   },
+   "conf": "H",
+   "dir": 1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT037",
+   "pair": "USDCAD",
+   "tf": "W",
+   "comp": "level",
+   "claim": "Weekly key level 1.39171 (A: bull week 12 Jan close 1.39154, then bear week) = weekly target",
+   "as_of": "2026-03-26T22:00:00Z",
+   "src": {
+    "video": "asm-day-4",
+    "frame": "f_00500",
+    "quote": "W target 1.39172"
+   },
+   "conf": "M",
+   "lk": "A",
+   "price": 1.3917,
+   "tol_pips": 4,
+   "t_lo": "2026-01-22T00:00:00Z",
+   "t_hi": "2026-01-25T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-23T22:00:00+00:00",
+      "A",
+      -1.6,
+      "gap_pips=-7.1"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT038",
+   "pair": "USDCAD",
+   "tf": "W",
+   "comp": "fresh",
+   "claim": "Weekly 1.3917 level is still FRESH (never traded since creation) on 26 Mar, so it is the target",
+   "as_of": "2026-03-26T22:00:00Z",
+   "src": {
+    "video": "asm-day-4",
+    "quote": "weekly target 1.39172"
+   },
+   "conf": "M",
+   "lk": "A",
+   "price": 1.3917,
+   "tol_pips": 4,
+   "state": "fresh",
+   "t_lo": "2026-01-22T00:00:00Z",
+   "t_hi": "2026-01-25T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-23T22:00:00+00:00",
+      "A",
+      -1.6,
+      "gap_pips=-7.1"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT039",
+   "pair": "USDCAD",
+   "tf": "D",
+   "comp": "level",
+   "claim": "Daily V KL ~1.3685 (D lines 1.3675/1.3693) created 17 Mar",
+   "as_of": "2026-03-26T22:00:00Z",
+   "src": {
+    "video": "asm-day-4",
+    "quote": "D lines 1.3675/1.3693"
+   },
+   "conf": "M",
+   "lk": "V",
+   "price": 1.3685,
+   "tol_pips": 8,
+   "t_lo": "2026-03-17T12:00:00Z",
+   "t_hi": "2026-03-18T06:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-03-17T21:00:00+00:00",
+      "V",
+      -0.3,
+      "gap_pips=-0.2"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT040",
+   "pair": "USDCAD",
+   "tf": "D",
+   "comp": "tap",
+   "claim": "'D reject D 23 Mar 2026': daily wick through 1.3685 (low 1.36702) and close back above",
+   "as_of": "2026-03-26T22:00:00Z",
+   "src": {
+    "video": "asm-day-4",
+    "quote": "D reject D 23 Mar 2026"
+   },
+   "conf": "H",
+   "side": "BUY",
+   "price": 1.3685,
+   "tol_pips": 8,
+   "t_lo": "2026-03-22T21:00:00Z",
+   "t_hi": "2026-03-22T21:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-03-22T21:00:00+00:00",
+      true,
+      true,
+      -14.8,
+      40.7
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT041",
+   "pair": "USDCAD",
+   "tf": "4H",
+   "comp": "level",
+   "claim": "4H bullish open-close level 1.3725 (3 bull 4H candles, o/c 1.3724-1.3726) = the 4H CM entry zone",
+   "as_of": "2026-03-26T22:00:00Z",
+   "src": {
+    "video": "asm-day-4",
+    "frame": "f_00668/f_00828",
+    "quote": "4H lines 1.3725-1.3730 CM zone"
+   },
+   "conf": "M",
+   "lk": "OC_BULL",
+   "price": 1.3725,
+   "tol_pips": 3,
+   "t_lo": "2026-03-23T12:00:00Z",
+   "t_hi": "2026-03-24T02:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-03-23T21:00:00+00:00",
+      "OC_BULL",
+      -0.7,
+      "gap_pips=-0.2"
+     ],
+     [
+      "2026-03-24T01:00:00+00:00",
+      "OC_BULL",
+      0.7,
+      "gap_pips=-0.3"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT042",
+   "pair": "USDCAD",
+   "tf": "4H",
+   "comp": "bref",
+   "claim": "4H breakout on 24 Mar (after the 23 Mar daily rejection); reference = last 4H high before the tap",
+   "as_of": "2026-03-26T22:00:00Z",
+   "src": {
+    "video": "asm-day-4",
+    "quote": "4H breakout 24 Mar"
+   },
+   "conf": "M",
+   "dir": 1,
+   "price": null,
+   "tol_pips": null,
+   "k_tap": "CT040",
+   "t_lo": "2026-03-23T22:00:00Z",
+   "t_hi": "2026-03-24T22:00:00Z",
+   "note": "date-only item: the price of his breakout line is not on screen",
+   "verify": {
+    "ok": null,
+    "detail": "date-only"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT043",
+   "pair": "USDCAD",
+   "tf": "D",
+   "comp": "bias",
+   "claim": "Daily bullish after the 23 Mar rejection + breakout",
+   "as_of": "2026-03-26T22:00:00Z",
+   "src": {
+    "video": "asm-day-4",
+    "quote": "D reject D, breakout"
+   },
+   "conf": "M",
+   "dir": 1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT044",
+   "pair": "USDCAD",
+   "tf": "W",
+   "comp": "bias",
+   "claim": "Weekly bullish ('weekly breakout and retest, weekly rejection -> weekly bullish')",
+   "as_of": "2026-03-26T22:00:00Z",
+   "src": {
+    "video": "asm-day-4",
+    "quote": "Procedure step 1"
+   },
+   "conf": "M",
+   "dir": 1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT045",
+   "pair": "USDCAD",
+   "tf": "4H",
+   "comp": "bias",
+   "claim": "4H bullish (long entries on 4H CM levels 24-26 Mar)",
+   "as_of": "2026-03-26T22:00:00Z",
+   "src": {
+    "video": "asm-day-4",
+    "quote": "two 4H long entries"
+   },
+   "conf": "H",
+   "dir": 1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT046",
+   "pair": "USDCAD",
+   "tf": "W",
+   "comp": "fresh",
+   "claim": "Weekly 1.3917 level is USED after the weekly target hit (Mar 30-Apr 2 highs 1.3967/1.3949)",
+   "as_of": "2026-04-04T00:00:00Z",
+   "src": {
+    "video": "asm-day-4",
+    "quote": "target hit ~2 Apr"
+   },
+   "conf": "M",
+   "lk": "A",
+   "price": 1.3917,
+   "tol_pips": 4,
+   "state": "used",
+   "t_lo": "2026-01-22T00:00:00Z",
+   "t_hi": "2026-01-25T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-23T22:00:00+00:00",
+      "A",
+      -1.6,
+      "gap_pips=-7.1"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT047",
+   "pair": "USDCAD",
+   "tf": "M",
+   "comp": "swing",
+   "claim": "Monthly low 1.34846 (Jan 2026) drawn as the monthly swing low (wick)",
+   "as_of": "2026-04-30T21:00:00Z",
+   "src": {
+    "video": "asm-price-intention",
+    "frame": "f_01484",
+    "quote": "monthly low 1.34846"
+   },
+   "conf": "H",
+   "side": "L",
+   "price": 1.3484,
+   "tol_pips": 5,
+   "anchor": "wick",
+   "t_lo": "2025-12-28T00:00:00Z",
+   "t_hi": "2026-01-05T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-01T22:00:00+00:00",
+      null,
+      "wick",
+      138.7,
+      -1.9
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT048",
+   "pair": "USDCAD",
+   "tf": "M",
+   "comp": "bias",
+   "claim": "Monthly still bullish (bias dies only on a weekly close below the low), not acted on",
+   "as_of": "2026-04-30T21:00:00Z",
+   "src": {
+    "video": "asm-price-intention",
+    "quote": "monthly bullish bias not dead on a sweep"
+   },
+   "conf": "M",
+   "dir": 1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT049",
+   "pair": "USDCAD",
+   "tf": "D",
+   "comp": "bias",
+   "claim": "Daily bearish after the weekly rejection (daily break down -> sell side)",
+   "as_of": "2026-04-29T21:00:00Z",
+   "src": {
+    "video": "asm-price-intention",
+    "quote": "DAILY BREAK down -> sell"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT050",
+   "pair": "USDCAD",
+   "tf": "D",
+   "comp": "level",
+   "claim": "Daily bearish open-close KL 1.3702 (line 1.37016 from 23 Apr)",
+   "as_of": "2026-04-30T21:00:00Z",
+   "src": {
+    "video": "asm-price-intention",
+    "frame": "f_00764",
+    "quote": "line 1.37016 horizontal from 23 Apr"
+   },
+   "conf": "M",
+   "lk": "OC_BEAR",
+   "price": 1.3702,
+   "tol_pips": 3,
+   "t_lo": "2026-04-17T12:00:00Z",
+   "t_hi": "2026-04-18T06:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-04-17T21:00:00+00:00",
+      "OC_BEAR",
+      1.0,
+      "gap_pips=0.5"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT051",
+   "pair": "USDCAD",
+   "tf": "4H",
+   "comp": "level",
+   "claim": "4H V-shape low 1.36653 created Mon 11 May (17:00Z bar)",
+   "as_of": "2026-05-13T12:00:00Z",
+   "src": {
+    "video": "asm-how-to-find-good-setup",
+    "frame": "f_01788",
+    "quote": "line 1.36653 from Mon 11 May 18:00"
+   },
+   "conf": "H",
+   "lk": "V",
+   "price": 1.36653,
+   "tol_pips": 3,
+   "t_lo": "2026-05-11T18:00:00Z",
+   "t_hi": "2026-05-11T23:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-05-11T21:00:00+00:00",
+      "V",
+      -1.3,
+      "gap_pips=-0.1"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT052",
+   "pair": "CADCHF",
+   "tf": "W",
+   "comp": "level",
+   "claim": "Weekly A-shape KL 0.57695 (body top: week 11 Jan close 0.57679, then bear week)",
+   "as_of": "2026-03-25T20:00:00Z",
+   "src": {
+    "video": "asm-day-3",
+    "quote": "horizontal at 0.57695 (body top)"
+   },
+   "conf": "M",
+   "lk": "A",
+   "price": 0.57695,
+   "tol_pips": 4,
+   "t_lo": "2026-01-22T00:00:00Z",
+   "t_hi": "2026-01-25T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-23T22:00:00+00:00",
+      "A",
+      -1.6,
+      "gap_pips=-17.9"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT053",
+   "pair": "CADCHF",
+   "tf": "W",
+   "comp": "tap",
+   "claim": "Weekly wick through 0.5769 (high 0.5794) closing back below = swept week, weekly rejection",
+   "as_of": "2026-03-25T20:00:00Z",
+   "src": {
+    "video": "asm-day-3",
+    "quote": "long upper wick to ~0.5795 on the swept week"
+   },
+   "conf": "H",
+   "side": "SELL",
+   "price": 0.57695,
+   "tol_pips": 4,
+   "t_lo": "2026-03-15T21:00:00Z",
+   "t_hi": "2026-03-15T21:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-03-15T21:00:00+00:00",
+      true,
+      true,
+      24.5,
+      -28.8
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT054",
+   "pair": "CADCHF",
+   "tf": "D",
+   "comp": "tap",
+   "claim": "'Daily reject daily': daily wick above ~0.5770 and close back below",
+   "as_of": "2026-03-25T20:00:00Z",
+   "src": {
+    "video": "asm-day-3",
+    "quote": "daily reject daily"
+   },
+   "conf": "M",
+   "side": "SELL",
+   "price": 0.577,
+   "tol_pips": 8,
+   "t_lo": "2026-03-18T21:00:00Z",
+   "t_hi": "2026-03-18T21:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-03-18T21:00:00+00:00",
+      true,
+      true,
+      24.0,
+      -33.7
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT055",
+   "pair": "CADCHF",
+   "tf": "4H",
+   "comp": "swing",
+   "claim": "4H low 0.57198 = target (wick; closes 0.5726-0.5728)",
+   "as_of": "2026-03-25T20:00:00Z",
+   "src": {
+    "video": "asm-day-3",
+    "quote": "TP 0.57198, 4H low"
+   },
+   "conf": "M",
+   "side": "L",
+   "price": 0.57198,
+   "tol_pips": 3,
+   "anchor": "wick",
+   "t_lo": "2026-03-23T17:00:00Z",
+   "t_hi": "2026-03-24T05:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-03-23T17:00:00+00:00",
+      null,
+      "wick",
+      8.6,
+      -0.2
+     ],
+     [
+      "2026-03-23T21:00:00+00:00",
+      null,
+      "wick",
+      16.1,
+      -1.5
+     ],
+     [
+      "2026-03-24T05:00:00+00:00",
+      null,
+      "wick",
+      6.0,
+      -0.5
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT056",
+   "pair": "CADCHF",
+   "tf": "W",
+   "comp": "bias",
+   "claim": "Weekly bearish storyline",
+   "as_of": "2026-03-25T20:00:00Z",
+   "src": {
+    "video": "asm-day-3",
+    "quote": "bearish storyline"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT057",
+   "pair": "CADCHF",
+   "tf": "D",
+   "comp": "bias",
+   "claim": "Daily bearish ('reject daily')",
+   "as_of": "2026-03-25T20:00:00Z",
+   "src": {
+    "video": "asm-day-3",
+    "quote": "daily reject daily, sell"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT058",
+   "pair": "CADCHF",
+   "tf": "4H",
+   "comp": "bias",
+   "claim": "4H bearish after the 4H breakout (sell at 0.57507)",
+   "as_of": "2026-03-24T13:00:00Z",
+   "src": {
+    "video": "asm-day-3",
+    "quote": "4H break-out -> QMR1 sell"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT059",
+   "pair": "CADCHF",
+   "tf": "W",
+   "comp": "fresh",
+   "claim": "Weekly A KL 0.57695 is USED after the 16 Mar swept week",
+   "as_of": "2026-03-25T20:00:00Z",
+   "src": {
+    "video": "asm-day-3",
+    "quote": "swept week"
+   },
+   "conf": "M",
+   "lk": "A",
+   "price": 0.57695,
+   "tol_pips": 4,
+   "state": "used",
+   "t_lo": "2026-01-22T00:00:00Z",
+   "t_hi": "2026-01-25T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-23T22:00:00+00:00",
+      "A",
+      -1.6,
+      "gap_pips=-17.9"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT060",
+   "pair": "GBPUSD",
+   "tf": "4H",
+   "comp": "level",
+   "claim": "4H V at 1.2372 (body junction, wicks ignored) created 2 Jan 2025 22:00Z; later the line of the short box (flipped to sell)",
+   "as_of": "2025-02-20T12:00:00Z",
+   "src": {
+    "video": "asm-key-levels",
+    "frame": "f_01184/f_01300",
+    "quote": "short entry 1.23723"
+   },
+   "conf": "M",
+   "lk": "V",
+   "price": 1.2372,
+   "tol_pips": 3,
+   "t_lo": "2025-01-02T18:00:00Z",
+   "t_hi": "2025-01-02T23:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-01-02T22:00:00+00:00",
+      "V",
+      0.2,
+      "gap_pips=0.1"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT061",
+   "pair": "GBPUSD",
+   "tf": "D",
+   "comp": "swing",
+   "claim": "Low 1.2156 (wick) = box target; D low of 14 Jan 2025",
+   "as_of": "2025-02-20T12:00:00Z",
+   "src": {
+    "video": "asm-key-levels",
+    "frame": "f_01184",
+    "quote": "target 1.21556"
+   },
+   "conf": "M",
+   "side": "L",
+   "price": 1.21556,
+   "tol_pips": 4,
+   "anchor": "wick",
+   "t_lo": "2025-01-13T00:00:00Z",
+   "t_hi": "2025-01-15T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-01-14T22:00:00+00:00",
+      null,
+      "wick",
+      87.8,
+      2.1
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT062",
+   "pair": "CADCHF",
+   "tf": "4H",
+   "comp": "level",
+   "claim": "Bearish open-close line ~0.6299 (frame 1740: 2 Jan 2025)",
+   "as_of": "2025-02-20T12:00:00Z",
+   "src": {
+    "video": "asm-key-levels",
+    "frame": "f_01740",
+    "quote": "line at close of the dark candle = open of the next"
+   },
+   "conf": "M",
+   "lk": "OC_BEAR",
+   "price": 0.6299,
+   "tol_pips": 3,
+   "t_lo": "2025-01-02T06:00:00Z",
+   "t_hi": "2025-01-02T14:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-01-02T10:00:00+00:00",
+      "OC_BEAR",
+      -0.8,
+      "gap_pips=0.0"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT063",
+   "pair": "GBPJPY",
+   "tf": "W",
+   "comp": "level",
+   "claim": "Weekly V level ~185.0 from Sep 2024 (red line, replay Apr 2025): week close 184.84 / next open 184.66",
+   "as_of": "2025-04-14T16:00:00Z",
+   "src": {
+    "video": "asm-storyline",
+    "frame": "f_01904",
+    "quote": "weekly level ~185.0 starting at the Sep 2024 weekly body"
+   },
+   "conf": "M",
+   "lk": "V",
+   "price": 185.0,
+   "tol_pips": 25,
+   "t_lo": "2024-09-18T00:00:00Z",
+   "t_hi": "2024-09-21T23:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2024-09-20T21:00:00+00:00",
+      "V",
+      -16.1,
+      "gap_pips=-17.5"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT064",
+   "pair": "GBPJPY",
+   "tf": "W",
+   "comp": "tap",
+   "claim": "Week of 7 Apr 2025 wicks to 184.375 and closes 187.68 = weekly rejection of the 185 level",
+   "as_of": "2025-04-14T16:00:00Z",
+   "src": {
+    "video": "asm-storyline",
+    "quote": "weekly rejection; then D: no breakout yet"
+   },
+   "conf": "H",
+   "side": "BUY",
+   "price": 185.0,
+   "tol_pips": 25,
+   "t_lo": "2025-04-06T21:00:00Z",
+   "t_hi": "2025-04-06T21:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-04-06T21:00:00+00:00",
+      true,
+      true,
+      -62.5,
+      267.7
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT065",
+   "pair": "GBPJPY",
+   "tf": "W",
+   "comp": "level",
+   "claim": "Fresh weekly level 197.175 (red line, 21 Jul 2025): V from week close 197.156",
+   "as_of": "2025-07-21T12:00:00Z",
+   "src": {
+    "video": "asm-storyline",
+    "quote": "fresh weekly level at 197.175"
+   },
+   "conf": "M",
+   "lk": "V",
+   "price": 197.175,
+   "tol_pips": 8,
+   "t_lo": "2025-07-10T00:00:00Z",
+   "t_hi": "2025-07-12T23:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-07-11T21:00:00+00:00",
+      "V",
+      -1.9,
+      "gap_pips=-11.4"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT066",
+   "pair": "GBPJPY",
+   "tf": "W",
+   "comp": "fresh",
+   "claim": "197.175 is FRESH on 21 Jul 2025 (not tapped by the Jul 13/20 weeks)",
+   "as_of": "2025-07-21T12:00:00Z",
+   "src": {
+    "video": "asm-storyline",
+    "quote": "fresh weekly level"
+   },
+   "conf": "M",
+   "lk": "V",
+   "price": 197.175,
+   "tol_pips": 8,
+   "state": "fresh",
+   "t_lo": "2025-07-10T00:00:00Z",
+   "t_hi": "2025-07-12T23:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-07-11T21:00:00+00:00",
+      "V",
+      -1.9,
+      "gap_pips=-11.4"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT067",
+   "pair": "GBPJPY",
+   "tf": "W",
+   "comp": "fresh",
+   "claim": "197.175 is no longer fresh after the 28 Jul week closed below it (disrespected, flips)",
+   "as_of": "2025-08-02T00:00:00Z",
+   "src": {
+    "video": "asm-storyline",
+    "quote": "took stop out / tapped the key level [1124-1140]"
+   },
+   "conf": "M",
+   "lk": "V",
+   "price": 197.175,
+   "tol_pips": 8,
+   "state": "flipped",
+   "t_lo": "2025-07-10T00:00:00Z",
+   "t_hi": "2025-07-12T23:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-07-11T21:00:00+00:00",
+      "V",
+      -1.9,
+      "gap_pips=-11.4"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT068",
+   "pair": "USDJPY",
+   "tf": "D",
+   "comp": "level",
+   "claim": "Daily key level ~149.8 (grey line 149.6-149.85): A from the Sep 25/26 candles at 149.79",
+   "as_of": "2025-10-20T00:00:00Z",
+   "src": {
+    "video": "asm-building-a-bias",
+    "frame": "f_01916",
+    "quote": "daily level tapped 17 Oct"
+   },
+   "conf": "M",
+   "lk": "A",
+   "price": 149.79,
+   "tol_pips": 15,
+   "t_lo": "2025-09-26T00:00:00Z",
+   "t_hi": "2025-09-27T23:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-09-26T21:00:00+00:00",
+      "A",
+      0.3,
+      "gap_pips=-0.2"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT069",
+   "pair": "USDJPY",
+   "tf": "D",
+   "comp": "tap",
+   "claim": "17 Oct 2025 daily tap (low 149.381) of the 149.8 level and close above (150.616): bullish daily storyline",
+   "as_of": "2025-10-18T00:00:00Z",
+   "src": {
+    "video": "asm-building-a-bias",
+    "quote": "tap 17 Oct; close 150.616"
+   },
+   "conf": "H",
+   "side": "BUY",
+   "price": 149.79,
+   "tol_pips": 15,
+   "t_lo": "2025-10-16T21:00:00Z",
+   "t_hi": "2025-10-16T21:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-10-16T21:00:00+00:00",
+      true,
+      true,
+      -40.9,
+      82.6
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT070",
+   "pair": "USDJPY",
+   "tf": "4H",
+   "comp": "bref",
+   "claim": "Breakout above the 4H 'A' ~150.4-150.55 (last 4H high before the tap) by a full-body close on 19-20 Oct",
+   "as_of": "2025-10-21T00:00:00Z",
+   "src": {
+    "video": "asm-building-a-bias",
+    "frame": "f_02036/f_02064",
+    "quote": "A ~150.4-150.55; breakout above A (full body close, 19-20 Oct)"
+   },
+   "conf": "M",
+   "dir": 1,
+   "price": 150.45,
+   "tol_pips": 10,
+   "k_tap": "CT069",
+   "t_lo": "2025-10-17T05:00:00Z",
+   "t_hi": "2025-10-21T00:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-10-17T09:00:00+00:00",
+      150.387
+     ],
+     [
+      "2025-10-17T13:00:00+00:00",
+      150.408
+     ],
+     [
+      "2025-10-17T17:00:00+00:00",
+      150.616
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT071",
+   "pair": "CADJPY",
+   "tf": "D",
+   "comp": "tap",
+   "claim": "17 Oct 2025 daily tap of ~106.2 (low 106.237) and bounce = bullish continuation",
+   "as_of": "2025-10-18T00:00:00Z",
+   "src": {
+    "video": "asm-building-a-bias",
+    "frame": "f_03640",
+    "quote": "daily level ~106.2, tap 17 Oct"
+   },
+   "conf": "M",
+   "side": "BUY",
+   "price": 106.2,
+   "tol_pips": 10,
+   "t_lo": "2025-10-16T21:00:00Z",
+   "t_hi": "2025-10-16T21:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-10-16T21:00:00+00:00",
+      true,
+      true,
+      3.7,
+      119.3
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT072",
+   "pair": "AUDJPY",
+   "tf": "D",
+   "comp": "level",
+   "claim": "Daily open-close level 92.434 from the 3 Apr 2025 big bearish daily candle (c2 opens 14.7 pips lower)",
+   "as_of": "2025-05-09T00:00:00Z",
+   "src": {
+    "video": "asm-top-down",
+    "frame": "f_01276",
+    "quote": "daily level 92.434"
+   },
+   "conf": "M",
+   "lk": "OC_BEAR",
+   "price": 92.434,
+   "tol_pips": 4,
+   "t_lo": "2025-04-04T00:00:00Z",
+   "t_hi": "2025-04-05T23:00:00Z",
+   "note": "gap between the two bearish candles 0.16%: engine OC tol is 0.01%",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-04-04T21:00:00+00:00",
+      "OC_BEAR",
+      -1.0,
+      "gap_pips=-14.7"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT073",
+   "pair": "AUDJPY",
+   "tf": "4H",
+   "comp": "tap",
+   "claim": "4H sweep of the 92.40 line (low 92.114) and bullish engulf close above on 6 May 2025",
+   "as_of": "2025-05-07T00:00:00Z",
+   "src": {
+    "video": "asm-top-down",
+    "frame": "f_01728",
+    "quote": "H4 fully bullish engulf, line 92.400"
+   },
+   "conf": "M",
+   "side": "BUY",
+   "price": 92.4,
+   "tol_pips": 8,
+   "t_lo": "2025-05-06T13:00:00Z",
+   "t_hi": "2025-05-06T13:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-05-06T13:00:00+00:00",
+      true,
+      true,
+      -28.6,
+      19.0
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT074",
+   "pair": "CADJPY",
+   "tf": "4H",
+   "comp": "level",
+   "claim": "4H bearish open-close level 105.41 = open of the red 4H candle on the morning of 28 Mar 2025",
+   "as_of": "2025-03-28T15:00:00Z",
+   "src": {
+    "video": "asm-trade-review-session-part-1",
+    "frame": "f_00868",
+    "quote": "4H level ~105.41 (Kevin's line)"
+   },
+   "conf": "H",
+   "lk": "OC_BEAR",
+   "price": 105.41,
+   "tol_pips": 2,
+   "t_lo": "2025-03-28T08:00:00Z",
+   "t_hi": "2025-03-28T11:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-03-28T09:00:00+00:00",
+      "OC_BEAR",
+      0.0,
+      "gap_pips=0.0"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT075",
+   "pair": "CADJPY",
+   "tf": "4H",
+   "comp": "fresh",
+   "claim": "The 105.41 4H level is still FRESH when Kevin sells at ~105.22 (15:15Z, spike high 105.276)",
+   "as_of": "2025-03-28T15:00:00Z",
+   "src": {
+    "video": "asm-trade-review-session-part-1",
+    "quote": "sell from the 15m level under the 4H level"
+   },
+   "conf": "M",
+   "lk": "OC_BEAR",
+   "price": 105.41,
+   "tol_pips": 2,
+   "state": "fresh",
+   "t_lo": "2025-03-28T08:00:00Z",
+   "t_hi": "2025-03-28T11:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-03-28T09:00:00+00:00",
+      "OC_BEAR",
+      0.0,
+      "gap_pips=0.0"
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT076",
+   "pair": "EURUSD",
+   "tf": "D",
+   "comp": "swing",
+   "claim": "Daily swing high 1.1613 (D line, close 1.16103 of 23 Mar bar)",
+   "as_of": "2026-03-30T21:00:00Z",
+   "src": {
+    "video": "asm-day-6",
+    "quote": "lines ~1.1613 (D swing high)"
+   },
+   "conf": "M",
+   "side": "H",
+   "price": 1.1613,
+   "tol_pips": 5,
+   "anchor": "close",
+   "t_lo": "2026-03-22T21:00:00Z",
+   "t_hi": "2026-03-22T21:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-03-22T21:00:00+00:00",
+      "close",
+      null,
+      -2.7,
+      26.6
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT077",
+   "pair": "EURUSD",
+   "tf": "D",
+   "comp": "swing",
+   "claim": "Daily low 1.1403 (12 Mar); close vertex 1.14152, wick 1.14107",
+   "as_of": "2026-03-30T21:00:00Z",
+   "src": {
+    "video": "asm-day-6",
+    "quote": "low 1.1403 (12 Mar)"
+   },
+   "conf": "M",
+   "side": "L",
+   "price": 1.1405,
+   "tol_pips": 8,
+   "anchor": "wick",
+   "t_lo": "2026-03-12T21:00:00Z",
+   "t_hi": "2026-03-12T21:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-03-12T21:00:00+00:00",
+      null,
+      "wick",
+      10.2,
+      5.7
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT078",
+   "pair": "EURUSD",
+   "tf": "D",
+   "comp": "bias",
+   "claim": "Daily bearish (A+ sell, W/3D/D/4H aligned)",
+   "as_of": "2026-03-30T21:00:00Z",
+   "src": {
+    "video": "asm-day-6",
+    "quote": "bearish A+ sell"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT079",
+   "pair": "EURUSD",
+   "tf": "W",
+   "comp": "bias",
+   "claim": "Weekly bearish",
+   "as_of": "2026-03-30T21:00:00Z",
+   "src": {
+    "video": "asm-day-6",
+    "quote": "W,3D,D,4H aligned bearish"
+   },
+   "conf": "H",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT080",
+   "pair": "GBPCAD",
+   "tf": "4H",
+   "comp": "swing",
+   "claim": "4H low 1.84162 = first target (close vertex 1.84154)",
+   "as_of": "2026-03-27T20:00:00Z",
+   "src": {
+    "video": "asm-day-5",
+    "quote": "first target 1.84162"
+   },
+   "conf": "M",
+   "side": "L",
+   "price": 1.84162,
+   "tol_pips": 3,
+   "anchor": "close",
+   "t_lo": "2026-03-23T21:00:00Z",
+   "t_hi": "2026-03-23T21:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-03-23T21:00:00+00:00",
+      "close",
+      null,
+      -0.8,
+      -12.9
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT081",
+   "pair": "GBPCAD",
+   "tf": "4H",
+   "comp": "swing",
+   "claim": "4H top line 1.8500 (wick high 1.84985 of 25 Mar)",
+   "as_of": "2026-03-27T20:00:00Z",
+   "src": {
+    "video": "asm-day-5",
+    "quote": "levels 1.8500 (top)"
+   },
+   "conf": "M",
+   "side": "H",
+   "price": 1.85,
+   "tol_pips": 4,
+   "anchor": "wick",
+   "t_lo": "2026-03-25T05:00:00Z",
+   "t_hi": "2026-03-25T05:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-03-25T05:00:00+00:00",
+      null,
+      "wick",
+      -16.1,
+      -1.5
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT082",
+   "pair": "GBPCAD",
+   "tf": "4H",
+   "comp": "bias",
+   "claim": "4H bearish after the 26 Mar bearish breakout (counter-trend sell)",
+   "as_of": "2026-03-27T20:00:00Z",
+   "src": {
+    "video": "asm-day-5",
+    "quote": "4H breakout bearish Thu 26 Mar"
+   },
+   "conf": "M",
+   "dir": -1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT083",
+   "pair": "CHFJPY",
+   "tf": "W",
+   "comp": "swing",
+   "claim": "Weekly line 198.26 drawn at the close vertex of the 21 Dec week (candle chart; close 198.246, wick 198.481)",
+   "as_of": "2026-02-27T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap-2",
+    "frame": "f_00540",
+    "quote": "W lines 198.4/197 (y-pixel read-out 198.26 / 196.83)"
+   },
+   "conf": "M",
+   "side": "H",
+   "price": 198.26,
+   "tol_pips": 8,
+   "anchor": "close",
+   "t_lo": "2025-12-21T22:00:00Z",
+   "t_hi": "2025-12-21T22:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2025-12-21T22:00:00+00:00",
+      "close",
+      null,
+      -1.4,
+      22.1
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT084",
+   "pair": "CHFJPY",
+   "tf": "W",
+   "comp": "swing",
+   "claim": "Weekly line 196.83 drawn at the close vertex of the 12 Jan week (close 196.837, wick low 196.766)",
+   "as_of": "2026-02-27T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap-2",
+    "frame": "f_00540",
+    "quote": "W lines 198.4/197"
+   },
+   "conf": "M",
+   "side": "L",
+   "price": 196.83,
+   "tol_pips": 8,
+   "anchor": "close",
+   "t_lo": "2026-01-11T22:00:00Z",
+   "t_hi": "2026-01-11T22:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-11T22:00:00+00:00",
+      "close",
+      "wick",
+      0.7,
+      -6.4
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT085",
+   "pair": "CHFJPY",
+   "tf": "W",
+   "comp": "bos",
+   "claim": "Weekly BOS up through the 198.26 line by the weekly close of ~19-23 Jan (199.538)",
+   "as_of": "2026-02-27T22:00:00Z",
+   "src": {
+    "video": "asm-weekly-recap-2",
+    "quote": "weekly bullish"
+   },
+   "conf": "M",
+   "dir": 1,
+   "price": 198.26,
+   "tol_pips": 8,
+   "anchor": "close",
+   "t_lo": "2026-01-20T00:00:00Z",
+   "t_hi": "2026-01-24T00:00:00Z",
+   "kind": "BOS",
+   "note": "break time derived from close-through; price from frame 540",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-01-23T22:00:00+00:00",
+      199.538,
+      196.837
+     ]
+    ]
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT086",
+   "pair": "EURGBP",
+   "tf": "W",
+   "comp": "bias",
+   "claim": "Weekly uptrend (full-body weekly close above the wick); his counter-trend sell lost",
+   "as_of": "2025-11-04T19:30:00Z",
+   "src": {
+    "video": "asm-things-to-note",
+    "quote": "D/W trend up"
+   },
+   "conf": "M",
+   "dir": 1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT087",
+   "pair": "EURGBP",
+   "tf": "D",
+   "comp": "bias",
+   "claim": "Daily uptrend (loss post-mortem: price kept rising through 0.87937)",
+   "as_of": "2025-11-04T19:30:00Z",
+   "src": {
+    "video": "asm-things-to-note",
+    "quote": "D/W trend up"
+   },
+   "conf": "M",
+   "dir": 1,
+   "verify": {
+    "ok": null,
+    "detail": "statement only (direction as stated); no price to check"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT088",
+   "pair": "USDCAD",
+   "tf": "4H",
+   "comp": "bref",
+   "claim": "4H V low 1.36653 = breakout reference for the sell from the daily KL ~1.3719 (not yet broken on 13 May)",
+   "as_of": "2026-05-13T12:00:00Z",
+   "src": {
+    "video": "asm-how-to-find-good-setup",
+    "frame": "f_01788",
+    "quote": "line at 1.36653 from Mon 11 May 18:00; upper level ~1.3719"
+   },
+   "conf": "M",
+   "dir": -1,
+   "price": 1.36653,
+   "tol_pips": 3,
+   "k_tap": "CT089",
+   "t_lo": null,
+   "t_hi": null,
+   "note": "no break yet: only the reference price is scored",
+   "verify": {
+    "ok": null,
+    "detail": "price-only (reference line, no break yet)"
+   },
+   "tol_frac": null
+  },
+  {
+   "id": "CT089",
+   "pair": "USDCAD",
+   "tf": "D",
+   "comp": "tap",
+   "claim": "Daily wick into the upper daily KL ~1.3719 (high 1.37245 on the 12 May bar) and close back below (1.36962)",
+   "as_of": "2026-05-13T12:00:00Z",
+   "src": {
+    "video": "asm-how-to-find-good-setup",
+    "quote": "upper level ~1.3719 (daily KL)"
+   },
+   "conf": "M",
+   "side": "SELL",
+   "price": 1.3719,
+   "tol_pips": 5,
+   "t_lo": "2026-05-11T21:00:00Z",
+   "t_hi": "2026-05-11T21:00:00Z",
+   "verify": {
+    "ok": true,
+    "detail": [
+     [
+      "2026-05-11T21:00:00+00:00",
+      true,
+      true,
+      5.5,
+      -22.8
+     ]
+    ]
+   },
+   "tol_frac": null
+  }
+ ]
+}
