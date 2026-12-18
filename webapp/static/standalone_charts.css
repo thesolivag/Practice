@@ -109,3 +109,8 @@ body[data-standalone=charts] #replay-panel #chart-tools-panel{flex:0 0 0;height:
  .charts-mobile-toolbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6}
  .charts-mobile-toolbar button[aria-pressed=true]{color:#2962ff!important;background:var(--surface3)!important;border-radius:7px}
 }
+@media(max-width:850px){
+ body[data-standalone=charts] .charts-mobile-toolbar{display:grid;grid-template-columns:minmax(60px,1.7fr) 34px repeat(7,minmax(0,1fr));box-sizing:border-box;width:100%;gap:0}
+ body[data-standalone=charts] .charts-mobile-toolbar button{min-width:0;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;font-size:20px}
+ body[data-standalone=charts] .charts-mobile-toolbar #charts-mobile-market{min-width:0}
+}
