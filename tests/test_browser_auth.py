@@ -240,3 +240,22 @@ def test_mysql_pairing_transaction_and_concurrent_session_cap(monkeypatch):
         auth.db.execute('DELETE FROM browser_sessions WHERE user_id=%s',(uid,))
         auth.db.execute('DELETE FROM web_auth_codes WHERE user_id=%s',(uid,))
         auth.db.execute('DELETE FROM app_users WHERE user_id=%s',(uid,))
+
+
+def test_mobile_pairing_separator_and_unambiguous_aliases():
+    original = "OIAS2345BCDEFGHJKLMNPQRSTUV"
+    # 26 symbols, with aliases only for characters excluded from base32.
+    original = (original + "A")[:26]
+    mobile = "\u2013".join(original[i:i+4] for i in range(0,26,4)).replace("O", "0").replace("I", "1")
+    assert auth._code(mobile.lower() + "\u200b") == original
+    assert auth._code(original) == original
+    with pytest.raises(HTTPException): auth._code(original[:-1])
+    with pytest.raises(HTTPException): auth._code(original[:-1] + "8")
+
+
+def test_mobile_copy_code_still_single_use(auth_app):
+    c, app = auth_app
+    code = pair(c)
+    mobile = code.replace("-", "\u2011").replace("O", "0").replace("I", "1")
+    assert c.post('/api/auth/redeem', headers=ORIGIN, json={'code': mobile}).status_code == 200
+    assert c.post('/api/auth/redeem', headers=ORIGIN, json={'code': code}).status_code == 401

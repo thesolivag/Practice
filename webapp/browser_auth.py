@@ -10,6 +10,7 @@ import os
 import re
 import secrets
 import time
+import unicodedata
 
 from fastapi import Body, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -55,7 +56,12 @@ def _client(value):
 
 
 def _code(value):
-    text = re.sub(r"[\s-]", "", str(value or "")).upper()
+    # Mobile keyboards/copying can replace separators or visually ambiguous
+    # digits. Generated RFC4648 base32 never contains 0 or 1, so these aliases
+    # are unambiguous. Do not equate other valid characters (e.g. S and 5).
+    text = unicodedata.normalize("NFKC", str(value or "")).upper()
+    text = re.sub(r"[\s\-\u2010-\u2015\u2212\u00ad\u200b\ufeff]", "", text)
+    text = text.translate(str.maketrans({"0": "O", "1": "I"}))
     if not re.fullmatch(r"[A-Z2-7]{26}", text):
         raise HTTPException(401, "Pairing code is invalid, expired, or already used.")
     return text

@@ -7,18 +7,52 @@
  const key=name=>`slk.charts.${uid}.${name}`;
  const read=(name,fallback)=>{try{return JSON.parse(localStorage.getItem(key(name)))??fallback;}catch{return fallback;}};
  const write=(name,value)=>{try{localStorage.setItem(key(name),JSON.stringify(value));}catch{status.textContent='Browser storage is full; this layout could not be saved.';}};
+ let theme='light';try{theme=localStorage.getItem('slk.charts.theme')||'light';}catch{}
+ document.body.dataset.chartsTheme=theme;
+ const glyph=(name)=>({more:'•••',draw:'✎',undo:'↶',redo:'↷',watch:'☷',alert:'♧',settings:'⚙',full:'⤢',save:'⇧',moon:'☾',sun:'☀',latest:'↗',indicator:'ƒ',replay:'◷',style:'▥',objects:'▱',journal:'▤'}[name]||name);
+ const toggleWatchlist=()=>document.body.classList.toggle(innerWidth>850?'charts-watchlist-collapsed':'charts-watchlist-open');
  const header=node('header','charts-header');
- const brand=node('a','charts-brand','S / SOLIVAG');brand.href='/charts';header.append(brand);
+ const brand=node('a','charts-brand','SOLIVAG');brand.href='/charts';header.append(brand);
  const marketButton=button('Choose market',()=>picker.showModal(),'Search chart markets');marketButton.id='charts-market';
  const live=button('Latest',()=>openLatest(),'Return to latest IC Markets candles');live.id='charts-latest';
  const replay=button('◷ Replay',()=>{document.body.classList.toggle('charts-setup');$('replay-mode').value='price';$('replay-mode').dispatchEvent(new Event('change'));$('replay-pair').value=pair;},'Open bar replay');
  const alerts=button('＋ Alert',()=>openPanel('alerts'),'Create price or confirmation alert');
  const indicators=button('ƒx Indicators',()=>indicatorDialog.showModal());
  const save=button('Save layout',()=>{saveDrawings();write('layout',{pair,timeframe:$('chart-timeframe').value});status.textContent='Layout and drawings saved on this browser.';});
- const menu=button('☰',()=>document.body.classList.toggle('charts-watchlist-open'),'Toggle watchlist');
- header.append(marketButton,live,replay,indicators,alerts,save,menu);document.body.prepend(header);
+ const menu=button('☷',toggleWatchlist,'Toggle watchlist');
+ header.append(marketButton,replay,indicators,save);document.body.prepend(header);
+ const tabbar=node('nav','charts-tabbar');tabbar.setAttribute('aria-label','Chart workspace');
+ const activeTab=button('Chart',()=>picker.showModal(),'Choose chart workspace market');activeTab.className='charts-active-tab';
+ tabbar.append(activeTab,button('+',()=>picker.showModal(),'Choose another market'));document.body.prepend(tabbar);
+ const applyTheme=()=>{document.body.dataset.chartsTheme=theme;try{localStorage.setItem('slk.charts.theme',theme);}catch{}bridge.theme?.(theme);document.dispatchEvent(new CustomEvent('charts-theme',{detail:theme}));};
+ const themeButton=button(glyph('moon'),()=>{theme=theme==='light'?'dark':'light';applyTheme();themeButton.textContent=glyph(theme==='light'?'moon':'sun');},'Toggle light or dark chart theme');header.append(themeButton);
+ const desktopActions=node('div','charts-desktop-actions');desktopActions.append(alerts,live,menu);header.append(desktopActions);
+ const tools=$('chart-tools-panel');$('replay-panel').append(tools);
+ const bottom=node('nav','charts-mobile-toolbar');bottom.setAttribute('aria-label','Chart controls');
+ const mobileMarket=button('Market',()=>picker.showModal(),'Search chart markets');mobileMarket.id='charts-mobile-market';
+ const mobileTf=button('1H',()=>$('workspace-tf-open').click(),'Choose chart timeframe');mobileTf.id='charts-mobile-timeframe';
+ const draw=button(glyph('draw'),()=>{tools.open=!tools.open;},'Drawing tools');
+ bottom.append(mobileMarket,mobileTf,draw,button(glyph('undo'),()=>$('chart-undo').click(),'Undo drawing'),button(glyph('redo'),()=>$('chart-redo').click(),'Redo drawing'),button(glyph('watch'),toggleWatchlist,'Watchlist and alerts'),button(glyph('more'),()=>moreMenu.showModal(),'More chart options'));document.body.append(bottom);
+ const moreMenu=node('dialog','charts-more-menu');moreMenu.setAttribute('aria-label','More chart options');
+ const menuAction=(label,fn,icon)=>moreMenu.append(button(`${glyph(icon)}  ${label}`,()=>{moreMenu.close();fn();},label));
+ menuAction('Save layout',()=>save.click(),'save');
+ menuAction('Candles / line',()=>{const el=$('workspace-chart-style')||$('workspace-timeframes').querySelector('select');if(el){el.value=el.value==='line'?'candles':'line';el.dispatchEvent(new Event('change'));}},'style');
+ menuAction('Create price or confirmation alert',()=>openPanel('alerts'),'alert');
+ menuAction('Indicators',()=>indicatorDialog.showModal(),'indicator');
+ menuAction('Chart settings',()=>openPanel('settings'),'settings');
+ menuAction('Reset chart view',()=>bridge.fit(),'full');
+ menuAction('Bar replay',()=>replay.click(),'replay');
+ menuAction('Latest candles',()=>openLatest(),'latest');
+ menuAction('Light / dark theme',()=>themeButton.click(),'moon');
+ menuAction('Close menu',()=>{},'×');document.body.append(moreMenu);
+ for(const el of [moreMenu])el.addEventListener('click',event=>{if(event.target===el){const r=el.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)el.close();}});
+ const sideRail=node('nav','charts-side-rail');sideRail.setAttribute('aria-label','Workspace panels');
+ sideRail.append(button(glyph('watch'),toggleWatchlist,'Toggle watchlist'),button(glyph('alert'),()=>openPanel('alerts'),'Alerts'),button(glyph('journal'),()=>openPanel('journal'),'Journal'),button(glyph('settings'),()=>openPanel('settings'),'Settings'),button(glyph('objects'),()=>{tools.open=true;$('chart-editor').open=true;},'Drawings and objects'));document.body.append(sideRail);
+ const positionIntervals=()=>{const times=$('workspace-timeframes');if(innerWidth>850)header.insertBefore(times,desktopActions);else $('replay-panel').prepend(times);};positionIntervals();window.addEventListener('resize',positionIntervals);
+ const syncCaption=()=>{mobileMarket.textContent=pair||'Market';const tf=$('chart-timeframe').value;mobileTf.textContent=[...$('chart-timeframe').options].find(o=>o.value===tf)?.text||tf;activeTab.textContent=(pair||'Chart')+'  '+mobileTf.textContent;};
+ $('chart-timeframe').addEventListener('change',syncCaption);document.addEventListener('replay-timeframe-restored',syncCaption);
  const aside=node('aside','charts-watchlist');aside.setAttribute('aria-label','Market watchlist');
- const heading=node('div','charts-watchlist-heading');heading.append(node('strong','','Watchlist'),button('＋',()=>picker.showModal(),'Add a watchlist market'));
+ const heading=node('div','charts-watchlist-heading');heading.append(node('strong','','Watchlist'),button('＋',()=>picker.showModal(),'Add a watchlist market'),button('×',()=>document.body.classList.remove('charts-watchlist-open'),'Close watchlist'));
  const search=node('input');search.type='search';search.placeholder='Search IC Markets';search.setAttribute('aria-label','Search watchlist');
  const list=node('div','charts-market-list');aside.append(heading,search,list);
  const sideNav=node('nav','charts-side-nav');for(const [label,id] of [['Alerts','alerts'],['Journal','journal'],['Settings','settings'],['Browsers','devices']])sideNav.append(button(label,()=>openPanel(id)));aside.append(sideNav);document.body.append(aside);
@@ -33,9 +67,10 @@
  indicatorDialog.append(button('Done',()=>indicatorDialog.close()));document.body.append(indicatorDialog);
  function saveDrawings(){if(uid!==null&&drawPair)write('drawings.'+drawPair,bridge.drawings());}
  function renderMarkets(){
+  syncCaption();
   const q=search.value.trim().toLowerCase();list.replaceChildren();
   for(const p of favourites.filter(p=>markets.includes(p)&&`${p} ${labels[p]||''}`.toLowerCase().includes(q))){
-   const row=node('div','charts-market-row');const select=button(p,()=>{selectPair(p);document.body.classList.remove('charts-watchlist-open');});select.title=labels[p]||p;select.setAttribute('aria-pressed',String(pair===p));
+   const row=node('div','charts-market-row');const select=button(p,()=>{selectPair(p);document.body.classList.remove('charts-watchlist-open');});select.title=labels[p]||p;const feed=node('small','charts-market-feed','IC Markets');select.append(feed);select.setAttribute('aria-pressed',String(pair===p));
    const unpin=button('★',()=>{favourites=favourites.filter(x=>x!==p);write('favourites',favourites);renderMarkets();},'Remove '+p+' from watchlist');row.append(select,unpin);list.append(row);
   }
   if(!list.children.length)list.append(node('p','charts-muted','No matching favourites. Use + to add a market.'));
@@ -68,7 +103,7 @@
   try{
    const data=await bridge.latest(selected,tf);
    if(request!==serial)return;
-   if(data?.available){drawPair=selected;bridge.restoreDrawings(drawings);status.textContent=`IC Markets · ${tf} · source bars through ${new Date((data.available_until||data.clock)*1000).toLocaleString([], {timeZone:window.chartsZone})} · refresh 60s`;write('layout',{pair:selected,timeframe:tf});}
+   if(data?.available){applyTheme();syncCaption();drawPair=selected;bridge.restoreDrawings(drawings);status.textContent=`IC Markets · ${tf} · source bars through ${new Date((data.available_until||data.clock)*1000).toLocaleString([], {timeZone:window.chartsZone})} · refresh 60s`;write('layout',{pair:selected,timeframe:tf});}
    else status.textContent=data?.message||'No candles available. Retry Latest.';
    bridge.api('/api/alerts/quote?pair='+encodeURIComponent(selected)).then(data=>{if(request!==serial||!bridge.latestMode)return;quote.textContent=data.fresh?`${selected} ${data.price} · quote ${new Date(data.timestamp*1000).toLocaleTimeString([], {timeZone:window.chartsZone})}`:(data.reason||'Fresh quote unavailable');}).catch(()=>{if(request===serial)quote.textContent='Quote unavailable';});
   }catch(e){if(request===serial)status.textContent=e.message;}
@@ -89,11 +124,11 @@
   if(!Array.isArray(favourites))favourites=[];favourites=favourites.filter(p=>markets.includes(p));if(!favourites.length)favourites=markets.slice(0,5);
   const layout=read('layout',{});pair=markets.includes(layout.pair)?layout.pair:favourites[0];
   if([...$('chart-timeframe').options].some(o=>o.value===layout.timeframe))$('chart-timeframe').value=layout.timeframe;
-  restrictMarkets();renderMarkets();renderPicker();ready=true;document.body.classList.add('charts-ready');
+  restrictMarkets();renderMarkets();renderPicker();ready=true;document.body.classList.add('charts-ready');applyTheme();
   marketButton.textContent=pair||'Choose market';$('replay-mode').value='price';$('replay-mode').dispatchEvent(new Event('change'));$('replay-pair').value=pair;
   await openLatest();timer=setInterval(()=>{if(!document.hidden&&bridge.latestMode&&!live.disabled)openLatest();},60000);
  }
  document.addEventListener('charts-ready',e=>init(e.detail));if(bridge.readyDetail)init(bridge.readyDetail);
- $('login-panel').querySelector('h1').textContent='Welcome to Solivag Charts';
+ $('login-panel').querySelector('h1').textContent='Sign in to Solivag Charts';
  $('login-panel').querySelector('p').textContent='Connect once with a Website browser code from Telegram → Browsers. Then use this chart link directly on your phone or computer.';
 })();

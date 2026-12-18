@@ -19,6 +19,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
   if(u.pathname==='/api/settings/schema')return send(schema);
   if(u.pathname==='/api/settings')return send({pairs:'EURUSD,GBPUSD',display_tz:'Africa/Lagos'});
   if(u.pathname==='/api/charts/latest'){lastPair=u.searchParams.get('pair');return send({available:true,pair:lastPair,timeframe:u.searchParams.get('timeframe'),clock:now,anchor:now,bars,cursor:'test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',available_until:now,finished:true});}
+  if(u.pathname==='/api/replay/open'){const body=route.request().postDataJSON();return send({available:true,pair:body.pair,timeframe:body.timeframe,clock:now-86400,anchor:now-86400,bars,cursor:'replay-test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',finished:false});}
   if(u.pathname==='/api/alerts/quote')return send({fresh:true,price:1.112,timestamp:now});
   if(u.pathname==='/api/replay/history')return send({available:true,bars:[],has_more:false,provider:'ctrader'});
   if(u.pathname==='/api/alerts/schema')return send({timeframes:['H1','H4'],price_conditions:[{value:'close_above',label:'Close above'}],confirmation_models:[{value:'breakout',label:'Breakout'},{value:'engulfing',label:'Engulfing'},{value:'fourth_man',label:'4th man'}],confirmation_timeframes:['H1','H4'],conditions:[],lower_timeframes:{}});
@@ -26,26 +27,40 @@ const root=path.resolve(__dirname,'../../webapp/static');
   if(u.pathname.startsWith('/api/'))return send([]);
   return route.fulfill({status:404,body:''});
  });
- await page.goto('https://slk.test/charts');await page.locator('#browser-login-code').fill('test-code');await page.locator('#browser-login-form button').click();
+ await page.goto('https://slk.test/charts');
+ assert.equal(await page.locator('.charts-header').isVisible(),false);assert.equal(await page.locator('.charts-mobile-toolbar').isVisible(),false);
+ await page.locator('#browser-login-code').fill('test-code');await page.locator('#browser-login-form button').click();
  await page.locator('body.charts-ready').waitFor();await page.locator('#replay-panel:not([hidden]) canvas').first().waitFor();
  await page.waitForFunction(()=>document.querySelector('#charts-status').textContent.includes('source bars through'));
  assert.equal(await page.locator('#charts-market').innerText(),'EURUSD');
  const stage=await page.locator('#replay-chart-stage').boundingBox();assert(stage.width>250&&stage.height>400,JSON.stringify(stage));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
- await page.getByRole('button',{name:'Search chart markets',exact:true}).click();await page.getByLabel('Search all IC Markets instruments').fill('gbp');await page.locator('.charts-market-results').getByRole('button',{name:'GBPUSD',exact:true}).click();
+ assert.equal(await page.locator('.charts-header').isVisible(),width>=500);assert.equal(await page.locator('.charts-mobile-toolbar').isVisible(),width<500);
+ if(width<500){await page.getByRole('button',{name:'Choose chart timeframe',exact:true}).click();await page.locator('#workspace-tf-sheet').getByRole('button',{name:'4h',exact:true}).click();}else await page.locator('#workspace-timeframes [data-tf=H4]').click();
+ await page.waitForFunction(()=>document.querySelector('#chart-timeframe').value==='H4'&&!document.querySelector('#charts-latest').disabled);
+ for(const expected of ['dark','light']){if(width<500){await page.getByRole('button',{name:'More chart options',exact:true}).click();await page.getByRole('button',{name:'Light / dark theme',exact:true}).click();}else await page.getByRole('button',{name:'Toggle light or dark chart theme',exact:true}).click();assert.equal(await page.locator('body').getAttribute('data-charts-theme'),expected);}
+ if(width<500){await page.getByRole('button',{name:'Watchlist and alerts',exact:true}).click();assert(await page.locator('.charts-watchlist').isVisible());await page.getByRole('button',{name:'Close watchlist',exact:true}).click();assert(!await page.locator('.charts-watchlist').isVisible());}
+ await page.locator(width<500?'#charts-mobile-market':'#charts-market').click();await page.getByLabel('Search all IC Markets instruments').fill('gbp');await page.locator('.charts-market-results').getByRole('button',{name:'GBPUSD',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#charts-market').textContent==='GBPUSD'&&!document.querySelector('#charts-latest').disabled);assert.equal(lastPair,'GBPUSD');
- await page.getByRole('button',{name:'Indicators',exact:false}).first().click();await page.getByLabel('Chart indicators').getByText('SMA 20').click();await page.getByRole('button',{name:'Done',exact:true}).click();
+ if(width<500)await page.getByRole('button',{name:'More chart options',exact:true}).click();
+ await page.getByRole('button',{name:width<500?'Indicators':'ƒx Indicators',exact:true}).click();await page.getByLabel('Chart indicators').getByText('SMA 20').click();await page.getByRole('button',{name:'Done',exact:true}).click();
+ if(width<500)await page.getByRole('button',{name:'More chart options',exact:true}).click();
  await page.getByRole('button',{name:'Create price or confirmation alert',exact:true}).click();await page.locator('#watch-kind').selectOption('confirmation');await page.locator('#watch-pair').selectOption('GBPUSD');await page.locator('#watch-form button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelector('#watch-feedback').textContent.includes('saved'));
  assert.equal(created.pair,'GBPUSD');assert(created.models.includes('fourth_man'));
  assert(!await page.locator('#watch-pair option[value=DVR75]').count());
  await page.getByRole('button',{name:'Close workspace panel'}).click();
- await page.locator('#workspace-favourites [data-tool=ray]').click();await page.locator('#replay-chart-stage').click({position:{x:150,y:210}});assert.equal(await page.locator('#drawing-select option').count(),2);
+ if(width<500){await page.locator('.charts-mobile-toolbar').getByRole('button',{name:'Drawing tools',exact:true}).click();await page.locator('#workspace-tool-list [data-tool=ray]').click();}else await page.locator('#workspace-favourites [data-tool=ray]').click();await page.locator('#replay-chart-stage').click({position:{x:150,y:210}});assert.equal(await page.locator('#drawing-select option').count(),2);
+ if(width<500)await page.getByRole('button',{name:'More chart options',exact:true}).click();
  await page.getByRole('button',{name:'Save layout',exact:true}).click();
  await page.reload();await page.waitForFunction(()=>document.querySelector('#drawing-select').options.length===2);
  assert.equal(await page.locator('#charts-market').innerText(),'GBPUSD');
  assert.equal(errors.length,0,errors.join('\n'));
- await page.screenshot({path:'/tmp/solivag-charts-'+width+'.png'});await page.close();
+ await page.screenshot({path:'/tmp/solivag-charts-'+width+'.png'});
+ if(width<500){await page.getByRole('button',{name:'More chart options',exact:true}).click();await page.getByRole('button',{name:'Bar replay',exact:true}).click();}else await page.getByRole('button',{name:'Open bar replay',exact:true}).click();
+ await page.locator('#replay-form').waitFor({state:'visible'});await page.locator('#replay-form button[type=submit]').click();await page.locator('.replay-playback').waitFor({state:'visible'});assert.equal(await page.locator('body').getAttribute('data-chart-mode'),'replay');assert.equal(await page.locator('#replay-form').isVisible(),false);
+ const playback=await page.locator('.replay-playback').boundingBox();assert(playback.height>20);assert(playback.y+playback.height<=844-(width<500?53:26),JSON.stringify(playback));
+ assert.equal(errors.length,0,errors.join('\n'));await page.close();
  }
  console.log('Standalone desktop/mobile login, IC market selection, chart sizing, indicators, confirmation alerts and layout passed');
  }finally{await b.close();}

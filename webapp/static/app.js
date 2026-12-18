@@ -872,18 +872,43 @@
     try {
       const result = await api("/api/auth/redeem", {method: "POST", body: JSON.stringify({code: $("#browser-login-code").value.trim(), client: "browser", name: $("#browser-login-name").value.trim()})});
       $("#browser-login-code").value = ""; window.location.reload();
-    } catch (e) { feedback("#login-feedback", e.message, true); }
+    } catch (e) { feedback("#login-feedback", /^401:/.test(e.message) ? "This code is invalid, expired or already used. In Telegram → Browsers, choose Website browser, generate a fresh code, tap Copy code and paste it here. Generating another code replaces the previous one." : e.message, true); }
     finally { button.disabled = false; }
   }));
   $("#create-pairing").addEventListener("click", busyAction(async () => {
     const button = $("#create-pairing"); button.disabled = true;
     try {
       const result = await api("/api/auth/pair-code", {method: "POST", body: JSON.stringify({client: $("#pairing-kind").value})});
-      $("#pairing-code").textContent = result.code; $("#pairing-code").hidden = false;
+      $("#pairing-code").value = result.code; $("#pairing-code").hidden = false;
+      $("#pairing-actions").hidden = false; $("#open-paired-charts").hidden = $("#pairing-kind").value !== "browser";
+      feedback("#pairing-copy-feedback", "Tap Copy code, then open the browser and paste it. Generating another code replaces this one.");
       feedback("#pairing-feedback", `Single-use code expires ${dt(new Date(result.expires_at * 1000).toISOString())}.`);
     } catch (e) { feedback("#pairing-feedback", e.message, true); }
     finally { button.disabled = false; }
   }));
+  $("#copy-pairing").addEventListener("click", async () => {
+    const code = $("#pairing-code"); if (!code.value) return;
+    const select = () => { code.focus(); code.select(); code.setSelectionRange(0, code.value.length); };
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(code.value);
+      feedback("#pairing-copy-feedback", "Copied. Open your browser and paste the code.");
+    } catch {
+      select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch {}
+      feedback("#pairing-copy-feedback", copied ? "Copied. Open your browser and paste the code." : "Code selected. Touch and hold the selected text and choose Copy.");
+    }
+  });
+  $("#pairing-code").addEventListener("click", event => { event.target.select(); event.target.setSelectionRange(0,event.target.value.length); });
+  $("#pairing-kind").addEventListener("change", () => {
+    $("#pairing-code").value = ""; $("#pairing-code").hidden = true; $("#pairing-actions").hidden = true;
+    feedback("#pairing-copy-feedback", ""); feedback("#pairing-feedback", "Generate a fresh code for the selected connection type.");
+  });
+  $("#open-paired-charts").addEventListener("click", () => {
+    const url = new URL('/charts', location.origin).href;
+    if(tg?.openLink) tg.openLink(url); else window.open(url, '_blank', 'noopener,noreferrer');
+  });
   $("#device-list").addEventListener("click", busyAction(async (event) => {
     const button = event.target.closest("[data-revoke-session]"); if (!button) return;
     button.disabled = true;
@@ -1245,6 +1270,12 @@
     state:()=>replayState,
     drawings:()=>JSON.parse(JSON.stringify(chartDrawings)),
     restoreDrawings:items=>{chartDrawings=Array.isArray(items)?items.slice(0,200):[];chartSelected=-1;syncDrawingEditor();redrawChart();},
+    theme:mode=>{
+      if(!replayViewport)return;
+      const light=mode==='light';
+      replayViewport.chart.applyOptions({layout:{background:{color:light?'#ffffff':'#10141f'},textColor:light?'#6a6d78':'#c5c9d3'},grid:{vertLines:{color:light?'transparent':'#2a2e3960'},horzLines:{color:light?'transparent':'#2a2e3960'}}});
+      replayViewport.candles.applyOptions({upColor:light?'#089981':'#26a69a',downColor:light?'#f23645':'#ef5350',wickUpColor:light?'#089981':'#26a69a',wickDownColor:light?'#f23645':'#ef5350',borderVisible:light,borderUpColor:'#111111',borderDownColor:'#111111'});
+    },
     fit:()=>replayViewport?.fit(),
     async latest(pair, timeframe) {
       stopReplay();

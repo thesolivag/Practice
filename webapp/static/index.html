@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SLK Bias</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=replay-workspace-1">
+  <link rel="stylesheet" href="/static/style.css?v=pairing-copy2">
   <link rel="stylesheet" href="/static/chart_workspace.css?v=tf-favourites1">
 </head>
 <body>
@@ -32,7 +32,7 @@
       <h1>Open your SLK account</h1>
       <p>Open Browsers in your Telegram Mini App, generate a browser code, then enter it here. Your settings and history stay together.</p>
       <form id="browser-login-form" class="form">
-        <label class="col">Single-use code<input id="browser-login-code" autocomplete="one-time-code" required maxlength="100" spellcheck="false"></label>
+        <label class="col">Single-use code<input id="browser-login-code" autocorrect="off" autocapitalize="characters" autocomplete="one-time-code" required maxlength="100" spellcheck="false"></label>
         <label class="col">Browser name<input id="browser-login-name" maxlength="80" value="My browser" required></label>
         <button class="primary" type="submit">Connect this browser</button>
         <p id="login-feedback" role="status" aria-live="polite"></p>
@@ -118,7 +118,9 @@
         <p>Generate this code inside Telegram. A code can be used once and expires shortly. Never send it to someone else.</p>
         <label class="col">Connect as<select id="pairing-kind"><option value="browser">Website browser</option><option value="extension">Chrome extension</option></select></label>
         <button id="create-pairing" class="primary" type="button">Generate a connection code</button>
-        <output id="pairing-code" class="pairing-code" hidden></output>
+        <textarea id="pairing-code" class="pairing-code" rows="2" readonly aria-label="Connection code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" hidden></textarea>
+        <div id="pairing-actions" class="action-row" hidden><button id="copy-pairing" type="button">Copy code</button><button id="open-paired-charts" type="button">Open charts in browser</button></div>
+        <p id="pairing-copy-feedback" role="status" aria-live="polite"></p>
         <p id="pairing-feedback" role="status" aria-live="polite"></p>
         <a href="/extension/download">Download Chrome extension</a>
         <p class="hint">Desktop Chrome: unzip the download, open chrome://extensions, enable Developer mode and choose Load unpacked. Phone users can use My alerts here.</p>
@@ -191,7 +193,7 @@
   <script src="/static/replay_chart.js?v=chart-type1"></script>
   <script src="/static/bishop_review.js?v=5"></script>
   <script src="/static/demo_review.js?v=2"></script>
-  <script src="/static/app.js?v=market-search1"></script>
+  <script src="/static/app.js?v=pairing-copy2"></script>
   <script src="/static/replay_workspace.js?v=extended-timeframes1"></script>
 </body>
 </html>
