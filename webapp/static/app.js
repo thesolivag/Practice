@@ -437,27 +437,42 @@
     if (select.id === "watch-pair") {
       let search = document.getElementById("watch-pair-search");
       if (!search) {
-        const label = document.createElement("label"); label.textContent = "Search markets";
-        search = document.createElement("input"); search.id = "watch-pair-search"; search.type = "search";
-        search.placeholder = "Symbol or market name"; search.autocomplete = "off";
-        label.append(search); select.parentElement.before(label);
-        const status = document.createElement("small"); status.id = "watch-pair-search-status"; status.setAttribute("role", "status"); label.append(status);
-        search.addEventListener("input", () => {
-          const selected = select.value, catalogue = schema?.settings?.find(s => s.name === "pairs");
-          const key = text => text.toLowerCase().replace(/[^a-z0-9]/g, "");
-          const query = key(search.value.trim());
-          const matches = (catalogue?.choices || []).filter(p=>!standalone||!p.startsWith("DV")).filter(p => key(`${p} ${catalogue.labels?.[p] || ""}`).includes(query));
-          const retained = selected && !matches.includes(selected);
-          const options = retained ? [selected, ...matches] : matches;
-          select.replaceChildren(...options.map(p => new Option(catalogue.labels?.[p] || p, p)));
-          select.value = selected;
-          status.textContent = query ? `${matches.length} matching markets${retained ? " · current selection retained" : ""}` : "";
+        const host=select.parentElement;host.classList.add('market-picker');
+        select.classList.add('market-native');select.tabIndex=-1;select.setAttribute('aria-hidden','true');
+        search=document.createElement('input');search.id='watch-pair-search';search.type='search';search.placeholder='Search markets — e.g. GBP';search.autocomplete='off';search.spellcheck=false;
+        search.setAttribute('aria-label','Search markets');search.setAttribute('role','combobox');search.setAttribute('aria-autocomplete','list');search.setAttribute('aria-controls','watch-pair-results');search.setAttribute('aria-expanded','false');
+        const list=document.createElement('div');list.id='watch-pair-results';list.className='market-results';list.setAttribute('role','listbox');list.hidden=true;
+        const status=document.createElement('small');status.id='watch-pair-search-status';status.setAttribute('role','status');
+        host.append(search,list,status);
+        let active=-1;
+        const close=()=>{list.hidden=true;search.setAttribute('aria-expanded','false');search.removeAttribute('aria-activedescendant');active=-1;};
+        const pick=p=>{select.value=p;select.dispatchEvent(new Event('change',{bubbles:true}));search.focus();close();};
+        const render=()=>{
+          const key=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'');const q=key(search.value);
+          const choices=[...select.options];
+          const matches=choices.filter(o=>!q||key(o.value).startsWith(q)||key(o.text).startsWith(q)||o.text.split(/[^a-zA-Z0-9]+/).some(word=>key(word).startsWith(q))||(!/^[A-Z]{1,6}$/.test(q)&&key(o.text).includes(q)));
+          list.replaceChildren();active=-1;
+          for(const o of matches){const item=document.createElement('button');item.type='button';item.textContent=o.text;item.dataset.value=o.value;item.id='market-result-'+o.value;item.setAttribute('role','option');item.setAttribute('aria-selected','false');item.addEventListener('click',()=>pick(o.value));list.append(item);}
+          if(!matches.length){const empty=document.createElement('div');empty.textContent='No matching markets';list.append(empty);}
+          list.hidden=false;search.setAttribute('aria-expanded','true');status.textContent='';
+        };
+        select.addEventListener('change',()=>{search.value=select.selectedOptions[0]?.text||'';search.setCustomValidity('');status.textContent='';close();});
+        search.addEventListener('focus',()=>{search.select();render();});
+        search.addEventListener('input',()=>{search.setCustomValidity('Choose a market from the results.');render();});
+        search.addEventListener('keydown',e=>{
+          const items=[...list.querySelectorAll('button')];
+          if(e.key==='Escape'){e.preventDefault();search.value=select.selectedOptions[0]?.text||'';search.setCustomValidity('');close();return;}
+          if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();if(list.hidden)render();const options=[...list.querySelectorAll('button')];if(!options.length)return;active=(active+(e.key==='ArrowDown'?1:-1)+options.length)%options.length;options.forEach((o,i)=>o.setAttribute('aria-selected',String(i===active)));search.setAttribute('aria-activedescendant',options[active].id);options[active].scrollIntoView({block:'nearest'});}
+          if(e.key==='Enter'&&!list.hidden){e.preventDefault();if(items[active]||items.length===1)pick((items[active]||items[0]).dataset.value);}
         });
+        document.addEventListener('pointerdown',e=>{if(!host.contains(e.target))close();});
       }
-      search.value = "";
-      document.getElementById("watch-pair-search-status").textContent = "";
+      search.value=select.selectedOptions[0]?.text||'';search.setCustomValidity('');
+      document.getElementById('watch-pair-results').hidden=true;search.setAttribute('aria-expanded','false');
+      document.getElementById('watch-pair-search-status').textContent='';
     }
   }
+
   const selectedValues = (selector) => [...document.querySelectorAll(`${selector} input:checked`)].map((input) => input.value);
   const confirmationModels = () => alertSchema?.confirmation_models || (alertSchema?.conditions || []).filter((c) => ["breakout", "engulfing", "fourth_man"].includes(c.value));
   function watchDefinition() {
