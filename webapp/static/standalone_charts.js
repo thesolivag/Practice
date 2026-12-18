@@ -3,6 +3,11 @@
  const $=id=>document.getElementById(id), bridge=window.SLKCharts;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
  const button=(text,fn,label=text)=>{const b=node('button','',text);b.type='button';b.setAttribute('aria-label',label);b.onclick=fn;return b;};
+ const startup=node('div','charts-startup'); startup.setAttribute('role','status'); startup.hidden=true;
+ const startupMessage=node('p','','Loading your chart workspace…');
+ startup.append(startupMessage,button('Retry loading',()=>location.reload()));document.body.append(startup);
+ document.addEventListener('charts-loading',()=>{startup.hidden=false;});
+ document.addEventListener('charts-loading-end',()=>{startup.hidden=true;});
  let uid=null,markets=[],labels={},pair='',serial=0,ready=false,drawPair='',saved=[],favourites=[],timer=null;
  const key=name=>`slk.charts.${uid}.${name}`;
  const read=(name,fallback)=>{try{return JSON.parse(localStorage.getItem(key(name)))??fallback;}catch{return fallback;}};
@@ -117,18 +122,19 @@
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&bridge.latestMode)openLatest();});
  window.addEventListener('pagehide',saveDrawings);
  async function init(detail){
-  if(ready)return;uid=detail.user?.id;if(uid==null)return;
+  if(ready)return;uid=detail.user?.id;if(uid==null)throw new Error("Account details are missing. Please reload.");
   const market=detail.schema.settings.find(x=>x.name==='pairs');markets=(market?.choices||[]).filter(p=>!p.startsWith('DV'));labels=market?.labels||{};
   window.chartsZone=detail.settings.display_tz||'Africa/Lagos';
   favourites=read('favourites',String(detail.settings.pairs||'EURUSD,GBPUSD,USDJPY').split(',').filter(p=>markets.includes(p)));
   if(!Array.isArray(favourites))favourites=[];favourites=favourites.filter(p=>markets.includes(p));if(!favourites.length)favourites=markets.slice(0,5);
   const layout=read('layout',{});pair=markets.includes(layout.pair)?layout.pair:favourites[0];
   if([...$('chart-timeframe').options].some(o=>o.value===layout.timeframe))$('chart-timeframe').value=layout.timeframe;
-  restrictMarkets();renderMarkets();renderPicker();ready=true;document.body.classList.add('charts-ready');applyTheme();
+  restrictMarkets();renderMarkets();renderPicker();ready=true;document.body.classList.add('charts-ready');startup.hidden=true;applyTheme();
   marketButton.textContent=pair||'Choose market';$('replay-mode').value='price';$('replay-mode').dispatchEvent(new Event('change'));$('replay-pair').value=pair;
   await openLatest();timer=setInterval(()=>{if(!document.hidden&&bridge.latestMode&&!live.disabled)openLatest();},60000);
  }
- document.addEventListener('charts-ready',e=>init(e.detail));if(bridge.readyDetail)init(bridge.readyDetail);
+ const start=detail=>init(detail).catch(e=>{startup.hidden=false;startupMessage.textContent='Unable to open the chart: '+e.message;});
+ document.addEventListener('charts-ready',e=>start(e.detail));if(bridge.readyDetail)start(bridge.readyDetail);
  $('login-panel').querySelector('h1').textContent='Sign in to Solivag Charts';
  $('login-panel').querySelector('p').textContent='Connect once with a Website browser code from Telegram → Browsers. Then use this chart link directly on your phone or computer.';
 })();

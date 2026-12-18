@@ -94,3 +94,5 @@ body[data-standalone=charts] #msg{position:fixed;bottom:30px;left:60px;right:350
 body[data-standalone=charts] #replay-panel #chart-tools-panel{flex:0 0 0;height:0;min-height:0;margin:0;padding:0}
 
 @media(min-width:851px){body.charts-watchlist-collapsed .charts-watchlist{display:none}body[data-standalone=charts].charts-watchlist-collapsed #replay-panel,body[data-standalone=charts].charts-watchlist-collapsed #replay-panel.chart-full{right:42px}}
+
+.charts-startup:not([hidden]){position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--surface,#fff);color:var(--ink,#222);padding:24px;text-align:center}.charts-startup button{padding:12px 20px;border:1px solid #999;border-radius:8px}

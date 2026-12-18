@@ -121,7 +121,11 @@
   }
 
   async function api(path, opts = {}) {
+    const controller = standalone && !opts.signal ? new AbortController() : null;
+    const timeout = controller ? setTimeout(() => controller.abort(), 30000) : null;
+    try {
     const res = await fetch(path, {
+      ...(controller ? {signal: controller.signal} : {}),
       credentials: "same-origin",
       ...opts,
       headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": initData, ...(csrfToken ? {"X-CSRF-Token": csrfToken} : {}), ...(opts.headers || {}) },
@@ -131,7 +135,11 @@
       try { d = (await res.json()).detail || d; } catch (_) {}
       throw new Error(`${res.status}: ${typeof d === "string" ? d : JSON.stringify(d)}`);
     }
-    return res.json();
+    return await res.json();
+    } catch (e) {
+      if (e.name === "AbortError") throw new Error("The request took too long. Please retry.");
+      throw e;
+    } finally { if (timeout) clearTimeout(timeout); }
   }
 
   const field = (k, v) => `<div><span>${esc(k)}</span>${esc(v)}</div>`;
@@ -799,7 +807,9 @@
       document.dispatchEvent(new CustomEvent('replay-user',{detail:session.user?.id}));
       csrfToken = session.csrf || ""; authMethod = initData ? "telegram" : session.auth_method;
       $("#login-panel").hidden = true;
+      if (standalone) document.dispatchEvent(new Event("charts-loading"));
       await loadSettings();
+      if (standalone) $("#replay-mode").value = "price";
       // Start the initial view before enabling navigation. A later bootstrap
       // continuation must not reload a form the user has already begun editing.
       const initialView = show(current);
@@ -807,6 +817,7 @@
       await initialView;
       if (standalone) { window.SLKCharts.readyDetail={settings, schema, user:session.user}; document.dispatchEvent(new CustomEvent('charts-ready', {detail:window.SLKCharts.readyDetail})); }
     } catch (e) {
+      if (standalone) document.dispatchEvent(new Event("charts-loading-end"));
       if (!initData) { lockScreen(); feedback("#login-feedback", /^(401|403):/.test(e.message) ? "Connect using a code from your Telegram Mini App." : e.message, !/^(401|403):/.test(e.message)); }
       else { msg(e.message, true); }
     }

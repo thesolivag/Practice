@@ -1,7 +1,7 @@
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert');
+const {chromium,webkit}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.resolve(__dirname,'../../webapp/static');
 (async()=>{
- const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+ const b=await (process.env.WEBKIT ? webkit.launch({headless:true}) : chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']}));
  try{
  for(const width of [1366,390]){
  const page=await b.newPage({viewport:{width,height:844},hasTouch:width<500});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message)});let authenticated=false,created=null;
@@ -16,7 +16,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
   if(u.pathname.startsWith('/static/')){const f=path.join(root,u.pathname.slice(8));return route.fulfill({contentType:f.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(f)});}
   if(u.pathname==='/api/auth/session')return send(authenticated?{user:{id:7},csrf:'csrf-test',auth_method:'browser'}:{detail:'Connect'},authenticated?200:401);
   if(u.pathname==='/api/auth/redeem'){authenticated=true;return send({ok:true});}
-  if(u.pathname==='/api/settings/schema')return send(schema);
+  if(u.pathname==='/api/settings/schema'){await new Promise(r=>setTimeout(r,1200));return process.env.FAIL_STARTUP ? send({detail:'Settings temporarily unavailable'},503) : send(schema);}
   if(u.pathname==='/api/settings')return send({pairs:'EURUSD,GBPUSD',display_tz:'Africa/Lagos'});
   if(u.pathname==='/api/charts/latest'){lastPair=u.searchParams.get('pair');return send({available:true,pair:lastPair,timeframe:u.searchParams.get('timeframe'),clock:now,anchor:now,bars,cursor:'test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',available_until:now,finished:true});}
   if(u.pathname==='/api/replay/open'){const body=route.request().postDataJSON();return send({available:true,pair:body.pair,timeframe:body.timeframe,clock:now-86400,anchor:now-86400,bars,cursor:'replay-test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',finished:false});}
@@ -30,6 +30,9 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.goto('https://slk.test/charts');
  assert.equal(await page.locator('.charts-header').isVisible(),false);assert.equal(await page.locator('.charts-mobile-toolbar').isVisible(),false);
  await page.locator('#browser-login-code').fill('test-code');await page.locator('#browser-login-form button').click();
+ await page.locator('.charts-startup:not([hidden])').waitFor();
+ assert(await page.getByRole('button',{name:'Retry loading',exact:true}).isVisible());
+ if(process.env.FAIL_STARTUP){await page.waitForFunction(()=>document.querySelector('#login-feedback').textContent.includes('Settings temporarily unavailable'));assert(await page.locator('#login-panel').isVisible());assert(!await page.locator('.charts-startup').isVisible());assert.equal(errors.length,0);await page.close();continue;}
  await page.locator('body.charts-ready').waitFor();await page.locator('#replay-panel:not([hidden]) canvas').first().waitFor();
  await page.waitForFunction(()=>document.querySelector('#charts-status').textContent.includes('source bars through'));
  assert.equal(await page.locator('#charts-market').innerText(),'EURUSD');
