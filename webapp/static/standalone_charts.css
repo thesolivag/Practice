@@ -96,3 +96,5 @@ body[data-standalone=charts] #replay-panel #chart-tools-panel{flex:0 0 0;height:
 @media(min-width:851px){body.charts-watchlist-collapsed .charts-watchlist{display:none}body[data-standalone=charts].charts-watchlist-collapsed #replay-panel,body[data-standalone=charts].charts-watchlist-collapsed #replay-panel.chart-full{right:42px}}
 
 .charts-startup:not([hidden]){position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--surface,#fff);color:var(--ink,#222);padding:24px;text-align:center}.charts-startup button{padding:12px 20px;border:1px solid #999;border-radius:8px}
+
+.charts-price-plus:not([hidden]){position:absolute;right:54px;z-index:12;width:30px;height:30px;padding:0;border:1px solid #888;border-radius:6px;background:var(--surface);color:var(--ink);font-size:22px}.charts-picker>button{display:block;margin:12px 0;padding:12px;max-width:100%}

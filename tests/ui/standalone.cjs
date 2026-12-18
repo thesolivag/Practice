@@ -36,6 +36,18 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.locator('body.charts-ready').waitFor();await page.locator('#replay-panel:not([hidden]) canvas').first().waitFor();
  await page.waitForFunction(()=>document.querySelector('#charts-status').textContent.includes('source bars through'));
  assert.equal(await page.locator('#charts-market').innerText(),'EURUSD');
+ await page.evaluate(()=>document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price:1.10567,y:180}})));
+ await page.getByRole('button',{name:'Actions at selected price',exact:true}).click();
+ await page.getByRole('button',{name:'Add alert on EURUSD at 1.10567',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#watch-level').value==='1.10567');assert.equal(await page.locator('#watch-pair').inputValue(),'EURUSD');
+ await page.getByRole('button',{name:'Close workspace panel'}).click();
+ await page.evaluate(()=>document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price:1.10567,y:180}})));
+ await page.getByRole('button',{name:'Actions at selected price',exact:true}).click();
+ await page.getByRole('button',{name:'Draw horizontal line at 1.10567',exact:true}).click();
+ assert.equal(await page.locator('#drawing-select option').count(),2);
+ await page.evaluate(()=>document.querySelector('#chart-undo').click());
+
+
  const stage=await page.locator('#replay-chart-stage').boundingBox();assert(stage.width>250&&stage.height>400,JSON.stringify(stage));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  assert.equal(await page.locator('.charts-header').isVisible(),width>=500);assert.equal(await page.locator('.charts-mobile-toolbar').isVisible(),width<500);

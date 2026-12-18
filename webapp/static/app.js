@@ -665,6 +665,7 @@
       ['wheel','pointerdown','touchstart'].forEach(name=>stage.addEventListener(name,()=>{historyUser=true;replayViewport.schedule();},{passive:true}));
       stage.addEventListener('pointermove',()=>replayViewport.schedule(),{passive:true});
     }
+    replayViewport.setPrecision(data.pair, Number(data.tick_size));
     replayViewport.set(bars,`${data.pair}:${data.timeframe}:${replayGeneration}`);
     if(bars.length)inspectReplayBar(bars[bars.length-1]);else $('#replay-bar').textContent='No completed candles at this clock. Step forward or load earlier history.';
     const marketName=$('#workspace-market-name'),change=$('#workspace-market-change');
@@ -1279,6 +1280,8 @@
   if (standalone) window.SLKCharts = {
     api, show, openReplay, stopReplay, latestMode:true,
     state:()=>replayState,
+    priceText:p=>Number(p).toFixed(replayViewport?.precision??5),
+    horizontalLine:price=>{if(Number.isFinite(price)&&chartDrawings.length<50)addedDrawing({kind:"line",price});},
     drawings:()=>JSON.parse(JSON.stringify(chartDrawings)),
     restoreDrawings:items=>{chartDrawings=Array.isArray(items)?items.slice(0,200):[];chartSelected=-1;syncDrawingEditor();redrawChart();},
     theme:mode=>{

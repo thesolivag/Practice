@@ -166,8 +166,8 @@ def standalone_charts():
     page = page.replace('<title>SLK Bias</title>', '<title>Solivag Charts · IC Markets</title>')
     page = page.replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>', '')
     page = page.replace('<body>', '<body data-standalone="charts">')
-    page = page.replace('</head>', '<link rel="stylesheet" href="/static/standalone_charts.css?v=startup3"></head>')
-    page = page.replace('</body>', '<script src="/static/standalone_charts.js?v=startup3"></script></body>')
+    page = page.replace('</head>', '<link rel="stylesheet" href="/static/standalone_charts.css?v=price-actions4"></head>')
+    page = page.replace('</body>', '<script src="/static/standalone_charts.js?v=price-actions4"></script></body>')
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 
