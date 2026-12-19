@@ -1,4 +1,4 @@
-"""Private, alert-only KK alignment worker. Run with python -m slk.alignment_bot."""
+"""Subscriber, alert-only KK alignment worker. Run with python -m slk.alignment_bot."""
 import heapq
 import json
 import os
@@ -198,10 +198,12 @@ def record(s, pair, result):
 def save(path, s):
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(s))
+    tmp.chmod(0o600)
     tmp.replace(path)
 
 
 COMMANDS = {
+    "start": "Subscribe to alignment reports", "stop": "Unsubscribe and delete preferences",
     "menu": "Open alignment controls", "pairs": "Show watched pairs and readings",
     "settings": "Manage timeframes and alerts", "scan": "Refresh all pairs",
     "pause": "Pause automatic alerts", "resume": "Resume automatic alerts",
@@ -265,6 +267,9 @@ def panel(s, action="home"):
         if arg != "*":
             row((("✓ " if not selected else "") + "Use default", "set " + arg + " RESET"))
             row(("Back to " + arg, "pair " + arg))
+    elif op == "leave":
+        text = "Stop alerts and delete your preferences?"
+        row(("Unsubscribe", "stop"), ("Cancel", "home"))
     elif op == "help":
         text = HELP
     else:
@@ -275,20 +280,98 @@ def panel(s, action="home"):
         row(("My pairs", "pairs"), ("＋ Add pairs", "catalog"))
         row(("Default timeframes", "modes *"))
         row(("Scan now", "scan"), ("Resume alerts", "resume") if paused else ("Pause alerts", "pause"))
-        row(("Command guide", "help"))
+        row(("Command guide", "help"), ("Unsubscribe", "leave"))
     if op != "home":
         row(("‹ Main menu", "home"))
     return note + text, {"inline_keyboard": rows}, scan_now
 
 
+def handle(users, update):
+    """Only /start in a private chat creates a subscription."""
+    cb = update.get("callback_query")
+    m = (cb or update).get("message", {})
+    chat = m.get("chat", {})
+    uid = (cb or m).get("from", {}).get("id")
+    if not uid or chat.get("type") != "private" or chat.get("id") != uid:
+        return
+    key = str(uid)
+    raw = m.get("text", "").strip()
+    if not cb and not raw:
+        return
+    cmd = "" if cb else raw.split()[0].lower().split("@")[0]
+    action = cb.get("data", "home") if cb else {
+        "/start":"home", "/menu":"home", "/settings":"home",
+        "/pairs":"pairs", "/help":"help"}.get(cmd)
+    if cmd == "/stop" or action == "stop":
+        users.pop(key, None)
+        return uid, "Unsubscribed. Send /start to subscribe again.", None
+    welcome = ""
+    if key not in users:
+        if cmd != "/start":
+            return uid, "Send /start to subscribe to alignment reports.", None
+        s = initial()
+        s["pairs"] = dict.fromkeys(AVAILABLE)
+        s["refresh"] = True
+        users[key] = s
+        welcome = ("Subscribed to all supported pairs. First report queued. "
+                   "Use My pairs to customize or /stop to unsubscribe.\n\n")
+    s = users[key]
+    before = (s["mode"],s["pairs"].copy(),s["paused"])
+    if action:
+        reply, markup, refresh = panel(s,action)
+    else:
+        reply = command(s,raw)
+        refresh = reply == "Refresh queued."
+        markup = {"inline_keyboard":[[{"text":"Main menu","callback_data":"home"}]]}
+    if refresh or (not s["paused"] and before != (s["mode"],s["pairs"],s["paused"])):
+        s["refresh"] = True
+    if s["paused"] and not before[2]:
+        s["refresh"] = False
+    return uid, welcome + reply, markup
+
+
+def batch(targets):
+    # Each pair and mode is computed once regardless of subscriber count.
+    groups = {}
+    for _,config,_ in targets.values():
+        for p,f in config.items():
+            groups.setdefault(f,{})[p] = f
+    return {(p,f):result for f,config in groups.items() for p,result in scan(config)}
+
+
+def deliver(users, targets, results, send):
+    for key,(s,config,requested) in targets.items():
+        if users.get(key) is not s or (s["paused"] and not requested):
+            continue
+        alerts = []
+        old = s["last"].copy()
+        for p,f in config.items():
+            if p not in s["pairs"] or mode(s,p)!=f:
+                continue
+            msg = record(s,p,results[p,f])
+            if s["paused"]:
+                s["last"][p]["confirmed"] = old.get(p,{}).get("confirmed")
+            elif msg:
+                alerts.append(msg)
+        try:
+            if requested:
+                send(int(key),command(s,"/pairs"))
+            elif alerts:
+                send(int(key),"\n\n".join(alerts))
+        except Exception as exc:
+            if getattr(exc,"code",None)==403:
+                users.pop(key,None)
+            else:
+                s["last"] = old
+                s["refresh"] = True
+
+
 def main():
-    token = os.environ["ALIGNMENT_BOT_TOKEN"]
-    owner = int(os.environ["ALIGNMENT_OWNER_ID"])
-    if owner <= 0:
-        raise ValueError("Use a private Telegram user ID")
-    path = Path(os.getenv("ALIGNMENT_STATE", "alignment.json"))
+    token = os.environ["ALIGNMENT_BOT_TOKEN"].strip()
+    path = Path(os.getenv("ALIGNMENT_STATE", "subscribers.json"))
     path.parent.mkdir(parents=True, exist_ok=True)
-    s = json.loads(path.read_text()) if path.exists() else initial()
+    state = json.loads(path.read_text()) if path.exists() else {"users":{}, "offset":0}
+    users = state["users"]
 
     def api(method, **payload):
         req = urllib.request.Request(f"https://api.telegram.org/bot{token}/{method}",
@@ -296,91 +379,66 @@ def main():
         with urllib.request.urlopen(req, timeout=20) as response:
             return json.load(response)["result"]
 
-    def send(text):
-        api("sendMessage", chat_id=owner, text=text)
+    def send(uid,text):
+        for i in range(0,len(text),3900):
+            api("sendMessage",chat_id=uid,text=text[i:i+3900])
 
     pool = ThreadPoolExecutor(1)
     job = None
-    due = 0
-    manual = False
+    due = next_batch = 0
     registered = False
     while True:
         try:
             if not registered:
-                try:
-                    api("setMyCommands", scope={"type":"chat","chat_id":owner},
-                        commands=[{"command":k,"description":v} for k,v in COMMANDS.items()])
-                    registered = True
-                except Exception as exc:
-                    print("Command menu", type(exc).__name__, flush=True)
-            for u in api("getUpdates", offset=s["offset"], timeout=5, allowed_updates=["message","callback_query"]):
+                api("setMyCommands",scope={"type":"all_private_chats"},
+                    commands=[{"command":k,"description":v} for k,v in COMMANDS.items()])
+                registered = True
+            for u in api("getUpdates",offset=state["offset"],timeout=5,allowed_updates=["message","callback_query"]):
                 cb = u.get("callback_query")
-                m = (cb or u).get("message", {})
-                sender = (cb or m).get("from", {}).get("id")
-                allowed = m.get("chat", {}).get("id") == owner == sender
-                s["offset"] = u["update_id"] + 1
                 if cb:
                     try:
-                        api("answerCallbackQuery", callback_query_id=cb["id"])
+                        api("answerCallbackQuery",callback_query_id=cb["id"])
                     except Exception:
-                        pass  # Telegram can expire the query during a restart.
-                if not allowed or not (cb or m.get("text")):
-                    save(path,s)
-                    continue
-                before = (s["mode"], s["pairs"].copy(), s["paused"])
-                screens = {"/start":"home", "/menu":"home", "/settings":"home",
-                           "/pairs":"pairs", "/help":"help"}
-                action = cb.get("data","home") if cb else screens.get(m["text"].lower().split("@")[0].strip())
-                if action:
-                    reply, markup, refresh = panel(s,action)
-                    manual |= refresh
-                else:
-                    reply = command(s,m["text"])
-                    manual |= reply == "Refresh queued."
-                    markup = {"inline_keyboard":[[{"text":"Main menu","callback_data":"home"}]]}
-                if before != (s["mode"],s["pairs"],s["paused"]):
-                    due = 0
-                save(path,s)
-                payload = dict(chat_id=owner,text=reply,reply_markup=markup)
-                if cb and m.get("message_id"):
-                    if reply != m.get("text") or markup != m.get("reply_markup"):
-                        try:
+                        pass
+                response = handle(users,u)
+                state["offset"] = u["update_id"]+1
+                save(path,state)
+                if response:
+                    uid,text,markup = response
+                    payload = dict(chat_id=uid,text=text)
+                    if markup:
+                        payload["reply_markup"] = markup
+                    if cb:
+                        m = cb["message"]
+                        if text != m.get("text") or markup != m.get("reply_markup"):
                             api("editMessageText",message_id=m["message_id"],**payload)
-                        except Exception:
-                            api("sendMessage",**payload)
-                else:
-                    api("sendMessage",**payload)
-            config = {p: mode(s,p) for p in s["pairs"]}
+                    else:
+                        api("sendMessage",**payload)
             if job and job.done():
-                finished, job = job, None
-                rows = finished.result()
-                if config != snapshot or (s["paused"] and not requested):
-                    manual |= requested
-                    due = 0
-                    continue
-                for p, result in rows:
-                    old = s["last"].get(p)
-                    alert = record(s, p, result)
-                    if alert and not s["paused"]:
-                        try:
-                            send(alert)
-                        except Exception:
-                            if old is None:
-                                s["last"].pop(p)
-                            else:
-                                s["last"][p] = old
-                            raise
-                    elif s["paused"]:
-                        s["last"][p]["confirmed"] = (old or {}).get("confirmed")
-                    save(path, s)
-                if requested:
-                    send(command(s, "/pairs"))
-            if not job and config and (manual or (not s["paused"] and time.time() >= due)):
-                snapshot, requested, manual = config, manual, False
-                job = pool.submit(lambda cfg: list(scan(cfg)), snapshot)
-                due = time.time() + 900
+                finished,job = job,None
+                try:
+                    deliver(users,targets,finished.result(),send)
+                except Exception:
+                    for s,_,requested in targets.values():
+                        if requested:
+                            s["refresh"] = True
+                    raise
+                finally:
+                    save(path,state)
+            now = time.monotonic()
+            if job is None and now>=next_batch:
+                targets = {}
+                for key,s in users.items():
+                    requested = s.pop("refresh",False)
+                    if s["pairs"] and (requested or (now>=due and not s["paused"])):
+                        targets[key] = (s,{p:mode(s,p) for p in s["pairs"]},requested)
+                if now>=due:
+                    due = now+900
+                if targets:
+                    job = pool.submit(batch,targets)
+                    next_batch = now+30
         except Exception as exc:
-            print("Alignment worker", type(exc).__name__, flush=True)
+            print("Alignment worker",type(exc).__name__,flush=True)
             time.sleep(5)
 
 
