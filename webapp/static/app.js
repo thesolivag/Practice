@@ -812,7 +812,16 @@
     catch (e) { if (generation === replayGeneration) { stopReplay(); chartStatus(e.message); } }
     finally { if (replayStepGeneration === generation) replayStepGeneration = null; }
   }
+  const latestSnapshots=new Map(), latestRequests=new Map();
+  let latestAccount=null;
+  async function latestSnapshot(pair,timeframe){
+    const key=pair+":"+timeframe,cached=latestSnapshots.get(key);
+    if(cached&&Date.now()-cached.at<30000)return structuredClone(cached.data);
+    if(!latestRequests.has(key)){const account=latestAccount;const request=api("/api/charts/latest?"+new URLSearchParams({pair,timeframe})).then(data=>{if(data.available&&latestAccount===account){latestSnapshots.delete(key);latestSnapshots.set(key,{at:Date.now(),data:structuredClone(data)});while(latestSnapshots.size>12)latestSnapshots.delete(latestSnapshots.keys().next().value);}return data;}).finally(()=>{if(latestRequests.get(key)===request)latestRequests.delete(key);});latestRequests.set(key,request);}
+    return structuredClone(await latestRequests.get(key));
+  }
   function lockScreen() {
+    latestSnapshots.clear();latestRequests.clear();latestAccount=null;
     stopReplay(); $("#tabs").hidden = true;
     document.querySelectorAll("main section").forEach((s) => { s.hidden = true; });
     $("#login-panel").hidden = false;
@@ -820,6 +829,7 @@
   async function bootstrap() {
     try {
       const session = await api("/api/auth/session");
+      if(latestAccount!==session.user?.id){latestSnapshots.clear();latestRequests.clear();latestAccount=session.user?.id;}
       document.dispatchEvent(new CustomEvent('replay-user',{detail:session.user?.id}));
       csrfToken = session.csrf || ""; authMethod = initData ? "telegram" : session.auth_method;
       $("#login-panel").hidden = true;
@@ -1315,12 +1325,12 @@
       const generation=replayGeneration;
       chartStatus('Loading IC Markets candles…');
       try {
-        const data=await api('/api/charts/latest?'+new URLSearchParams({pair,timeframe}));
+        const data=await latestSnapshot(pair,timeframe);
         if(generation!==replayGeneration||!this.latestMode)return null;
         if(!data.available){chartStatus(data.message||'Candles unavailable.');feedback('#replay-feedback',data.message||'Candles unavailable.',true);return data;}
         replaySource={mode:'price',pair,start:new Date(data.clock*1000).toISOString(),timeframe};
         renderReplay(data);chartFull(false);chartStatus('');
-        if(changed)warmOlderReplay();
+        if(changed)prefetchOlderReplay();
         return data;
       } catch(e){if(generation===replayGeneration){chartStatus(e.message);feedback('#replay-feedback',e.message,true);}throw e;}
     }

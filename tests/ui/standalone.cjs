@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
  try{
  for(const width of [1366,390]){
  const page=await b.newPage({viewport:{width,height:844},hasTouch:width<500});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message)});let authenticated=false,created=null;
- const now=Math.floor(Date.now()/3600000)*3600;let lastPair='EURUSD';
+ const now=Math.floor(Date.now()/3600000)*3600;let lastPair='EURUSD',latestCount=0;
  const bars=Array.from({length:100},(_,i)=>({time:now-(100-i)*3600,end:now-(99-i)*3600,open:1.1+i*.0001,high:1.102+i*.0001,low:1.098+i*.0001,close:1.101+i*.0001}));
  const schema={groups:['Markets'],settings:[{name:'pairs',type:'pairs',default:'EURUSD',group:'Markets',choices:['EURUSD','GBPUSD','DVR75'],labels:{EURUSD:'EURUSD',GBPUSD:'GBPUSD',DVR75:'Deriv 75'},groups:{EURUSD:'Forex',GBPUSD:'Forex',DVR75:'Deriv'},help:'Markets'}]};
  await page.route('**/*',async route=>{
@@ -18,7 +18,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
   if(u.pathname==='/api/auth/redeem'){authenticated=true;return send({ok:true});}
   if(u.pathname==='/api/settings/schema'){await new Promise(r=>setTimeout(r,1200));return process.env.FAIL_STARTUP ? send({detail:'Settings temporarily unavailable'},503) : send(schema);}
   if(u.pathname==='/api/settings')return send({pairs:'EURUSD,GBPUSD',display_tz:'Africa/Lagos'});
-  if(u.pathname==='/api/charts/latest'){lastPair=u.searchParams.get('pair');return send({available:true,pair:lastPair,timeframe:u.searchParams.get('timeframe'),clock:now,anchor:now,bars,cursor:'test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',available_until:now,finished:true});}
+  if(u.pathname==='/api/charts/latest'){latestCount++;lastPair=u.searchParams.get('pair');return send({available:true,pair:lastPair,timeframe:u.searchParams.get('timeframe'),clock:now,anchor:now,bars,cursor:'test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',available_until:now,finished:true});}
   if(u.pathname==='/api/replay/open'){const body=route.request().postDataJSON();return send({available:true,pair:body.pair,timeframe:body.timeframe,clock:now-86400,anchor:now-86400,bars,cursor:'replay-test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',finished:false});}
   if(u.pathname==='/api/alerts/quote')return send({fresh:true,price:1.112,timestamp:now});
   if(u.pathname==='/api/replay/history')return send({available:true,bars:[],has_more:false,provider:'ctrader'});
@@ -36,6 +36,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.locator('body.charts-ready').waitFor();await page.locator('#replay-panel:not([hidden]) canvas').first().waitFor();
  await page.waitForFunction(()=>document.querySelector('#charts-status').textContent.includes('source bars through'));
  assert.equal(await page.locator('#charts-market').innerText(),'EURUSD');
+ const beforeCache=latestCount;await page.evaluate(()=>window.SLKCharts.latest('EURUSD','H1'));await page.evaluate(()=>window.SLKCharts.latest('EURUSD','H1'));assert.equal(latestCount,beforeCache,'Recent chart revisits must not fetch candles again');
  await page.evaluate(()=>document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price:1.10567,y:180}})));
  assert(await page.evaluate(()=>{const b=document.querySelector('.charts-price-plus').getBoundingClientRect(),s=document.querySelector('#replay-chart-stage').getBoundingClientRect();return b.right<=s.right-window.SLKCharts.priceAxisWidth()-7;}));
  await page.getByRole('button',{name:'Actions at selected price',exact:true}).click();
