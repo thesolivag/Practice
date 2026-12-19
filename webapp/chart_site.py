@@ -19,7 +19,9 @@ def latest(db, uid, pair, timeframe):
     src = journal_replay.price_source({'pair': pair, 'start': now//3600*3600}, now=now)
     if instruments.is_deriv(src['pair']):
         raise HTTPException(422, 'This chart workspace uses IC Markets instruments only.')
-    src['anchor'] = now//60*60
+    # Keep the replay source valid for later history requests. The live clock
+    # may advance within this hour without changing the source anchor.
+    live_clock = {'revealed': now//60*60, 'timeframe': tf}
     key = (uid, src['pair'], tf)  # Signed replay cursors must never cross users.
     if not _LOCK.acquire(blocking=False):
         raise HTTPException(429, 'Chart history is busy. Please retry shortly.')
@@ -27,7 +29,7 @@ def latest(db, uid, pair, timeframe):
         cached = _CACHE.get(key)
         if cached and now-cached[0] < _TTL:
             return cached[1]
-        view = journal_replay.replay_view(db, uid, src, timeframe=tf)
+        view = journal_replay.replay_view(db, uid, src, cursor=live_clock, timeframe=tf)
         if view.get('available') and view.get('provider') != 'ctrader':
             raise HTTPException(503, 'IC Markets history unavailable. No substitute feed will be used.')
         view = {**view, 'snapshot_at': now, 'refresh_after': _TTL,

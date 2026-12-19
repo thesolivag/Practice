@@ -41,3 +41,27 @@ def test_requires_authentication(source):
     response=TestClient(app).get('/api/charts/latest?pair=EURUSD')
     assert response.status_code == 401
     source.assert_not_called()
+
+@pytest.mark.parametrize('timeframe', ['M5', 'H4', 'D', 'W'])
+def test_live_source_keeps_hour_anchor_for_history(source, monkeypatch, timeframe):
+    now=1797726840  # Deliberately between hourly boundaries.
+    monkeypatch.setattr(chart_site.time, 'time', lambda: now)
+    chart_site.latest(None, 1, 'BTCUSD', timeframe)
+    call=source.call_args
+    assert call.args[2]['anchor'] == now//3600*3600
+    assert call.kwargs['cursor']['revealed'] == now//60*60
+    assert call.args[2]['anchor'] <= call.kwargs['cursor']['revealed']
+
+def test_live_anchor_passes_real_history_source_validation(monkeypatch):
+    chart_site._CACHE.clear()
+    now=1797726840
+    monkeypatch.setattr(chart_site.time, 'time', lambda: now)
+    monkeypatch.setattr(chart_site.journal_replay, 'known_pairs', lambda: {'BTCUSD'})
+    def view(db, uid, src, cursor, timeframe):
+        restored=chart_site.journal_replay._cursor_source(db, uid, {
+            'mode':'price','pair':src['pair'],'anchor':src['anchor']})
+        assert restored['anchor']==src['anchor']
+        assert cursor['revealed']==now//60*60
+        return {'available':True,'provider':'ctrader','bars':[]}
+    monkeypatch.setattr(chart_site.journal_replay, 'replay_view', view)
+    assert chart_site.latest(None,1,'BTCUSD','H4')['available']
