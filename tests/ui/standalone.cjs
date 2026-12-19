@@ -38,12 +38,14 @@ const root=path.resolve(__dirname,'../../webapp/static');
  assert.equal(await page.locator('#charts-market').innerText(),'EURUSD');
  const beforeCache=latestCount;await page.evaluate(()=>window.SLKCharts.latest('EURUSD','H1'));await page.evaluate(()=>window.SLKCharts.latest('EURUSD','H1'));assert.equal(latestCount,beforeCache,'Recent chart revisits must not fetch candles again');
  await page.evaluate(()=>document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price:1.10567,y:180}})));
+ {const point=await page.getByRole('button',{name:'Actions at selected price',exact:true}).boundingBox();await page.mouse.move(point.x+point.width/2,point.y+point.height/2);await page.evaluate(()=>document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price:1.10567,y:180}})));}
  assert(await page.evaluate(()=>{const b=document.querySelector('.charts-price-plus').getBoundingClientRect(),s=document.querySelector('#replay-chart-stage').getBoundingClientRect();return b.right<=s.right-window.SLKCharts.priceAxisWidth()-7;}));
  await page.getByRole('button',{name:'Actions at selected price',exact:true}).click();
  await page.getByRole('button',{name:'Add alert on EURUSD at 1.10567',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#watch-level').value==='1.10567');assert.equal(await page.locator('#watch-pair').inputValue(),'EURUSD');
  await page.getByRole('button',{name:'Close workspace panel'}).click();
  await page.evaluate(()=>document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price:1.10567,y:180}})));
+ {const point=await page.getByRole('button',{name:'Actions at selected price',exact:true}).boundingBox();await page.mouse.move(point.x+point.width/2,point.y+point.height/2);await page.evaluate(()=>document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price:1.10567,y:180}})));}
  assert(await page.evaluate(()=>{const b=document.querySelector('.charts-price-plus').getBoundingClientRect(),s=document.querySelector('#replay-chart-stage').getBoundingClientRect();return b.right<=s.right-window.SLKCharts.priceAxisWidth()-7;}));
  await page.getByRole('button',{name:'Actions at selected price',exact:true}).click();
  await page.getByRole('button',{name:'Draw horizontal line at 1.10567',exact:true}).click();
