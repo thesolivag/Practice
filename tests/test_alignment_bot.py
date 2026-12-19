@@ -70,37 +70,6 @@ class AlignmentTests(unittest.TestCase):
                 "slk.alignment_bot.store.recent",return_value=h):
             self.assertEqual(list(scan({"EURUSD":"W D"}))[0][1][0],"UNAVAILABLE")
 
-    def test_private_polling(self):
-        from unittest.mock import patch
-        from io import BytesIO
-        from slk.alignment_bot import main
-        sent = []
-        def api(req,timeout):
-            body = json.loads(req.data)
-            if req.full_url.endswith("/setMyCommands"):
-                self.assertEqual(body["scope"]["chat_id"],7)
-                return BytesIO(b'{"result":true}')
-            if req.full_url.endswith("/getUpdates"):
-                if body["offset"]:
-                    raise KeyboardInterrupt
-                result = [dict(update_id=i,message={"chat":{"id":chat},"from":{"id":user},"text":cmd})
-                          for i,(chat,user,cmd) in enumerate([(7,7,"/pause"),(8,8,"/add GBPUSD"),
-                            (-9,7,"/add USDJPY"),(7,7,"/add EURUSD"),(7,7,"/mode W D")],1)]
-            else:
-                sent.append(body)
-                result = True
-            return BytesIO(json.dumps(dict(result=result)).encode())
-        with tempfile.TemporaryDirectory() as d:
-            path = Path(d)/"state"
-            with patch.dict("os.environ",ALIGNMENT_OWNER_ID="7",ALIGNMENT_BOT_TOKEN="mock",
-                            ALIGNMENT_STATE=str(path)), patch("urllib.request.urlopen",api):
-                with self.assertRaises(KeyboardInterrupt):
-                    main()
-            state = json.loads(path.read_text())
-            self.assertEqual(state["pairs"],{"EURUSD":None})
-            self.assertEqual(state["mode"],"W D")
-            self.assertEqual([x["chat_id"] for x in sent],[7,7,7])
-
     def test_gap_requires_weekend_and_reversal(self):
         times = pd.to_datetime(["2026-10-02 17:00","2026-10-04 21:00",
                                 "2026-10-05 01:00","2026-10-05 05:00"],utc=True)
@@ -150,33 +119,78 @@ class AlignmentTests(unittest.TestCase):
             tap("add "+p)
         self.assertIn("pair EURUSD",tap("pairs"))
 
-    def test_callback_polling(self):
+    def test_private_subscriptions(self):
+        from slk.alignment_bot import handle,AVAILABLE
+        users={}
+        def msg(uid,text,kind="private"):
+            return handle(users,{"message":{"chat":{"id":uid,"type":kind},"from":{"id":uid},"text":text}})
+        self.assertIsNone(msg(7,"/start","group"))
+        msg(7,"/pairs")
+        self.assertFalse(users)
+        for uid in [7,8]:
+            msg(uid,"/start")
+        self.assertEqual(set(users["7"]["pairs"]),set(AVAILABLE))
+        msg(7,"/remove EURUSD")
+        msg(7,"/mode W D")
+        msg(7,"/start")
+        self.assertNotIn("EURUSD",users["7"]["pairs"])
+        self.assertIn("EURUSD",users["8"]["pairs"])
+        self.assertEqual(users["8"]["mode"],"W D H4")
+        msg(7,"/stop")
+        self.assertEqual(list(users),["8"])
+
+    def test_callback_isolation(self):
+        from slk.alignment_bot import handle
+        users={"7":initial(),"8":initial()}
+        def tap(uid):
+            return handle(users,{"callback_query":{"from":{"id":uid},"data":"pause",
+                "message":{"chat":{"id":7,"type":"private"}}}})
+        self.assertIsNone(tap(8))
+        self.assertFalse(users["7"]["paused"])
+        tap(7)
+        self.assertTrue(users["7"]["paused"])
+        self.assertFalse(users["8"]["paused"])
+
+    def test_fanout(self):
+        from slk.alignment_bot import deliver,batch
+        from unittest.mock import patch
+        users={k:initial() for k in ["7","8","9","10"]}
+        for s in users.values():
+            command(s,"/add EURUSD")
+        cfg={"EURUSD":"W D H4"}
+        targets={k:(s,cfg,False) for k,s in users.items()}
+        with patch("slk.alignment_bot.scan",return_value=[("EURUSD",("UP","details"))]) as scan:
+            results=batch(targets)
+            scan.assert_called_once()
+        users.pop("7")
+        users["8"]["paused"]=True
+        sent=[]
+        for _ in range(2):
+            deliver(users,targets,results,lambda uid,text:sent.append(uid))
+        self.assertEqual(sent,[9,10])
+
+    def test_private_polling(self):
+        from slk.alignment_bot import main
         from unittest.mock import patch
         from io import BytesIO
-        from slk.alignment_bot import main
-        edits,acks=[],[]
+        sent=[]
         def api(req,timeout):
             body=json.loads(req.data)
-            method=req.full_url.split("/")[-1]
             result=True
-            if method=="getUpdates":
-                self.assertIn("callback_query",body["allowed_updates"])
+            if req.full_url.endswith("/setMyCommands"):
+                self.assertEqual(body["scope"],{"type":"all_private_chats"})
+            elif req.full_url.endswith("/getUpdates"):
                 if body["offset"]:
                     raise KeyboardInterrupt
-                result=[dict(update_id=i,callback_query=dict(id=str(i),data=data,
-                    message=dict(chat=dict(id=7),message_id=45),**{"from":{"id":user}}))
-                    for i,(user,data) in enumerate([(7,"pause"),(8,"add GBPUSD"),(7,"add EURUSD")],1)]
-            elif method=="editMessageText":
-                edits.append(body)
-            elif method=="answerCallbackQuery":
-                acks.append(body)
+                result=[dict(update_id=i,message={"from":{"id":7},"chat":{"id":7,"type":"private"},"text":cmd})
+                        for i,cmd in enumerate(["/start","/stop"],1)]
+            else:
+                sent.append(body["chat_id"])
             return BytesIO(json.dumps(dict(result=result)).encode())
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"state"
-            with patch.dict("os.environ",ALIGNMENT_OWNER_ID="7",ALIGNMENT_BOT_TOKEN="mock",
-                            ALIGNMENT_STATE=str(path)),patch("urllib.request.urlopen",api):
+            with patch.dict("os.environ",ALIGNMENT_BOT_TOKEN="mock",ALIGNMENT_STATE=str(path)),patch("urllib.request.urlopen",api):
                 with self.assertRaises(KeyboardInterrupt):
                     main()
-            self.assertEqual([x["message_id"] for x in edits],[45,45])
-            self.assertEqual(len(acks),3)
-            self.assertEqual(json.loads(path.read_text())["pairs"],{"EURUSD":None})
+            self.assertEqual(json.loads(path.read_text())["users"],{})
+            self.assertEqual(sent,[7,7])
