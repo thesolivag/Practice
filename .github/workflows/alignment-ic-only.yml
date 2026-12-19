@@ -1,0 +1,51 @@
+name: Alignment IC candle validation
+on:
+  push:
+    branches: ['research/alignment-ic-levels-20261219']
+    paths: ['.github/workflows/alignment-ic-only.yml']
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - name: Read IC Markets demo hourly bid bars only
+        env:
+          CTRADER_ENV: demo
+          CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+          CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+          CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+          CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+          CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+        run: |
+          python - <<'PY'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from ctrader import tokens
+          from ctrader.client import CTraderClient
+          out = Path("alignment-history")
+          out.mkdir()
+          with CTraderClient(settings=tokens.default_settings(strict=True)) as c:
+              for sym in ("NZDUSD","NZDCAD","GBPAUD"):
+                  bars = c.get_trendbars(sym,"H1",datetime(2023,1,1,tzinfo=timezone.utc),datetime(2026,12,1,tzinfo=timezone.utc))
+                  assert not bars.empty and bars.index.is_unique
+                  bars[["open","high","low","close"]].sort_index().to_csv(out/(sym+"_H1.csv.gz"),index_label="t")
+                  print(sym,len(bars),bars.index.min(),bars.index.max())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alignment-ic-history
+          path: alignment-history/*.csv.gz
+          retention-days: 3
+          if-no-files-found: error
