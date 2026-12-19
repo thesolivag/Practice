@@ -1,0 +1,40 @@
+name: Check standalone alignment bot
+on:
+  workflow_dispatch:
+  push:
+    branches: [standalone/kk-alignment-telegram]
+    paths: [.github/workflows/alignment-setup.yml]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify dedicated Telegram credentials
+        env:
+          TOKEN: ${{ secrets.ALIGNMENT_BOT_TOKEN }}
+          OWNER: ${{ secrets.ALIGNMENT_OWNER_ID }}
+          SAME: ${{ secrets.ALIGNMENT_BOT_TOKEN == secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json,os,urllib.request,re
+          token=os.environ['TOKEN'].strip()
+          owner=os.environ['OWNER'].strip()
+          print('ALIGNMENT_OWNER_ID', 'configured' if owner.isdigit() and int(owner)>0 else 'missing or invalid')
+          if not token:
+              raise SystemExit('ALIGNMENT_BOT_TOKEN missing')
+          if os.environ['SAME']=='true':
+              raise SystemExit('Use a separate bot')
+          if not re.fullmatch(r'[0-9]+:[A-Za-z0-9_-]+',token):
+              raise SystemExit('Invalid token format')
+          try:
+              def get(method):
+                  return json.load(urllib.request.urlopen('https://api.telegram.org/bot'+token+'/'+method,timeout=10))['result']
+              assert get('getMe')['is_bot']
+              hook=bool(get('getWebhookInfo')['url'])
+          except Exception:
+              raise SystemExit('Telegram verification failed') from None
+          print('Dedicated token verified')
+          if hook: raise SystemExit('Existing webhook detected')
+          if not owner.isdigit() or int(owner)<=0: raise SystemExit('Owner ID required')
+          PY
