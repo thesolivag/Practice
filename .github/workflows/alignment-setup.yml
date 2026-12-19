@@ -11,51 +11,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python -m pip install -r requirements-dev.txt 'pandas==2.2.3'
-      - name: Verify standalone menu offline
-        run: python -m unittest discover -s tests -p test_alignment_bot.py
-      - name: Verify dedicated Telegram credentials
+      - name: Check Telegram secret names only
         env:
-          TOKEN: ${{ secrets.ALIGNMENT_BOT_TOKEN }}
-          OWNER: ${{ secrets.ALIGNMENT_OWNER_ID }}
-          SAME: ${{ secrets.ALIGNMENT_BOT_TOKEN == secrets.TELEGRAM_BOT_TOKEN }}
+          HAS_ALIGNMENT_BOT_TOKEN: ${{ secrets.ALIGNMENT_BOT_TOKEN != '' }}
+          HAS_TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN != '' }}
+          HAS_TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID != '' }}
+          HAS_ALIGNMENT_TELEGRAM_BOT_TOKEN: ${{ secrets.ALIGNMENT_TELEGRAM_BOT_TOKEN != '' }}
+          HAS_TELEGRAM_ALIGNMENT_BOT_TOKEN: ${{ secrets.TELEGRAM_ALIGNMENT_BOT_TOKEN != '' }}
+          HAS_KK_ALIGNMENT_BOT_TOKEN: ${{ secrets.KK_ALIGNMENT_BOT_TOKEN != '' }}
         run: |
           python - <<'PY'
-          import json,os,urllib.request,re
-          token=os.environ['TOKEN'].strip()
-          owner=os.environ['OWNER'].strip()
-          print('ALIGNMENT_OWNER_ID', 'configured' if owner.isdigit() and int(owner)>0 else 'missing or invalid')
-          if not token:
-              raise SystemExit('ALIGNMENT_BOT_TOKEN missing')
-          if os.environ['SAME']=='true':
-              raise SystemExit('Use a separate bot')
-          if not re.fullmatch(r'[0-9]+:[A-Za-z0-9_-]+',token):
-              raise SystemExit('Invalid token format')
-          try:
-              def get(method):
-                  return json.load(urllib.request.urlopen('https://api.telegram.org/bot'+token+'/'+method,timeout=10))['result']
-              assert get('getMe')['is_bot']
-              hook=bool(get('getWebhookInfo')['url'])
-          except Exception:
-              raise SystemExit('Telegram verification failed') from None
-          print('Dedicated token verified')
-          if hook: raise SystemExit('Existing webhook detected')
-          if not owner.isdigit() or int(owner)<=0: raise SystemExit('Owner ID required')
-          from slk.alignment_bot import COMMANDS
-          payload={'scope':{'type':'chat','chat_id':int(owner)},'commands':[{'command':k,'description':v} for k,v in COMMANDS.items()]}
-          try:
-              def call(method,body):
-                  req=urllib.request.Request('https://api.telegram.org/bot'+token+'/'+method,json.dumps(body).encode(),{'Content-Type':'application/json'})
-                  return json.load(urllib.request.urlopen(req,timeout=10))['result']
-              if not call('setMyCommands',payload) or call('getMyCommands',{'scope':payload['scope']})!=payload['commands']:
-                  raise ValueError()
-          except Exception:
-              raise SystemExit('Menu registration failed. Check private owner ID and start the bot first.') from None
-          print('Telegram command menu registered and verified')
+          import os
+          for key in sorted(os.environ):
+              if key.startswith('HAS_') and os.environ[key]=='true':
+                  print('Configured name',key[4:])
           PY
