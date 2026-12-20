@@ -6,6 +6,7 @@ import time
 from fastapi import Depends, HTTPException
 from slk import instruments
 import journal_replay
+import live_history
 
 _LOCK = threading.Lock()
 _CACHE = OrderedDict()
@@ -29,15 +30,22 @@ def latest(db, uid, pair, timeframe):
         cached = _CACHE.get(key)
         if cached and now-cached[0] < _TTL:
             return cached[1]
-        view = journal_replay.replay_view(db, uid, src, cursor=live_clock, timeframe=tf)
+        snapshot = live_history.load(db, src['pair'], now) if tf.startswith('H') else None
+        if tf.startswith('H') and snapshot is None:
+            return {'available': False, 'status': 'loading', 'retry_after': 3,
+                    'message': 'Fetching recent IC Markets candles. This chart will retry automatically.'}
+        options = {'snapshot': snapshot} if snapshot is not None else {}
+        view = journal_replay.replay_view(db, uid, src, cursor=live_clock, timeframe=tf, **options)
         if view.get('available') and view.get('provider') != 'ctrader':
             raise HTTPException(503, 'IC Markets history unavailable. No substitute feed will be used.')
         failure_message = view.get('message')
         view = {**view, 'snapshot_at': now, 'refresh_after': _TTL,
                 'message': 'IC Markets completed candles and partial higher-timeframe candles from available closed source bars. Quote samples are separate; this is not a tick stream.'}
+        if view.get('refresh_pending'):
+            view['message'] = 'Showing available IC Markets candles while newer history refreshes.'
         if not view.get('available'):
             view['message'] = failure_message or 'IC Markets returned no usable candles. Retry or choose another market.'
-        if view.get('available'):
+        if view.get('available') and not view.get('refresh_pending'):
             _CACHE[key] = (now, view)
             _CACHE.move_to_end(key)
             while len(_CACHE) > _MAX_CACHE:

@@ -127,9 +127,12 @@
  const retryCandles=button('Retry candles',()=>openLatest());
  candleState.append(candleTitle,candleMessage,retryCandles,button('Choose another market',()=>picker.showModal()));document.body.append(candleState);
  function candleNotice(title,message,loading=false){candleTitle.textContent=title;candleMessage.textContent=message;retryCandles.disabled=loading;retryCandles.textContent=loading?'Loading…':'Retry candles';candleState.hidden=false;}
+ let historyRetry=null,historyRetryKey="",historyRetries=0;
  async function openLatest(){
+  clearTimeout(historyRetry);
   if(!ready||!pair)return;
   const request=++serial,selected=pair,tf=$('chart-timeframe').value||'H1';
+  const retryKey=selected+':'+tf;if(historyRetryKey!==retryKey){historyRetryKey=retryKey;historyRetries=0;}
   saveDrawings();const drawings=read('drawings.'+selected,[]);bridge.latestMode=true;document.body.dataset.chartMode='latest';
   document.body.classList.remove('charts-setup');live.setAttribute('aria-pressed','true');status.textContent='Loading IC Markets · '+selected+'…';
   $('replay').hidden=false;$('replay-timeframe').value=tf;live.disabled=true;
@@ -138,8 +141,9 @@
   try{
    const data=await bridge.latest(selected,tf);
    if(request!==serial)return;
-   if(data?.available){candleState.hidden=true;applyTheme();syncCaption();drawPair=selected;bridge.restoreDrawings(drawings);status.textContent=`IC Markets · ${tf} · source bars through ${new Date((data.available_until||data.clock)*1000).toLocaleString([], {timeZone:window.chartsZone})} · refresh 60s`;write('layout',{pair:selected,timeframe:tf});}
-   else {status.textContent=data?.message||'No candles available.';candleNotice(selected+' candles unavailable',status.textContent);}
+   if((data?.status==='loading'||data?.refresh_pending)&&historyRetries<10){historyRetries++;historyRetry=setTimeout(()=>{if(request===serial&&bridge.latestMode)openLatest();},3000);}else if(data?.available&&!data.refresh_pending)historyRetries=0;
+   if(data?.available){candleState.hidden=true;applyTheme();syncCaption();drawPair=selected;bridge.restoreDrawings(drawings);status.textContent=`IC Markets · ${tf} · source bars through ${new Date((data.available_until||data.clock)*1000).toLocaleString([], {timeZone:window.chartsZone})}${data.refresh_pending?' · refreshing latest history':' · refresh 60s'}`;write('layout',{pair:selected,timeframe:tf});}
+   else {status.textContent=data?.message||'No candles available.';candleNotice(data?.status==='loading'?'Loading '+selected:selected+' candles unavailable',status.textContent);}
    bridge.api('/api/alerts/quote?pair='+encodeURIComponent(selected)).then(data=>{if(request!==serial||!bridge.latestMode)return;quote.textContent=data.fresh?`${selected} ${data.price} · quote ${new Date(data.timestamp*1000).toLocaleTimeString([], {timeZone:window.chartsZone})}`:(data.reason||'Fresh quote unavailable');}).catch(()=>{if(request===serial)quote.textContent='Quote unavailable';});
   }catch(e){if(request===serial){status.textContent=e.message;candleNotice('Could not load '+selected,e.message);}}
   finally{if(request===serial)live.disabled=false;}

@@ -359,7 +359,7 @@ def _latest_possible_close(tf,pair,now):
     return now//step*step
 
 
-def replay_view(db,uid,src,cursor=None,count=0,timeframe=None):
+def replay_view(db,uid,src,cursor=None,count=0,timeframe=None,snapshot=None):
     now=int(time.time());anchor=src['anchor']
     mode=src.get('mode','alert');tf=replay_timeframe(timeframe or (cursor['timeframe'] if cursor else 'H1'))
     clock=anchor if cursor is None else int(cursor['revealed'])
@@ -376,7 +376,7 @@ def replay_view(db,uid,src,cursor=None,count=0,timeframe=None):
     hi=(clock//3600+(FORWARD_DAYS*24+1 if count or tf not in ('D','W') else 0))*3600
     envelope={'mode':mode,'pair':src['pair'],'anchor':anchor,'clock':clock,'timeframe':tf,
               'timeframes':list(REPLAY_TIMEFRAMES),'window':{'context_days':context_days,'forward_days':FORWARD_DAYS},'event':src.get('event'),'markers':src.get('markers',[])}
-    cached=replay_cache.available(db,src['pair'],lo,hi,now,required_until=_latest_possible_close('H1',src['pair'],clock),metadata=True)
+    cached=snapshot if snapshot is not None else replay_cache.available(db,src['pair'],lo,hi,now,required_until=_latest_possible_close('H1',src['pair'],clock),metadata=True)
     if cached is None:
         from webapp.replay_loader import fill
         fill(db,src['pair'],lo,hi,now)
@@ -396,8 +396,8 @@ def replay_view(db,uid,src,cursor=None,count=0,timeframe=None):
     # Recheck the hard data boundary even if cache internals change. Never let an
     # initial aggregation see bars after its replay clock.
     rows=[r for r in rows if lo<=r[0] and r[0]+3600<=min(hi,now//3600*3600)]
-    refresh_pending=False
-    if rows and rows[-1][0]+3600<min(hi,now//3600*3600):
+    refresh_pending=bool(snapshot and snapshot.get("refresh_pending"))
+    if snapshot is None and rows and rows[-1][0]+3600<min(hi,now//3600*3600):
         state=db.query('SELECT status,updated_at FROM replay_requests WHERE user_id=%s AND pair=%s AND lo=%s AND hi=%s',(uid,src['pair'],lo,hi))
         refresh_pending=bool(state and state[0]['status']=='QUEUED')
         if not state or (not refresh_pending and now-int(state[0]['updated_at'])>=3600):

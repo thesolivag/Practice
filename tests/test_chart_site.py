@@ -11,6 +11,7 @@ import chart_site
 @pytest.fixture
 def source(monkeypatch):
     chart_site._CACHE.clear()
+    monkeypatch.setattr(chart_site.live_history, "load", lambda *a: {"rows": [], "provider": "ctrader", "refresh_pending": False})
     monkeypatch.setattr(chart_site.journal_replay, 'price_source', lambda body, **kw: {'pair':body['pair'], 'anchor':body['start'], 'mode':'price'})
     view=Mock(side_effect=lambda db, uid, src, **kw: {'available':True,'provider':'ctrader','cursor':f'user-{uid}','bars':[]})
     monkeypatch.setattr(chart_site.journal_replay, 'replay_view', view)
@@ -54,10 +55,11 @@ def test_live_source_keeps_hour_anchor_for_history(source, monkeypatch, timefram
 
 def test_live_anchor_passes_real_history_source_validation(monkeypatch):
     chart_site._CACHE.clear()
+    monkeypatch.setattr(chart_site.live_history, "load", lambda *a: {"rows": [], "provider": "ctrader", "refresh_pending": False})
     now=1797726840
     monkeypatch.setattr(chart_site.time, 'time', lambda: now)
     monkeypatch.setattr(chart_site.journal_replay, 'known_pairs', lambda: {'BTCUSD'})
-    def view(db, uid, src, cursor, timeframe):
+    def view(db, uid, src, cursor, timeframe, **kwargs):
         restored=chart_site.journal_replay._cursor_source(db, uid, {
             'mode':'price','pair':src['pair'],'anchor':src['anchor']})
         assert restored['anchor']==src['anchor']

@@ -817,7 +817,7 @@
   async function latestSnapshot(pair,timeframe){
     const key=pair+":"+timeframe,cached=latestSnapshots.get(key);
     if(cached&&Date.now()-cached.at<30000)return structuredClone(cached.data);
-    if(!latestRequests.has(key)){const account=latestAccount;const request=api("/api/charts/latest?"+new URLSearchParams({pair,timeframe})).then(data=>{if(data.available&&latestAccount===account){latestSnapshots.delete(key);latestSnapshots.set(key,{at:Date.now(),data:structuredClone(data)});while(latestSnapshots.size>12)latestSnapshots.delete(latestSnapshots.keys().next().value);}return data;}).finally(()=>{if(latestRequests.get(key)===request)latestRequests.delete(key);});latestRequests.set(key,request);}
+    if(!latestRequests.has(key)){const account=latestAccount;const request=api("/api/charts/latest?"+new URLSearchParams({pair,timeframe})).then(data=>{if(data.available&&!data.refresh_pending&&latestAccount===account){latestSnapshots.delete(key);latestSnapshots.set(key,{at:Date.now(),data:structuredClone(data)});while(latestSnapshots.size>12)latestSnapshots.delete(latestSnapshots.keys().next().value);}return data;}).finally(()=>{if(latestRequests.get(key)===request)latestRequests.delete(key);});latestRequests.set(key,request);}
     return structuredClone(await latestRequests.get(key));
   }
   function lockScreen() {
