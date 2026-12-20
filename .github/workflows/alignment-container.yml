@@ -1,0 +1,21 @@
+name: Verify standalone alignment container
+on:
+  push:
+    branches: [standalone/kk-alignment-telegram]
+    paths: [Dockerfile.alignment, compose.alignment.yaml, .github/workflows/alignment-container.yml, slk/alignment_bot.py]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ALIGNMENT_ENV_FILE: /tmp/empty-alignment.env
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: touch "$ALIGNMENT_ENV_FILE" && docker compose -f compose.alignment.yaml build
+      - run: |
+          docker compose -f compose.alignment.yaml run --rm scanner python -c 'from slk.alignment_bot import main,save,Path,os; save(Path(os.environ["ALIGNMENT_STATE"]),{"users":{},"offset":0})'
+          docker compose -f compose.alignment.yaml run --rm scanner python -c 'from slk.alignment_bot import Path,os,json; assert json.loads(Path(os.environ["ALIGNMENT_STATE"]).read_text())["users"]=={}'
