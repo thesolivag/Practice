@@ -9,3 +9,13 @@ Run one polling worker with Python 3.12. Install requirements.txt in the downloa
 The branch setup job tests the menu and registers commands if the dedicated secret is present. Rerun the job after adding the secret. A long-running worker is required for ongoing delivery. GitHub Actions secrets are not automatically shared with another hosting provider.
 
 The scanner checks active watchlists every 15 minutes, sharing identical pair and timeframe calculations. It uses completed candles and prioritizes the outermost broken level among pivots formed within 20 bars, falling back to older levels. Weekend reopening gaps can qualify strict close-line reversals. The six chart examples are calibration evidence only. The worker places no trades.
+
+## Docker host
+
+Check out standalone/kk-alignment-telegram. Place the dedicated ALIGNMENT_BOT_TOKEN in a private environment file outside the checkout, readable only by the deployer. The GitHub secret is scoped to Actions and cannot be read back by Docker. Supply broker settings securely if using IC Markets. Set SLK_SOURCE=ctrader for IC Markets with the existing cTrader client configuration. The feed adapter may use public fallback data. Never put the KK30 bot token in this file.
+
+    export ALIGNMENT_ENV_FILE=/etc/kk-alignment/worker.env
+    docker compose -f compose.alignment.yaml up -d --build
+    docker compose -f compose.alignment.yaml ps
+
+Use only one polling instance. Verify /start in a private chat and check /pairs after the first data refresh. Use /stop to delete your subscription. The scanner-data volume holds preferences and candle history and must be kept private. Use docker compose -f compose.alignment.yaml stop to pause the worker. Keep the volume when upgrading.
