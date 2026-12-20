@@ -122,23 +122,30 @@
  document.addEventListener('chart-price-point',e=>{if(!ready||$('chart-tool').value!=='cursor'||document.body.dataset.chartPanel)return;selectedPrice=e.detail.price;pricePlus.style.right=(bridge.priceAxisWidth()+8)+'px';pricePlus.style.top=Math.max(10,Math.min($('replay-chart-stage').clientHeight-40,e.detail.y-14))+'px';pricePlus.hidden=false;});
  $('replay-chart-stage').addEventListener('contextmenu',e=>{if(!pricePlus.hidden){e.preventDefault();pricePlus.click();}});
  async function selectPair(value){if(!markets.includes(value))return;pricePlus.hidden=true;saveDrawings();pair=value;marketButton.textContent=pair;quote.textContent='';renderMarkets();$('replay-pair').value=pair;await openLatest();}
+ const candleState=node('section','charts-candle-state');candleState.hidden=true;candleState.setAttribute('role','status');
+ const candleTitle=node('h2'),candleMessage=node('p');
+ const retryCandles=button('Retry candles',()=>openLatest());
+ candleState.append(candleTitle,candleMessage,retryCandles,button('Choose another market',()=>picker.showModal()));document.body.append(candleState);
+ function candleNotice(title,message,loading=false){candleTitle.textContent=title;candleMessage.textContent=message;retryCandles.disabled=loading;retryCandles.textContent=loading?'Loading…':'Retry candles';candleState.hidden=false;}
  async function openLatest(){
   if(!ready||!pair)return;
   const request=++serial,selected=pair,tf=$('chart-timeframe').value||'H1';
   saveDrawings();const drawings=read('drawings.'+selected,[]);bridge.latestMode=true;document.body.dataset.chartMode='latest';
   document.body.classList.remove('charts-setup');live.setAttribute('aria-pressed','true');status.textContent='Loading IC Markets · '+selected+'…';
   $('replay').hidden=false;$('replay-timeframe').value=tf;live.disabled=true;
+  const previous=bridge.state();
+  if(!previous?.available||previous.pair!==selected||previous.timeframe!==tf)candleNotice('Loading '+selected+' · '+tf,'Fetching IC Markets candles…',true);
   try{
    const data=await bridge.latest(selected,tf);
    if(request!==serial)return;
-   if(data?.available){applyTheme();syncCaption();drawPair=selected;bridge.restoreDrawings(drawings);status.textContent=`IC Markets · ${tf} · source bars through ${new Date((data.available_until||data.clock)*1000).toLocaleString([], {timeZone:window.chartsZone})} · refresh 60s`;write('layout',{pair:selected,timeframe:tf});}
-   else status.textContent=data?.message||'No candles available. Retry Latest.';
+   if(data?.available){candleState.hidden=true;applyTheme();syncCaption();drawPair=selected;bridge.restoreDrawings(drawings);status.textContent=`IC Markets · ${tf} · source bars through ${new Date((data.available_until||data.clock)*1000).toLocaleString([], {timeZone:window.chartsZone})} · refresh 60s`;write('layout',{pair:selected,timeframe:tf});}
+   else {status.textContent=data?.message||'No candles available.';candleNotice(selected+' candles unavailable',status.textContent);}
    bridge.api('/api/alerts/quote?pair='+encodeURIComponent(selected)).then(data=>{if(request!==serial||!bridge.latestMode)return;quote.textContent=data.fresh?`${selected} ${data.price} · quote ${new Date(data.timestamp*1000).toLocaleTimeString([], {timeZone:window.chartsZone})}`:(data.reason||'Fresh quote unavailable');}).catch(()=>{if(request===serial)quote.textContent='Quote unavailable';});
-  }catch(e){if(request===serial)status.textContent=e.message;}
+  }catch(e){if(request===serial){status.textContent=e.message;candleNotice('Could not load '+selected,e.message);}}
   finally{if(request===serial)live.disabled=false;}
  }
  document.addEventListener('charts-latest-timeframe',()=>openLatest());
- document.addEventListener('charts-replay-start',e=>{saveDrawings();if(markets.includes(e.detail?.pair)){pair=e.detail.pair;drawPair=pair;marketButton.textContent=pair;renderMarkets();}++serial;bridge.latestMode=false;document.body.dataset.chartMode='replay';document.body.classList.remove('charts-setup');live.disabled=false;live.setAttribute('aria-pressed','false');quote.textContent='';status.textContent='Historical replay · future candles remain hidden';});
+ document.addEventListener('charts-replay-start',e=>{candleState.hidden=true;saveDrawings();if(markets.includes(e.detail?.pair)){pair=e.detail.pair;drawPair=pair;marketButton.textContent=pair;renderMarkets();}++serial;bridge.latestMode=false;document.body.dataset.chartMode='replay';document.body.classList.remove('charts-setup');live.disabled=false;live.setAttribute('aria-pressed','false');quote.textContent='';status.textContent='Historical replay · future candles remain hidden';});
  $('chart-select-start').addEventListener('click',()=>{bridge.latestMode=false;document.body.dataset.chartMode='replay';quote.textContent='';status.textContent='Tap a candle to start replay at its close.';});
  // Standalone full-page layout stays in place when the shared engine exits fullscreen.
  $('replay-close').addEventListener('click',()=>document.body.classList.add('charts-setup'));

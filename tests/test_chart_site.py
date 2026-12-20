@@ -65,3 +65,10 @@ def test_live_anchor_passes_real_history_source_validation(monkeypatch):
         return {'available':True,'provider':'ctrader','bars':[]}
     monkeypatch.setattr(chart_site.journal_replay, 'replay_view', view)
     assert chart_site.latest(None,1,'BTCUSD','H4')['available']
+
+def test_unavailable_retains_actionable_loader_message(source):
+    source.side_effect=None
+    source.return_value={'available':False,'status':'queued','message':'Broker history is busy; retry shortly.'}
+    result=chart_site.latest(None,1,'UK100','H4')
+    assert result['message']=='Broker history is busy; retry shortly.'
+    assert result['status']=='queued'

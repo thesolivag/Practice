@@ -32,10 +32,11 @@ def latest(db, uid, pair, timeframe):
         view = journal_replay.replay_view(db, uid, src, cursor=live_clock, timeframe=tf)
         if view.get('available') and view.get('provider') != 'ctrader':
             raise HTTPException(503, 'IC Markets history unavailable. No substitute feed will be used.')
+        failure_message = view.get('message')
         view = {**view, 'snapshot_at': now, 'refresh_after': _TTL,
                 'message': 'IC Markets completed candles and partial higher-timeframe candles from available closed source bars. Quote samples are separate; this is not a tick stream.'}
         if not view.get('available'):
-            view['message'] = 'IC Markets candles are not available yet. Retry shortly; your request uses the shared bounded history loader.'
+            view['message'] = failure_message or 'IC Markets returned no usable candles. Retry or choose another market.'
         if view.get('available'):
             _CACHE[key] = (now, view)
             _CACHE.move_to_end(key)

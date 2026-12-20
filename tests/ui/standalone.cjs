@@ -18,7 +18,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
   if(u.pathname==='/api/auth/redeem'){authenticated=true;return send({ok:true});}
   if(u.pathname==='/api/settings/schema'){await new Promise(r=>setTimeout(r,1200));return process.env.FAIL_STARTUP ? send({detail:'Settings temporarily unavailable'},503) : send(schema);}
   if(u.pathname==='/api/settings')return send({pairs:'EURUSD,GBPUSD',display_tz:'Africa/Lagos'});
-  if(u.pathname==='/api/charts/latest'){latestCount++;lastPair=u.searchParams.get('pair');return send({available:true,pair:lastPair,timeframe:u.searchParams.get('timeframe'),clock:now,anchor:now,bars,cursor:'test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',available_until:now,finished:true});}
+  if(u.pathname==='/api/charts/latest'){latestCount++;if(process.env.CANDLE_RETRY&&latestCount===1)return send({available:false,message:'Broker history is temporarily unavailable.'});lastPair=u.searchParams.get('pair');return send({available:true,pair:lastPair,timeframe:u.searchParams.get('timeframe'),clock:now,anchor:now,bars,cursor:'test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',available_until:now,finished:true});}
   if(u.pathname==='/api/replay/open'){const body=route.request().postDataJSON();return send({available:true,pair:body.pair,timeframe:body.timeframe,clock:now-86400,anchor:now-86400,bars,cursor:'replay-test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',finished:false});}
   if(u.pathname==='/api/alerts/quote')return send({fresh:true,price:1.112,timestamp:now});
   if(u.pathname==='/api/replay/history')return send({available:true,bars:[],has_more:false,provider:'ctrader'});
@@ -33,7 +33,8 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.locator('.charts-startup:not([hidden])').waitFor();
  assert(await page.getByRole('button',{name:'Retry loading',exact:true}).isVisible());
  if(process.env.FAIL_STARTUP){await page.waitForFunction(()=>document.querySelector('#login-feedback').textContent.includes('Settings temporarily unavailable'));assert(await page.locator('#login-panel').isVisible());assert(!await page.locator('.charts-startup').isVisible());assert.equal(errors.length,0);await page.close();continue;}
- await page.locator('body.charts-ready').waitFor();await page.locator('#replay-panel:not([hidden]) canvas').first().waitFor();
+ await page.locator('body.charts-ready').waitFor();if(process.env.CANDLE_RETRY){await page.getByRole('heading',{name:'EURUSD candles unavailable',exact:true}).waitFor();assert((await page.locator('.charts-candle-state').innerText()).includes('Broker history is temporarily unavailable.'));await page.getByRole('button',{name:'Retry candles',exact:true}).click();}
+ await page.locator('#replay-panel:not([hidden]) canvas').first().waitFor();
  await page.waitForFunction(()=>document.querySelector('#charts-status').textContent.includes('source bars through'));
  assert.equal(await page.locator('#charts-market').innerText(),'EURUSD');
  const beforeCache=latestCount;await page.evaluate(()=>window.SLKCharts.latest('EURUSD','H1'));await page.evaluate(()=>window.SLKCharts.latest('EURUSD','H1'));assert.equal(latestCount,beforeCache,'Recent chart revisits must not fetch candles again');
