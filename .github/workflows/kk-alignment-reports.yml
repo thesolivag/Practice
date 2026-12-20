@@ -1,0 +1,58 @@
+name: Standalone alignment reports
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  push:
+    branches: [standalone/kk-alignment-telegram]
+    paths: [.github/workflows/kk-alignment-reports.yml]
+permissions:
+  contents: read
+concurrency:
+  group: standalone-alignment-reports
+  cancel-in-progress: false
+jobs:
+  reports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 898e91e144ebb23c0ca2b0f19d6c25fb59eadd7f
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt pandas==2.2.3
+      - name: Test menu and webhook
+        run: python -m pytest -q tests/test_alignment_bot.py tests/test_alignment_web.py
+      - uses: actions/cache@v4
+        with:
+          path: data/alignment-store
+          key: alignment-h1-v1-${{ github.run_id }}
+          restore-keys: alignment-h1-v1-
+      - name: Process standalone subscriptions
+        env:
+          SLK_STORE: data/alignment-store
+          SLK_SOURCE: ctrader
+          CTRADER_ENV: demo
+          CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+          CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+          CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+          CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+          CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          ALIGNMENT_BOT_TOKEN: ${{ secrets.ALIGNMENT_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          from slk.alignment_web import tick
+          try:
+              tick()
+          except Exception as exc:
+              raise SystemExit("Scan failed: "+type(exc).__name__) from None
+          print('Subscription scan completed')
+          PY
