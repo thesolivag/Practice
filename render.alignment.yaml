@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: kk-alignment-notifications
+    runtime: python
+    plan: free
+    branch: standalone/kk-alignment-telegram
+    buildCommand: pip install -r requirements-dev.txt pandas==2.2.3
+    startCommand: python -m uvicorn slk.alignment_web:app --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: ALIGNMENT_REGISTER
+        value: "1"
+      - key: ALIGNMENT_WEBHOOK_SECRET
+        generateValue: true
+      - key: ALIGNMENT_BOT_TOKEN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
