@@ -1,0 +1,15 @@
+name: kk-alignment
+services:
+  scanner:
+    build:
+      context: .
+      dockerfile: Dockerfile.alignment
+    restart: unless-stopped
+    env_file: 
+      - ${ALIGNMENT_ENV_FILE:?Provide the absolute path to a private environment file outside this repository}
+    volumes:
+      - scanner-data:/var/lib/alignment
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  scanner-data:
