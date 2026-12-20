@@ -1,0 +1,31 @@
+name: Verify shared alignment route
+on:
+  push:
+    branches: [standalone/kk-alignment-telegram]
+    paths: [.github/workflows/check-shared-alignment.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5192076590f1d215bd2b86b3e263edc5015e0e85
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q tests/test_webapp.py
+      - name: Check shared app
+        working-directory: webapp
+        run: |
+          python - <<'PY'
+          from app import app
+          from fastapi.testclient import TestClient
+          client=TestClient(app)
+          assert client.get('/telegram/alignment/ready').json()=={'handler':'kk-alignment-v1'}
+          assert client.post('/telegram/alignment',json={}).status_code==403
+          assert client.get('/healthz').status_code==200
+          PY
