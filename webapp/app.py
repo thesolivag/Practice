@@ -129,6 +129,8 @@ async def private_responses(request, call_next):
     return response
 
 
+import alignment_routes
+app.include_router(alignment_routes.router)
 B.register_routes(app, validate_init_data)
 app.include_router(alert_routes.router(require_user))
 journal_replay.register_routes(app, require_user, db)
