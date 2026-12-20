@@ -1,0 +1,17 @@
+name: Alignment web deployment readiness
+on:
+  push:
+    branches: [standalone/kk-alignment-telegram]
+    paths: [.github/workflows/alignment-web.yml]
+permissions:
+  contents: read
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check availability of standalone hosting settings
+        env:
+          RENDER_API: ${{ secrets.RENDER_API_KEY != '' }}
+          ALIGNMENT_HOST: ${{ secrets.ALIGNMENT_WEB_URL != '' }}
+          DEPLOY_HOOK: ${{ secrets.ALIGNMENT_RENDER_DEPLOY_HOOK != '' }}
+        run: echo "Render API configured=$RENDER_API alignment host configured=$ALIGNMENT_HOST dedicated hook configured=$DEPLOY_HOOK"
