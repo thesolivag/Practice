@@ -31,6 +31,7 @@ jobs:
       - run: pip install -r requirements-dev.txt pandas==2.2.3
       - name: Test menu and webhook
         run: python -m pytest -q tests/test_alignment_bot.py tests/test_alignment_web.py
+      - run: mkdir -p data/alignment-store
       - uses: actions/cache@v4
         with:
           path: data/alignment-store
@@ -38,7 +39,6 @@ jobs:
           restore-keys: alignment-h1-v1-
       - name: Process standalone subscriptions
         env:
-          CONFIGURE: ${{ github.event_name }}
           SAME: ${{ secrets.ALIGNMENT_BOT_TOKEN == secrets.TELEGRAM_BOT_TOKEN }}
           SLK_STORE: data/alignment-store
           SLK_SOURCE: ctrader
@@ -98,11 +98,14 @@ jobs:
               check=request(target,{"alignment_probe":True},{"X-Telegram-Bot-Api-Secret-Token":secret})
               if check.get("authenticated") is not True:
                   raise SystemExit("Webhook authentication failed")
-              if not current or not old or old["digest"]!=digest or os.environ["CONFIGURE"]=="push":
+              if not current or not old or old["digest"]!=digest:
                   if not telegram("setWebhook",{"url":target,"secret_token":secret,"allowed_updates":["message","callback_query"],"max_connections":1}):
                       raise SystemExit("Telegram declined webhook")
               if telegram("getWebhookInfo")["url"]!=target:
                   raise SystemExit("Webhook verification failed")
+              me=telegram("getMe")
+              if me.get("is_bot") and me.get("username","").replace("_","").isalnum():
+                  print("Telegram public bot @"+me["username"])
               print("Verified shared Render webhook")
               tick()
           except Exception as exc:
