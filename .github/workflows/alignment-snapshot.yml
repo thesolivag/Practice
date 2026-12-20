@@ -1,0 +1,135 @@
+name: Refresh aligned pairs on request
+on:
+  workflow_dispatch:
+  push:
+    branches: [standalone/kk-alignment-telegram]
+    paths: [.github/workflows/alignment-snapshot.yml]
+permissions:
+  contents: read
+concurrency:
+  group: standalone-alignment-reports
+  cancel-in-progress: false
+jobs:
+  reports:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 898e91e144ebb23c0ca2b0f19d6c25fb59eadd7f
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt pandas==2.2.3
+      - name: Test menu and webhook
+        run: python -m pytest -q tests/test_alignment_bot.py tests/test_alignment_web.py
+      - run: mkdir -p data/alignment-store
+      - uses: actions/cache@v4
+        with:
+          path: data/alignment-store
+          key: alignment-h1-v1-${{ github.run_id }}
+          restore-keys: alignment-h1-v1-
+      - name: Process standalone subscriptions
+        env:
+          SAME: ${{ secrets.ALIGNMENT_BOT_TOKEN == secrets.TELEGRAM_BOT_TOKEN }}
+          SLK_STORE: data/alignment-store
+          SLK_SOURCE: ctrader
+          CTRADER_ENV: demo
+          CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+          CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+          CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+          CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+          CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          ALIGNMENT_BOT_TOKEN: ${{ secrets.ALIGNMENT_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from contextlib import closing
+          from slk import alignment_bot as bot, alignment_web as web
+          import pandas as pd
+          
+          def snapshot():
+              if os.environ["SAME"]=="true" or not os.environ["ALIGNMENT_BOT_TOKEN"]:
+                  raise SystemExit("Separate bot token required")
+              hook=web.telegram("getWebhookInfo")
+              if hook["url"]!="https://slk-backtest-viewer.onrender.com/telegram/alignment":
+                  raise SystemExit("Unexpected webhook")
+              print("Shared webhook verified. Pending updates",hook["pending_update_count"],flush=True)
+              with closing(web.db.connect()) as conn,conn.cursor() as cur:
+                  cur.execute("SELECT uid,prefs FROM kk_alignment_subscribers_v1")
+                  rows=cur.fetchall()
+              subs={str(x["uid"]):json.loads(x["prefs"]) for x in rows}
+              active=[k for k,s in subs.items() if not s["paused"] and s["pairs"]]
+              print("Eligible subscribers",len(active),flush=True)
+              now=pd.Timestamp.now(tz="UTC")
+              end=now.floor("h")
+              while bot.store.fx_closed(end-pd.Timedelta(hours=1)):
+                  end-=pd.Timedelta(hours=1)
+              pairs=bot.AVAILABLE
+              print("Snapshot cutoff",end,flush=True)
+              errors=bot.live.prepare_candles(pairs,now)
+              results={}
+              for p in pairs:
+                  modes={"W D H4"} | {bot.mode(subs[k],p) for k in active if p in subs[k]["pairs"]}
+                  try:
+                      if p in errors:
+                          raise ValueError()
+                      h=bot.store.recent(p,bot.live.HISTORY_DAYS,now)
+                      if end-pd.Timedelta(hours=1) not in h.index:
+                          raise ValueError()
+                      for mode in modes:
+                          results[p,mode]=bot.evaluate(p,mode,h,end)
+                  except Exception:
+                      for mode in modes:
+                          results[p,mode]=("UNAVAILABLE","Missing latest closed candle")
+              for direction in ("UP","DOWN","MIXED","UNAVAILABLE","UNKNOWN"):
+                  print("Standard W D H4",direction," ".join(p for p in pairs if results[p,"W D H4"][0]==direction),flush=True)
+              sent=failed=0
+              for key in active:
+                  with web.locked(int(key)) as (users,meta):
+                      s=users.get(key)
+                      if not s or s["paused"] or not s["pairs"] or s.get("snapshot_run")==os.environ["GITHUB_RUN_ID"]:
+                          continue
+                      config={p:bot.mode(s,p) for p in s["pairs"]}
+                      if any((p,m) not in results for p,m in config.items()):
+                          continue
+                      lines=["KK Alignment • Closed candles",end.strftime("%d %b %Y · %H:%M UTC")]
+                      if end<now.floor("h"):
+                          lines.append("Friday close · weekend snapshot")
+                      for direction,label in (("UP","🟢 Bullish"),("DOWN","🔴 Bearish")):
+                          matches=[p+" · "+m for p,m in sorted(config.items()) if results[p,m][0]==direction]
+                          lines.extend(["",label+" ("+str(len(matches))+")", "\n".join(matches) or "None"])
+                      unknown=[p for p,m in config.items() if results[p,m][0] in ("UNKNOWN","UNAVAILABLE")]
+                      if unknown:
+                          lines.append("\nNo confirmed reading · "+", ".join(unknown))
+                      lines.append("\nDirection only · /pairs for details")
+                      try:
+                          response=web.telegram("sendMessage",chat_id=int(key),text="\n".join(lines))
+                          if not response.get("message_id"):
+                              raise ValueError()
+                      except Exception as e:
+                          print("Delivery failure",type(e).__name__,getattr(e,"code",None))
+                          failed+=1
+                          continue
+                      for p,m in config.items():
+                          bot.record(s,p,results[p,m])
+                          s["last"][p]["at"]=end.strftime("%m-%d %H:%M UTC")
+                      s["refresh"]=False
+                      s["snapshot_run"]=os.environ["GITHUB_RUN_ID"]
+                      sent+=1
+              print("Telegram accepted",sent,"failed",failed)
+              if failed:
+                  raise SystemExit("Delivery incomplete")
+          
+          try:
+              snapshot()
+          except Exception as e:
+              raise SystemExit("Refresh failed: "+type(e).__name__) from None
+          PY
