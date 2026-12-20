@@ -1,11 +1,13 @@
 name: Standalone alignment reports
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["SLK live bias"]
+    branches: ["claude-kevin-king"]
+    types: [completed]
   push:
     branches: [main]
     paths: [.github/workflows/kk-alignment-reports.yml]
-  schedule:
-    - cron: "7,22,37,52 * * * *"
 permissions:
   contents: read
 concurrency:
@@ -13,54 +15,31 @@ concurrency:
   cancel-in-progress: false
 jobs:
   reports:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Check alignment webhook before starting report worker
-        id: ready
-        env:
-          TOKEN: ${{ secrets.ALIGNMENT_BOT_TOKEN }}
-        run: |
-          python - <<'PY'
-          import json,os,urllib.request
-          from urllib.parse import urlsplit
-          token=os.environ["TOKEN"].strip()
-          try:
-              url="https://api.telegram.org/bot"+token+"/getWebhookInfo"
-              with urllib.request.urlopen(url,timeout=10) as response:
-                  target=urlsplit(json.load(response)["result"]["url"])
-          except Exception:
-              raise SystemExit("Could not verify alignment webhook") from None
-          active=target.scheme=="https" and target.path=="/telegram/alignment"
-          print("Webhook active" if active else "Waiting for Render webhook")
-          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
-              print("active="+str(active).lower(),file=f)
-          PY
-      - if: steps.ready.outputs.active == 'true'
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: 898e91e144ebb23c0ca2b0f19d6c25fb59eadd7f
           persist-credentials: false
-      - if: steps.ready.outputs.active == 'true'
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements-dev.txt
-      - if: steps.ready.outputs.active == 'true'
-        run: pip install -r requirements-dev.txt pandas==2.2.3
-      - if: steps.ready.outputs.active == 'true'
-        name: Test menu and webhook
+      - run: pip install -r requirements-dev.txt pandas==2.2.3
+      - name: Test menu and webhook
         run: python -m pytest -q tests/test_alignment_bot.py tests/test_alignment_web.py
-      - if: steps.ready.outputs.active == 'true'
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: data/alignment-store
           key: alignment-h1-v1-${{ github.run_id }}
           restore-keys: alignment-h1-v1-
-      - if: steps.ready.outputs.active == 'true'
-        name: Process standalone subscriptions
+      - name: Process standalone subscriptions
         env:
+          CONFIGURE: ${{ github.event_name }}
+          SAME: ${{ secrets.ALIGNMENT_BOT_TOKEN == secrets.TELEGRAM_BOT_TOKEN }}
           SLK_STORE: data/alignment-store
           SLK_SOURCE: ctrader
           CTRADER_ENV: demo
@@ -75,8 +54,56 @@ jobs:
           ALIGNMENT_BOT_TOKEN: ${{ secrets.ALIGNMENT_BOT_TOKEN }}
         run: |
           python - <<'PY'
-          from slk.alignment_web import tick
+          import hashlib,hmac,json,os,time,urllib.request
+          from contextlib import closing
+          from slk.alignment_web import tick,initialize,db
+          target="https://slk-backtest-viewer.onrender.com/telegram/alignment"
+          token=os.environ["ALIGNMENT_BOT_TOKEN"].strip()
+          if not token or os.environ["SAME"]=="true":
+              raise SystemExit("Separate Telegram token required")
+          class Direct(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):
+                  return None
+          opener=urllib.request.build_opener(Direct)
+          def request(url,data=None,headers=None):
+              body=json.dumps(data).encode() if data is not None else None
+              req=urllib.request.Request(url,body,{"Content-Type":"application/json",**(headers or {})})
+              with opener.open(req,timeout=65) as r:
+                  return json.load(r)
+          def telegram(method,data=None):
+              return request("https://api.telegram.org/bot"+token+"/"+method,data)["result"]
           try:
+              for attempt in range(12):
+                  try:
+                      ready=request(target+"/ready")
+                      break
+                  except urllib.error.HTTPError as exc:
+                      if exc.code not in (404,502,503) or attempt==11:
+                          raise SystemExit(f"Shared Render route not ready (HTTP {exc.code})") from None
+                      time.sleep(10)
+              if ready.get("handler")!="kk-alignment-v1":
+                  raise RuntimeError("Unexpected handler")
+              current=telegram("getWebhookInfo")["url"]
+              if current and current!=target:
+                  raise SystemExit("Refusing to change an unrelated webhook")
+              secret=hmac.new(token.encode(),b"kk-alignment-telegram-webhook-v1",hashlib.sha256).hexdigest()
+              digest=hashlib.sha256(secret.encode()).hexdigest()
+              initialize()
+              with closing(db.connect()) as conn, conn.cursor() as cur:
+                  cur.execute("CREATE TABLE IF NOT EXISTS kk_alignment_hook_v1 (id INT PRIMARY KEY,digest CHAR(64) NOT NULL)")
+                  cur.execute("SELECT digest FROM kk_alignment_hook_v1 WHERE id=1")
+                  old=cur.fetchone()
+                  if not old or old["digest"]!=digest:
+                      cur.execute("INSERT INTO kk_alignment_hook_v1 VALUES(1,%s) ON DUPLICATE KEY UPDATE digest=VALUES(digest)",(digest,))
+              check=request(target,{"alignment_probe":True},{"X-Telegram-Bot-Api-Secret-Token":secret})
+              if check.get("authenticated") is not True:
+                  raise SystemExit("Webhook authentication failed")
+              if not current or not old or old["digest"]!=digest or os.environ["CONFIGURE"]=="push":
+                  if not telegram("setWebhook",{"url":target,"secret_token":secret,"allowed_updates":["message","callback_query"],"max_connections":1}):
+                      raise SystemExit("Telegram declined webhook")
+              if telegram("getWebhookInfo")["url"]!=target:
+                  raise SystemExit("Webhook verification failed")
+              print("Verified shared Render webhook")
               tick()
           except Exception as exc:
               raise SystemExit("Scan failed: "+type(exc).__name__) from None
