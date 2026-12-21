@@ -1,5 +1,6 @@
 """Small live H1 snapshots, independent of replay's complete monthly windows."""
 from collections import OrderedDict
+import atexit
 import logging
 import threading
 import time
@@ -31,36 +32,71 @@ def _seed(db, pair, now):
     return {'rows': sorted({r[0]: r for r in rows}.values()), 'provider': 'ctrader', 'checked_at': updated}
 
 
+_CLIENT_LOCK = threading.Lock()
+_CLIENT = None
+_CLIENT_AT = 0
+
+
+def _close_client():
+    global _CLIENT
+    client, _CLIENT = _CLIENT, None
+    if client is not None:
+        try:client.close()
+        except Exception:pass
+
+
+atexit.register(_close_client)
+
+
+def _broker_client():
+    global _CLIENT, _CLIENT_AT
+    from slk import alert_data
+    now = time.monotonic()
+    if _CLIENT is not None and (now-_CLIENT_AT > 300 or getattr(_CLIENT, '_dead', None)):
+        _close_client()
+    if _CLIENT is None:
+        _CLIENT = alert_data._open_ctrader()
+        _CLIENT_AT = time.monotonic()
+        _CLIENT.timeout = 8
+    return _CLIENT
+
+
 def _fetch(db, pair, now):
     from contextlib import ExitStack
-    from slk import jobs, alert_data
+    from slk import jobs
     hi = now//3600*3600
     lo = hi-14*86400
-    with ExitStack() as stack:
+    with _CLIENT_LOCK, ExitStack() as stack:
         if not stack.enter_context(jobs.feed_lock(db, 0, name='slk_personal_feed')):
             raise TimeoutError('Broker busy')
-        client = alert_data._open_ctrader()
-        stack.callback(client.close)
-        client.timeout = 8
-        client.get_symbols([pair])
-        # Bound optional coverage-repair attempts; never walk full months here.
-        deadline = time.monotonic()+16
-        if hasattr(client, '_hist_request'):
-            original = client._hist_request
-            calls = 0
-            def bounded(message):
-                nonlocal calls
-                calls += 1
-                if calls > 2 or time.monotonic() >= deadline:
-                    raise TimeoutError('Live history budget elapsed')
-                return original(message)
-            client._hist_request = bounded
-        raw = client.trendbar_rows(pair, 'H1', lo, hi)
-        rows = sorted({int(r[0]): list(r[:5]) for r in raw if lo <= int(r[0]) and int(r[0])+3600 <= hi}.values())
-        if not rows:
-            raise ValueError('No broker candles')
-        replay_cache.encode(rows)  # Validate finite OHLC and timestamp alignment.
-        return {'rows': rows, 'provider': 'ctrader', 'checked_at': int(time.time())}
+        client = None
+        original = None
+        try:
+            client = _broker_client()
+            client.get_symbols([pair])
+            deadline = time.monotonic()+16
+            if hasattr(client, '_hist_request'):
+                original = client._hist_request
+                calls = 0
+                def bounded(message):
+                    nonlocal calls
+                    calls += 1
+                    if calls > 2 or time.monotonic() >= deadline:
+                        raise TimeoutError('Live history budget elapsed')
+                    return original(message)
+                client._hist_request = bounded
+            raw = client.trendbar_rows(pair, 'H1', lo, hi)
+            rows = sorted({int(r[0]): list(r[:5]) for r in raw if lo <= int(r[0]) and int(r[0])+3600 <= hi}.values())
+            if not rows:
+                raise ValueError('No broker candles')
+            replay_cache.encode(rows)
+            return {'rows': rows, 'provider': 'ctrader', 'checked_at': int(time.time())}
+        except Exception:
+            _close_client()
+            raise
+        finally:
+            if original is not None and client is not None:
+                client._hist_request = original
 
 
 def _refresh(db, pair, now):

@@ -10,6 +10,7 @@ import live_history
 
 _LOCK = threading.Lock()
 _CACHE = OrderedDict()
+_INFLIGHT = set()
 _MAX_CACHE = 64
 _TTL = 60
 
@@ -24,12 +25,18 @@ def latest(db, uid, pair, timeframe):
     # may advance within this hour without changing the source anchor.
     live_clock = {'revealed': now//60*60, 'timeframe': tf}
     key = (uid, src['pair'], tf)  # Signed replay cursors must never cross users.
-    if not _LOCK.acquire(blocking=False):
-        raise HTTPException(429, 'Chart history is busy. Please retry shortly.')
-    try:
+    # Only cache bookkeeping is serialized. A slow daily/monthly request must
+    # not block an unrelated chart or a cached snapshot for this user.
+    with _LOCK:
         cached = _CACHE.get(key)
         if cached and now-cached[0] < _TTL:
+            _CACHE.move_to_end(key)
             return cached[1]
+        if key in _INFLIGHT:
+            return {'available': False, 'status': 'loading', 'retry_after': 3,
+                    'message': 'This chart is already loading. It will retry automatically.'}
+        _INFLIGHT.add(key)
+    try:
         snapshot = live_history.load(db, src['pair'], now) if tf.startswith('H') else None
         if tf.startswith('H') and snapshot is None:
             return {'available': False, 'status': 'loading', 'retry_after': 3,
@@ -46,13 +53,15 @@ def latest(db, uid, pair, timeframe):
         if not view.get('available'):
             view['message'] = failure_message or 'IC Markets returned no usable candles. Retry or choose another market.'
         if view.get('available') and not view.get('refresh_pending'):
-            _CACHE[key] = (now, view)
-            _CACHE.move_to_end(key)
-            while len(_CACHE) > _MAX_CACHE:
-                _CACHE.popitem(last=False)
+            with _LOCK:
+                _CACHE[key] = (now, view)
+                _CACHE.move_to_end(key)
+                while len(_CACHE) > _MAX_CACHE:
+                    _CACHE.popitem(last=False)
         return view
     finally:
-        _LOCK.release()
+        with _LOCK:
+            _INFLIGHT.discard(key)
 
 
 def register_routes(app, require_user, db):

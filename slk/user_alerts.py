@@ -207,6 +207,60 @@ class Repository:
     def list(self, uid):
         self.execute("UPDATE manual_alerts SET status='EXPIRED',error=NULL WHERE user_id=%s AND status='PAUSED' AND expires_at<=%s", (int(uid),int(time.time())))
         return [public_watch(row) for row in self.query('SELECT * FROM manual_alerts WHERE user_id=%s ORDER BY id DESC LIMIT 200', (int(uid),))]
+    def list_page(self, uid, limit=20, before=None, pair=None, status=None, now=None):
+        """Keyset page: bounded rows, no event blobs and no count/table scan."""
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=50:
+            raise ValueError('Page size must be between 1 and 50')
+        if before is not None and (isinstance(before,bool) or not isinstance(before,int) or before<1):
+            raise ValueError('Invalid alert page cursor')
+        conditions=['user_id=%s'];args=[int(uid)]
+        if before is not None:conditions.append('id<%s');args.append(before)
+        if pair is not None:
+            if not isinstance(pair,str) or not 1<=len(pair)<=32 or not all(c.isalnum() or c in '._-' for c in pair):
+                raise ValueError('Invalid market filter')
+            conditions.append('pair=%s');args.append(pair.upper())
+        if status is not None:
+            if status not in {'ACTIVE','PAUSED','TRIGGERED','FIRED','CANCELLED','EXPIRED'}:
+                raise ValueError('Invalid alert status filter')
+            conditions.append('status=%s');args.append(status)
+            if status in {'ACTIVE','PAUSED'}:
+                conditions.append('expires_at>%s');args.append(int(time.time() if now is None else now))
+        fields='id,user_id,pair,`condition`,timeframe,side,level,engulfing,note,created_at,expires_at,last_checked,status,error,event_time,options_json'
+        rows=self.query('SELECT '+fields+' FROM manual_alerts WHERE '+' AND '.join(conditions)+' ORDER BY id DESC LIMIT %s',(*args,limit+1))
+        has_more=len(rows)>limit
+        page=rows[:limit]
+        return {'items':[public_watch(row) for row in page],
+                'has_more':has_more,'next_before':int(page[-1]['id']) if has_more and page else None}
+
+    def update_level(self, uid, alert_id, level, now=None):
+        """Move an owned active level without replaying pre-edit observations."""
+        if isinstance(level,bool) or not isinstance(level,(int,float)) or not math.isfinite(level) or level<=0:
+            raise ValueError('Price must be a positive finite number')
+        stamp=int(time.time() if now is None else now)
+        self.conn.begin()
+        try:
+            rows=self.query('SELECT * FROM manual_alerts WHERE id=%s AND user_id=%s FOR UPDATE',(int(alert_id),int(uid)))
+            if not rows:
+                self.conn.commit();return None
+            row=rows[0]
+            if row['status']!='ACTIVE' or int(row['expires_at'])<=stamp:
+                raise ValueError('Only active, unexpired alerts can be moved')
+            if int(row.get('lease_until') or 0)>stamp:
+                raise ValueError('Alert delivery is in progress; retry shortly')
+            options=watch_options(row)
+            if options['scope']!='level':
+                raise ValueError('This confirmation watch has no price level to move')
+            if float(row['level'])==float(level):
+                self.conn.commit();return public_watch(row)
+            if not options['legacy']:
+                options['cursors']={tf:stamp for tf in options['timeframes']}
+            self.execute("UPDATE manual_alerts SET level=%s,last_checked=GREATEST(last_checked,%s),options_json=%s,last_quote=NULL,quote_time=NULL,lease_token=NULL,lease_until=0,error=NULL WHERE id=%s AND user_id=%s AND status='ACTIVE'",
+                         (float(level),stamp,_options_json(options) if row.get('options_json') else None,int(alert_id),int(uid)))
+            updated=self.query('SELECT * FROM manual_alerts WHERE id=%s AND user_id=%s',(int(alert_id),int(uid)))[0]
+            self.conn.commit();return public_watch(updated)
+        except Exception:
+            self.conn.rollback();raise
+
     def create(self, uid, data):
         uid = int(uid)
         self.conn.begin()
@@ -721,3 +775,4 @@ if __name__=='__main__':
     from . import db
     db.apply_schema()
     print(json.dumps(tick()))
+

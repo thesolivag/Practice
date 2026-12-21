@@ -21,7 +21,7 @@
  const marketButton=button('Choose market',()=>picker.showModal(),'Search chart markets');marketButton.id='charts-market';
  const live=button('Latest',()=>openLatest(),'Return to latest IC Markets candles');live.id='charts-latest';
  const replay=button('◷ Replay',()=>{document.body.classList.toggle('charts-setup');$('replay-mode').value='price';$('replay-mode').dispatchEvent(new Event('change'));$('replay-pair').value=pair;},'Open bar replay');
- const alerts=button('＋ Alert',()=>openPanel('alerts'),'Create price or confirmation alert');
+ const alerts=button('＋ Alert',()=>openPanel('alerts',true),'Create price or confirmation alert');
  const indicators=button('ƒx Indicators',()=>indicatorDialog.showModal());
  const save=button('Save layout',()=>{saveDrawings();write('layout',{pair,timeframe:$('chart-timeframe').value});status.textContent='Layout and drawings saved on this browser.';});
  const menu=button('☷',toggleWatchlist,'Toggle watchlist');
@@ -51,7 +51,7 @@
  const menuAction=(label,fn,icon)=>moreMenu.append(button(`${glyph(icon)}  ${label}`,()=>{moreMenu.close();fn();},label));
  menuAction('Save layout',()=>save.click(),'save');
  menuAction('Candles / line',()=>{const el=$('workspace-chart-style')||$('workspace-timeframes').querySelector('select');if(el){el.value=el.value==='line'?'candles':'line';el.dispatchEvent(new Event('change'));}},'style');
- menuAction('Create price or confirmation alert',()=>openPanel('alerts'),'alert');
+ menuAction('Create price or confirmation alert',()=>openPanel('alerts',true),'alert');
  menuAction('Indicators',()=>indicatorDialog.showModal(),'indicator');
  menuAction('Chart settings',()=>openPanel('settings'),'settings');
  menuAction('Reset chart view',()=>bridge.fit(),'full');
@@ -101,17 +101,17 @@
  }
  search.oninput=renderMarkets;find.oninput=renderPicker;
  function restrictMarkets(){for(const id of ['watch-pair','replay-pair','journal-pair']){const select=$(id);for(const opt of [...select.options])if(!markets.includes(opt.value))opt.remove();}}
- async function openPanel(tab){
-  saveDrawings();document.body.dataset.chartPanel=tab;document.body.classList.remove('charts-setup');
-  await bridge.show(tab);$('replay').hidden=false;restrictMarkets();
+ async function openPanel(tab,create=false){
+  saveDrawings();candleState.hidden=true;document.body.dataset.chartPanel=tab;document.body.classList.remove('charts-setup');
+  await (create?bridge.createWatch():bridge.show(tab));$('replay').hidden=false;restrictMarkets();
   if(tab==='alerts'&&markets.includes(pair)){$('watch-pair').value=pair;$('watch-pair').dispatchEvent(new Event('change'));}
  }
- const close=button('× Close',async()=>{delete document.body.dataset.chartPanel;await bridge.show('replay');restrictMarkets();},'Close workspace panel');close.className='charts-panel-close';document.body.append(close);
+ const close=button('× Close',async()=>{delete document.body.dataset.chartPanel;await bridge.show('replay');restrictMarkets();drawAlertLevels();},'Close workspace panel');close.className='charts-panel-close';document.body.append(close);
  let selectedPrice=null;
  const priceMenu=node('dialog','charts-picker');priceMenu.setAttribute('aria-label','Price actions');
  const addPriceAlert=button('Add alert',async()=>{
   const price=selectedPrice,market=pair;priceMenu.close();
-  try {await openPanel('alerts');$('watch-kind').value='price';$('watch-kind').dispatchEvent(new Event('change'));$('watch-pair').value=market;$('watch-pair').dispatchEvent(new Event('change'));$('watch-level').value=bridge.priceText(price);$('watch-level').focus();}
+  try {await openPanel('alerts',true);$('watch-kind').value='price';$('watch-kind').dispatchEvent(new Event('change'));$('watch-pair').value=market;$('watch-pair').dispatchEvent(new Event('change'));$('watch-level').value=bridge.priceText(price);$('watch-level').focus();}
   catch(e){status.textContent=e.message;}
  });
  const addPriceLine=button('Draw horizontal line',()=>{priceMenu.close();bridge.horizontalLine(selectedPrice);saveDrawings();});
@@ -119,7 +119,7 @@
  const pricePlus=button('+',()=>{if(!Number.isFinite(selectedPrice))return;addPriceAlert.textContent=`Add alert on ${pair} at ${bridge.priceText(selectedPrice)}`;addPriceLine.textContent=`Draw horizontal line at ${bridge.priceText(selectedPrice)}`;addPriceAlert.setAttribute("aria-label",addPriceAlert.textContent);addPriceLine.setAttribute("aria-label",addPriceLine.textContent);priceMenu.showModal();},'Actions at selected price');
  pricePlus.className='charts-price-plus';pricePlus.hidden=true;$('replay-chart-stage').append(pricePlus);
  new ResizeObserver(()=>{pricePlus.style.right=(bridge.priceAxisWidth()+8)+'px';$('replay-chart-stage').style.setProperty('--chart-axis-width',bridge.priceAxisWidth()+'px');}).observe($('replay-chart-stage'));
- document.addEventListener('chart-price-point',e=>{if(!ready||$('chart-tool').value!=='cursor'||document.body.dataset.chartPanel)return;selectedPrice=e.detail.price;pricePlus.style.right=(bridge.priceAxisWidth()+8)+'px';pricePlus.style.top=Math.max(10,Math.min($('replay-chart-stage').clientHeight-40,e.detail.y-14))+'px';pricePlus.hidden=false;});
+ document.addEventListener('chart-price-point',e=>{if(!ready||priceMenu.open||$('chart-tool').value!=='cursor'||document.body.dataset.chartPanel)return;selectedPrice=e.detail.price;pricePlus.style.right=(bridge.priceAxisWidth()+8)+'px';pricePlus.style.top=Math.max(10,Math.min($('replay-chart-stage').clientHeight-40,e.detail.y-14))+'px';pricePlus.hidden=false;});
  $('replay-chart-stage').addEventListener('contextmenu',e=>{if(!pricePlus.hidden){e.preventDefault();pricePlus.click();}});
  async function selectPair(value){if(!markets.includes(value))return;pricePlus.hidden=true;saveDrawings();pair=value;marketButton.textContent=pair;quote.textContent='';renderMarkets();$('replay-pair').value=pair;await openLatest();}
  const candleState=node('section','charts-candle-state');candleState.hidden=true;candleState.setAttribute('role','status');
@@ -142,12 +142,59 @@
    const data=await bridge.latest(selected,tf);
    if(request!==serial)return;
    if((data?.status==='loading'||data?.refresh_pending)&&historyRetries<10){historyRetries++;historyRetry=setTimeout(()=>{if(request===serial&&bridge.latestMode)openLatest();},3000);}else if(data?.available&&!data.refresh_pending)historyRetries=0;
-   if(data?.available){candleState.hidden=true;applyTheme();syncCaption();drawPair=selected;bridge.restoreDrawings(drawings);status.textContent=`IC Markets · ${tf} · source bars through ${new Date((data.available_until||data.clock)*1000).toLocaleString([], {timeZone:window.chartsZone})}${data.refresh_pending?' · refreshing latest history':' · refresh 60s'}`;write('layout',{pair:selected,timeframe:tf});}
+   if(data?.available){candleState.hidden=true;if(alertPair!==selected){levelAlerts=[];alertOverlay.replaceChildren();}loadAlertLevels();applyTheme();syncCaption();drawPair=selected;bridge.restoreDrawings(drawings);status.textContent=`IC Markets · ${tf} · source bars through ${new Date((data.available_until||data.clock)*1000).toLocaleString([], {timeZone:window.chartsZone})}${data.refresh_pending?' · refreshing latest history':' · refresh 60s'}`;write('layout',{pair:selected,timeframe:tf});}
    else {status.textContent=data?.message||'No candles available.';candleNotice(data?.status==='loading'?'Loading '+selected:selected+' candles unavailable',status.textContent);}
    bridge.api('/api/alerts/quote?pair='+encodeURIComponent(selected)).then(data=>{if(request!==serial||!bridge.latestMode)return;quote.textContent=data.fresh?`${selected} ${data.price} · quote ${new Date(data.timestamp*1000).toLocaleTimeString([], {timeZone:window.chartsZone})}`:(data.reason||'Fresh quote unavailable');}).catch(()=>{if(request===serial)quote.textContent='Quote unavailable';});
   }catch(e){if(request===serial){status.textContent=e.message;candleNotice('Could not load '+selected,e.message);}}
   finally{if(request===serial)live.disabled=false;}
  }
+
+ const alertOverlay=node('div','chart-alert-levels');$('replay-chart-stage').append(alertOverlay);
+ const alertFeedback=node('div','chart-alert-feedback');alertFeedback.setAttribute('role','status');alertFeedback.hidden=true;document.body.append(alertFeedback);
+ let levelAlerts=[],alertPair='',alertLoad=0,alertDrag=null,alertSaving=false;
+ const notifyAlert=text=>{alertFeedback.replaceChildren(node('span','',text),button('×',()=>{alertFeedback.hidden=true;},'Dismiss alert status'));alertFeedback.hidden=false;};
+ function drawAlertLevels(){
+  if(alertDrag)return;
+  alertOverlay.replaceChildren();
+  if(!bridge.latestMode||alertPair!==pair||document.body.dataset.chartPanel)return;
+  const transform=bridge.chartCoordinates();if(!transform)return;
+  for(const alert of levelAlerts){
+   const y=transform.y(Number(alert.level));if(y===null||!Number.isFinite(y)||y<0||y>transform.h)continue;
+   const line=node('div','chart-alert-level');line.style.top=y+'px';line.style.width=transform.w+'px';
+   const handle=button('♧ '+bridge.priceText(alert.level),()=>{},'Move alert '+alert.id+' at '+bridge.priceText(alert.level));handle.dataset.alertId=alert.id;handle.title='Drag to change alert price';handle.disabled=alertSaving;
+   line.append(handle);alertOverlay.append(line);
+   handle.addEventListener('pointerdown',event=>{
+    if(event.button>0||alertSaving)return;event.preventDefault();event.stopPropagation();
+    alertDrag={id:event.pointerId,alert,line,handle,market:pair,original:Number(alert.level),price:Number(alert.level),moved:false,start:event.clientY};bridge.chartInteractions(false);handle.setPointerCapture(event.pointerId);
+   });
+   handle.addEventListener('pointermove',event=>{
+    if(!alertDrag||alertDrag.id!==event.pointerId)return;event.preventDefault();event.stopPropagation();
+    const rect=$('replay-chart-stage').getBoundingClientRect(),coords=bridge.chartCoordinates();if(!coords)return;
+    const y=Math.max(0,Math.min(coords.h,event.clientY-rect.top)),price=Number(bridge.priceText(coords.price(y)));
+    if(!Number.isFinite(price)||price<=0)return;
+    alertDrag.price=price;alertDrag.moved=Math.abs(event.clientY-alertDrag.start)>3;line.style.top=y+'px';handle.textContent='♧ '+bridge.priceText(price);
+   });
+   const finish=async event=>{
+    if(!alertDrag||alertDrag.id!==event.pointerId)return;event.preventDefault();event.stopPropagation();
+    const drag=alertDrag;alertDrag=null;bridge.chartInteractions(true);
+    if(event.type==='pointercancel'||!drag.moved||drag.price===drag.original||drag.market!==pair){drawAlertLevels();return;}
+    alertSaving=true;handle.disabled=true;notifyAlert('Saving alert level…');
+    try{const saved=await bridge.api('/api/alerts/'+drag.alert.id,{method:'PATCH',body:JSON.stringify({level:drag.price})});drag.alert.level=Number(saved.level??drag.price);notifyAlert('Alert moved to '+bridge.priceText(drag.alert.level));document.dispatchEvent(new Event('alerts-changed'));}
+    catch(error){notifyAlert('Alert was not moved. '+error.message);}
+    finally{alertSaving=false;drawAlertLevels();}
+   };
+   handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);
+  }
+ }
+ async function loadAlertLevels(){
+  if(!ready||!pair||!bridge.latestMode)return;const market=pair,request=++alertLoad;
+  try{const data=await bridge.api('/api/alerts?'+new URLSearchParams({limit:'50',pair:market,status:'ACTIVE'}));if(request!==alertLoad||pair!==market)return;
+   levelAlerts=(Array.isArray(data)?data:data.items||[]).filter(a=>a.pair===market&&a.status==='ACTIVE'&&Number(a.level)>0&&Number(a.expires_at)*1000>Date.now()&&(a.kind==='price'||a.scope==='level'||!a.kind));alertPair=market;drawAlertLevels();
+  }catch(error){if(request===alertLoad){levelAlerts=[];drawAlertLevels();notifyAlert('Alert levels could not load. '+error.message);}}
+ }
+ document.addEventListener('chart-viewport-change',drawAlertLevels);
+ document.addEventListener('alerts-changed',()=>loadAlertLevels());
+ document.addEventListener('charts-replay-start',()=>{alertLoad++;alertOverlay.replaceChildren();});
  document.addEventListener('charts-latest-timeframe',()=>openLatest());
  document.addEventListener('charts-replay-start',e=>{candleState.hidden=true;saveDrawings();if(markets.includes(e.detail?.pair)){pair=e.detail.pair;drawPair=pair;marketButton.textContent=pair;renderMarkets();}++serial;bridge.latestMode=false;document.body.dataset.chartMode='replay';document.body.classList.remove('charts-setup');live.disabled=false;live.setAttribute('aria-pressed','false');quote.textContent='';status.textContent='Historical replay · future candles remain hidden';});
  $('chart-select-start').addEventListener('click',()=>{bridge.latestMode=false;document.body.dataset.chartMode='replay';quote.textContent='';status.textContent='Tap a candle to start replay at its close.';});

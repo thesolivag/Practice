@@ -121,7 +121,7 @@
   }
 
   async function api(path, opts = {}) {
-    const controller = standalone && !opts.signal ? new AbortController() : null;
+    const controller = !opts.signal ? new AbortController() : null;
     const timeout = controller ? setTimeout(() => controller.abort(), 30000) : null;
     try {
     const res = await fetch(path, {
@@ -216,10 +216,12 @@
   async function loadEntries() {
     const generation=++entriesGeneration;
     const q = new URLSearchParams({ status: $("#f-estatus").value, strategy: $("#f-estrategy").value });
-    const [rows, summary, study, recognition] = await Promise.all([api(`/api/entries?${q}`), api("/api/entries/summary").catch(() => null), api("/api/bishop/rr-study").catch(() => null), api("/api/bishop/recognition").catch(() => null)]);
-    if (generation!==entriesGeneration)return;
-    const bishopStatus=await api('/api/bishop/status').catch(()=>null);
-    if (generation!==entriesGeneration)return;
+    const extras=Promise.all([api('/api/entries/summary').catch(()=>null),api('/api/bishop/rr-study').catch(()=>null),api('/api/bishop/recognition').catch(()=>null),api('/api/bishop/status').catch(()=>null)]);
+    const rows=await api(`/api/entries?${q}`);
+    if(generation!==entriesGeneration)return;
+    (async()=>{
+    const [summary,study,recognition,bishopStatus]=await extras;
+    if(generation!==entriesGeneration)return;
     if (bishopStatus) {
       const markets=(bishopStatus.markets || []).filter(r=>r.pair);
       $("#bishop-status").innerHTML=`<strong>Bishop · Paper</strong><p>${esc(bishopStatus.note || '')}</p><details><summary>${markets.length} markets registered · scan details</summary>${markets.length ? markets.map(r=>`<p>${esc(marketLabel(r.pair))}: ${esc(r.note || 'Waiting for the next scan')}</p>`).join('') : '<p>Activates on the next hourly scan when enabled in Settings → Entry rules.</p>'}</details>`;
@@ -237,6 +239,8 @@
       const shown=[...records].sort((a,b)=>String(b.timeline.at(-1)?.at).localeCompare(String(a.timeline.at(-1)?.at))).slice(0,50);
       $("#entries-summary").innerHTML+=`<div class="card"><strong>Bishop recognition study</strong><p>Confirmed web bias → proved H4 break → liquidity candidate → take → key-level reaction → closed confirmation</p><p>${esc(Object.entries(counts).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ") || "Waiting for new sequences after activation")}</p><p class="muted">${esc(recognition.note)}</p><details><summary>Sequence evidence · latest 50 records</summary>${shown.map(r=>`<div class="card"><b>${esc(r.pair)} ${esc(r.side)} ${esc(r.tf)} · ${esc(r.status.replaceAll("_"," "))}</b><p>Bias #${esc(r.bias.id)} · H4 broken level ${esc(num(r.tick?r.break.level_ticks*r.tick:null))} · confirming close ${esc(num(r.tick?r.break.close_ticks*r.tick:null))}</p><p>Liquidity ${esc(num(r.tick && r.pool.price_ticks!=null?r.pool.price_ticks*r.tick:null))} · key level ${esc(num(r.tick && r.level.price_ticks!=null?r.level.price_ticks*r.tick:null))}</p>${r.timeline.map(t=>`<p>${esc(dt(t.at))}: ${esc(t.stage.replaceAll("_"," "))}${t.reason?" · "+esc(t.reason):""}</p>`).join("")}${r.reason?`<p>${esc(r.reason)}</p>`:""}${r.plans.map(p=>`<p>${esc(p.confirmation)} · Proposed entry ${esc(num(r.tick?p.entry_ticks*r.tick:null))} · SL ${esc(num(r.tick && p.stop_proof.stop_ticks!=null?p.stop_proof.stop_ticks*r.tick:null))}<br>${Object.entries(p.targets || {}).map(([k,v])=>esc(k)+"R: "+esc(num(v*r.tick))).join(" · ")}${p.stop_proof.reason?" · "+esc(p.stop_proof.reason):""}<br>Plan only; no order submitted.</p>`).join("")}</div>`).join("")}</details><details><summary>Market checks and rejected breaks</summary>${markets.map(m=>`<p><b>${esc(m.pair)}</b> · checked ${esc(dt(m.checked_at))} · ${esc(m.study.note || "")}${m.study.stale?" · STALE":""}<br>${(m.study.rejected_breaks || []).slice(-10).map(x=>esc(dt(x.at))+": "+esc(x.reason)).join("<br>")}</p>`).join("")}</details></div>`;
     }
+
+    })().catch(()=>{});
 
     const canApprove = settings.auto_trade === "confirm" && settings.kill_switch !== "on";
     $("#entries-list").innerHTML = rows.length ? rows.map((r) => `
@@ -431,7 +435,9 @@
   function fillMarkets(select) {
     const market = schema?.settings?.find((s) => s.name === "pairs");
     const old = select.value;
+    const manual = select.id === "journal-source";
     select.replaceChildren(...(market?.choices || []).filter(p=>!standalone||!p.startsWith("DV")).map((p) => new Option(market.labels?.[p] || p, p)));
+    if (manual) select.prepend(new Option("Independent trade note", "manual:"));
     if ([...select.options].some((o) => o.value === old)) select.value = old;
     else if (settings.pairs) select.value = settings.pairs.split(",")[0];
     if (select.id === "watch-pair") {
@@ -511,7 +517,7 @@
     const names = models.map((value) => confirmationModels().find((c) => c.value === value)?.label || value);
     return `${names.join(" / ")} · ${timeframes.join(", ")} · ${row.scope === "anywhere" ? "Anywhere on this market" : `At ${row.level}`} · ${row.repeat === "each" ? "Each new matching event" : "First event only"}${row.engulfing ? " · Lower-timeframe engulfing required" : ""}`;
   }
-  async function loadWatches() {
+  async function ensureWatchForm() {
     if (!schema) await loadSettings();
     fillMarkets($("#watch-pair"));
     if (!alertSchema) {
@@ -523,8 +529,18 @@
       await alertSchemaPromise;
     }
     watchDefinition();
-    const rows = await api("/api/alerts");
-    $("#watch-list").innerHTML = rows.length ? rows.map((r) => `<article class="card">
+  }
+  let watchBefore=null,watchPageGeneration=0;
+  async function loadWatchPage(append=false){
+    const generation=++watchPageGeneration;
+    const more=$('#watch-more');more.disabled=true;
+    if(!append)$('#watch-list').textContent='Loading alerts…';
+    try{
+    const query=new URLSearchParams({limit:'20'});if(append&&watchBefore)query.set('before',watchBefore);
+    const data=await api('/api/alerts?'+query);if(generation!==watchPageGeneration)return;
+    const rows=Array.isArray(data)?data:(data.items||[]);watchBefore=Array.isArray(data)?null:data.next_before;
+    more.hidden=!watchBefore;
+    const html = rows.length ? rows.map((r) => `<article class="card">
       <div class="top"><strong>${esc(marketLabel(r.pair))} · ${r.kind === "confirmation" || (!r.kind && ["breakout", "engulfing", "fourth_man"].includes(r.condition)) ? "Confirmation" : "Price"}</strong><span class="tag">${esc(r.status)}</span></div>
       <p>${esc(watchSummary(r))}</p><p>${esc(r.side || "EITHER")}</p>
       <p>${esc(r.note || "")}</p><p class="muted">Expires ${esc(dt(new Date(r.expires_at * 1000).toISOString()))}${r.event_time ? ` · Most recent event ${esc(dt(new Date(r.event_time * 1000).toISOString()))}` : ""}</p>
@@ -532,7 +548,23 @@
       <div class="action-row">${r.event_time ? `<button type="button" data-replay-watch="${Number(r.id)}">Replay event</button>` : ""}
       ${["ACTIVE", "PAUSED"].includes(r.status) && Number(r.expires_at)*1000 > Date.now() ? `<button type="button" data-toggle-watch="${Number(r.id)}" data-watch-action="${r.status === "PAUSED" ? "resume" : "pause"}">${r.status === "PAUSED" ? "Resume" : "Pause"}</button>` : ""}
       ${["ACTIVE", "TRIGGERED", "PAUSED"].includes(r.status) ? `<button type="button" data-cancel-watch="${Number(r.id)}">Cancel watch</button>` : ""}</div></article>`).join("") : empty("No personal alerts yet");
+    if(append)$('#watch-list').insertAdjacentHTML('beforeend',html);else $('#watch-list').innerHTML=html;
+    }catch(e){if(generation===watchPageGeneration){if(!append)$('#watch-list').textContent='Could not load alerts. '+e.message;more.hidden=false;more.textContent='Retry alerts';}}
+    finally{if(generation===watchPageGeneration)more.disabled=false;}
   }
+  async function loadWatches(){
+    await ensureWatchForm();
+    $('#watch-history').hidden=false;
+    loadWatchPage().catch(e=>feedback('#watch-feedback',e.message,true));
+  }
+  async function createWatch(){
+    current='alerts';document.querySelectorAll('main section').forEach(s=>{s.hidden=s.id!=='alerts';});
+    $('#watch-history').hidden=true;
+    await ensureWatchForm();
+  }
+  $('#watch-more').addEventListener('click',()=>loadWatchPage(!!watchBefore));
+  $('#watch-show-history').addEventListener('click',()=>{$('#watch-history').hidden=false;loadWatchPage();});
+
   async function loadDevices() {
     const telegram = authMethod === "telegram";
     $("#create-pairing").disabled = !telegram;
@@ -548,23 +580,36 @@
   }
   const sourceKey = (s) => `${s.kind}:${s.id}`;
   async function sources(select) {
-    const rows = await api("/api/replay/sources");
+    const rows = await api("/api/replay/sources?limit=50");
     const old = select.value;
+    const manual = select.id === "journal-source";
     select.replaceChildren(new Option(rows.length ? "Choose an alert" : "No eligible alerts yet", ""), ...rows.map((s) => new Option(s.label || `${marketLabel(s.pair)} · ${s.kind} #${s.id}`, sourceKey(s))));
+    if (manual) select.prepend(new Option("Independent trade note", "manual:"));
     if ([...select.options].some((o) => o.value === old)) select.value = old;
     return rows;
   }
-  async function loadJournal() {
-    const selectedSource = $("#journal-source").value;
-    await sources($("#journal-source"));
-    $("#journal-source").prepend(new Option("Independent trade note", "manual:"));
-    $("#journal-source").value = selectedSource || "manual:";
-    fillMarkets($("#journal-pair"));
-    journalRows = await api("/api/journal");
+  let journalBefore=null,journalGeneration=0;
+  async function loadJournal(){
+    fillMarkets($('#journal-pair'));
+    if(!$('#journal-source').options.length)$('#journal-source').add(new Option('Independent trade note','manual:'));
+    sources($('#journal-source')).then(()=>{if(![...$('#journal-source').options].some(o=>o.value==='manual:'))$('#journal-source').prepend(new Option('Independent trade note','manual:'));}).catch(()=>feedback('#journal-feedback','Linked alerts are unavailable. You can still write an independent note.'));
+    loadJournalPage();
+  }
+  async function loadJournalPage(append=false){
+    const generation=++journalGeneration,more=$('#journal-more');more.disabled=true;
+    if(!append)$('#journal-list').textContent='Loading journal…';
+    try{
+    const query=new URLSearchParams({limit:'20'});if(append&&journalBefore)query.set('before',journalBefore);
+    const rows=await api('/api/journal?'+query);if(generation!==journalGeneration)return;
+    journalRows=append?[...journalRows,...rows]:rows;
+    journalBefore=rows.length===20?rows.at(-1).id:null;more.hidden=!journalBefore;
     $("#journal-list").innerHTML = journalRows.length ? journalRows.map((r) => `<article class="card"><div class="top"><strong>${esc(marketLabel(r.pair))}</strong><span class="tag">${esc(r.outcome)}</span></div>
       <div class="grid">${field("Entry", num(r.entry))}${field("Stop", num(r.stop))}${field("Target", num(r.target))}${field("Result", rr(r.result_r))}</div>
       <p class="journal-note">${esc(r.notes || "")}</p><div class="action-row"><button type="button" data-edit-journal="${Number(r.id)}">Edit</button><button type="button" data-delete-journal="${Number(r.id)}">Delete note</button></div></article>`).join("") : empty("No journal notes yet");
+    }catch(e){if(generation===journalGeneration){$('#journal-list').textContent='Could not load journal. '+e.message;more.hidden=false;more.textContent='Retry journal';}}
+    finally{if(generation===journalGeneration)more.disabled=false;}
   }
+  $('#journal-more').addEventListener('click',()=>loadJournalPage(!!journalBefore));
   function resetJournal() {
     $("#journal-form").reset(); $("#journal-id").value = ""; $("#journal-source").disabled = false;
   }
@@ -735,6 +780,7 @@
   function paintReplayDrawings(){
     if(!replayViewport||!replayState)return;
     chartTransform=replayViewport.transform();
+    if(standalone)document.dispatchEvent(new Event("chart-viewport-change"));
     const {x,y,w,h,padding}=chartTransform,ctx=$('#replay-canvas').getContext('2d');ctx.clearRect(0,0,$('#replay-canvas').width,$('#replay-canvas').height);
     ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();ctx.font='12px sans-serif';
     for(const marker of replayState.markers||[]){if(!Number.isFinite(marker.price)||(marker.time&&marker.time>(replayState.clock??replayState.anchor)))continue;ctx.strokeStyle=ctx.fillStyle='#be8b29';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(0,y(marker.price));ctx.lineTo(w,y(marker.price));ctx.stroke();ctx.fillText(`${marker.label} ${marker.price}`,6,y(marker.price)-5);ctx.setLineDash([]);}
@@ -978,7 +1024,7 @@
         if (body.scope === "level") body.level = Number($("#watch-level").value);
       }
       await api("/api/alerts", {method: "POST", body: JSON.stringify(body)});
-      feedback("#watch-feedback", `${kind === "price" ? "Price alert" : "Confirmation alert"} saved. Telegram will notify you when its selected condition is confirmed.`); await loadWatches();
+      feedback("#watch-feedback", `${kind === "price" ? "Price alert" : "Confirmation alert"} saved. Telegram will notify you when its selected condition is confirmed.`); document.dispatchEvent(new Event('alerts-changed'));if(!$('#watch-history').hidden)loadWatchPage();
     } catch (e) { feedback("#watch-feedback", e.message, true); }
     finally { button.disabled = false; }
   }));
@@ -987,7 +1033,7 @@
     if (replayButton) {
       replayButton.disabled = true;
       try {
-        const rows = await api("/api/replay/sources"), watchId = Number(replayButton.dataset.replayWatch);
+        const rows = await api("/api/replay/sources?limit=50"), watchId = Number(replayButton.dataset.replayWatch);
         const immutable = rows.filter((row) => row.kind === "watch_event" && Number(row.watch_id) === watchId).sort((a,b) => Number(b.anchor)-Number(a.anchor));
         const source = immutable[0] || rows.find((row) => row.kind === "watch" && Number(row.id) === watchId);
         if (!source) throw new Error("No retained replay event is available for this watch. Its original event has not been replaced with the current market state.");
@@ -1303,9 +1349,11 @@
   window.addEventListener('resize',()=>requestAnimationFrame(redrawChart));
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){stopReplay();chartFull(false);}if(!replayState||!$('#replay-panel').classList.contains('chart-full')||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName))return;if(event.shiftKey&&event.key==='ArrowRight'){event.preventDefault();stepReplay();}if(event.shiftKey&&event.key==='ArrowDown'){event.preventDefault();$('#replay-play').click();}});
   if (standalone) window.SLKCharts = {
-    api, show, openReplay, stopReplay, latestMode:true,
+    api, show, createWatch, openReplay, stopReplay, latestMode:true,
     state:()=>replayState,
     priceText:p=>String(Number(Number(p).toFixed(replayViewport?.precision??5))),
+    chartCoordinates:()=>replayViewport?.transform(),
+    chartInteractions:enabled=>replayViewport?.interactions(enabled),
     priceAxisWidth:()=>replayViewport?.chart.priceScale("right").width()||48,
     horizontalLine:price=>{if(Number.isFinite(price)&&chartDrawings.length<50)addedDrawing({kind:"line",price});},
     drawings:()=>JSON.parse(JSON.stringify(chartDrawings)),

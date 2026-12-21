@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SLK Bias</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=live-history13">
+  <link rel="stylesheet" href="/static/style.css?v=fast-alerts14">
   <link rel="stylesheet" href="/static/chart_workspace.css?v=tf-favourites1">
 </head>
 <body>
@@ -109,7 +109,7 @@
         <button class="primary" type="submit">Create Telegram alert</button>
         <p id="watch-feedback" role="status" aria-live="polite"></p>
       </form>
-      <div id="watch-list" class="list"></div>
+      <button id="watch-show-history" type="button">View my alerts</button><div id="watch-history"><div id="watch-list" class="list"></div><button id="watch-more" type="button" hidden>Load more alerts</button></div>
     </section>
 
     <section id="devices" hidden>
@@ -147,7 +147,7 @@
         <div class="action-row"><button class="primary" type="submit">Save journal note</button><button id="journal-reset" type="button">New note</button></div>
         <p id="journal-feedback" role="status" aria-live="polite"></p>
       </form>
-      <div id="journal-list" class="list"></div>
+      <div id="journal-list" class="list"></div><button id="journal-more" type="button" hidden>Load more notes</button>
     </section>
 
     <section id="demo-review" hidden><h2>Demo review</h2><div id="demo-review-root"></div></section>
@@ -193,7 +193,7 @@
   <script src="/static/replay_chart.js?v=price5-chart-type1"></script>
   <script src="/static/bishop_review.js?v=5"></script>
   <script src="/static/demo_review.js?v=2"></script>
-  <script src="/static/app.js?v=live-history13"></script>
+  <script src="/static/app.js?v=fast-alerts14"></script>
   <script src="/static/replay_workspace.js?v=floating9-extended-timeframes1"></script>
 </body>
 </html>

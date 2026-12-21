@@ -117,7 +117,7 @@ async def lifespan(_app):
 
 app = FastAPI(title="SLK Mini App", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"chrome-extension://[a-p]{32}",
-                   allow_methods=["GET", "POST", "OPTIONS"],
+                   allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
                    allow_headers=["Authorization", "Content-Type"], allow_credentials=False)
 @app.middleware("http")
 async def private_responses(request, call_next):
@@ -168,8 +168,8 @@ def standalone_charts():
     page = page.replace('<title>SLK Bias</title>', '<title>Solivag Charts · IC Markets</title>')
     page = page.replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>', '')
     page = page.replace('<body>', '<body data-standalone="charts">')
-    page = page.replace('</head>', '<link rel="stylesheet" href="/static/standalone_charts.css?v=live-history13"></head>')
-    page = page.replace('</body>', '<script src="/static/standalone_charts.js?v=live-history13"></script></body>')
+    page = page.replace('</head>', '<link rel="stylesheet" href="/static/standalone_charts.css?v=fast-alerts14"></head>')
+    page = page.replace('</body>', '<script src="/static/standalone_charts.js?v=fast-alerts14"></script></body>')
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 

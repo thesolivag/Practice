@@ -45,3 +45,35 @@ def test_first_request_schedules_one_bounded_refresh(monkeypatch):
     assert history.load(None,'BTCUSD',1801526400) is None
     assert len(workers)==1
     history._PENDING.clear()
+
+
+def test_broker_connection_is_reused_and_dead_connection_replaced(monkeypatch):
+    import types
+    import slk
+    first=Mock(_dead=False); second=Mock(_dead=False)
+    opener=Mock(side_effect=[first,second])
+    module=types.SimpleNamespace(_open_ctrader=opener)
+    monkeypatch.setitem(sys.modules,'slk.alert_data',module)
+    monkeypatch.setattr(slk,'alert_data',module,raising=False)
+    monkeypatch.setattr(history,'_CLIENT',None)
+    monkeypatch.setattr(history,'_CLIENT_AT',0)
+    assert history._broker_client() is first
+    assert history._broker_client() is first
+    assert opener.call_count==1
+    first._dead=True
+    assert history._broker_client() is second
+    first.close.assert_called_once()
+    assert second.timeout==8
+
+
+def test_old_broker_connection_is_replaced(monkeypatch):
+    import types
+    import slk
+    old=Mock(_dead=False); fresh=Mock(_dead=False)
+    module=types.SimpleNamespace(_open_ctrader=Mock(return_value=fresh))
+    monkeypatch.setitem(sys.modules,'slk.alert_data',module)
+    monkeypatch.setattr(slk,'alert_data',module,raising=False)
+    monkeypatch.setattr(history,'_CLIENT',old)
+    monkeypatch.setattr(history,'_CLIENT_AT',history.time.monotonic()-301)
+    assert history._broker_client() is fresh
+    old.close.assert_called_once()

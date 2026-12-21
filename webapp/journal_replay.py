@@ -12,7 +12,7 @@ from datetime import datetime,timezone,timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
-from fastapi import APIRouter,Body,Depends,HTTPException
+from fastapi import APIRouter,Body,Depends,HTTPException,Query
 from slk import instruments,replay_cache,tenancy
 
 MAX_JOURNAL=200
@@ -567,8 +567,14 @@ def replay_history(db,uid,src,cursor,before=None):
 def register_routes(app,require_user,db):
     router=APIRouter()
     @router.get('/api/journal')
-    def journal(user=Depends(require_user)):
-        return db.query('SELECT * FROM trade_journal WHERE user_id=%s ORDER BY id DESC LIMIT 200',(user['id'],))
+    def journal(limit:int|None=Query(None,ge=1,le=50),before:int|None=Query(None,ge=1),user=Depends(require_user)):
+        # Legacy clients retain their existing list response; newer clients can
+        # page by monotonically decreasing IDs without scanning prior pages.
+        size=200 if limit is None else limit
+        where='user_id=%s';args=[user['id']]
+        if before is not None:
+            where+=' AND id<%s';args.append(before)
+        return db.query('SELECT * FROM trade_journal WHERE '+where+' ORDER BY id DESC LIMIT %s',tuple(args+[size]))
     @router.post('/api/journal')
     def create(body:dict=Body(...),user=Depends(require_user)):
         values=clean_journal(body)
@@ -591,15 +597,19 @@ def register_routes(app,require_user,db):
         if not db.execute('DELETE FROM trade_journal WHERE id=%s AND user_id=%s',(ident,user['id'])):raise HTTPException(404,'Journal entry not found.')
         return {'ok':True}
     @router.get('/api/replay/sources')
-    def sources(user=Depends(require_user)):
+    def sources(limit:int|None=Query(None,ge=1,le=50),user=Depends(require_user)):
         uid=user['id'];out=[]
+        # Source IDs belong to different tables: no misleading mixed-ID cursor.
+        # Each query is bounded by the requested size before the merged list.
+        per_kind=50 if limit is None else limit
+        total=100 if limit is None else limit
         with tenancy.scope(uid):
-            event_rows=db.query('SELECT * FROM manual_alert_events WHERE user_id=%s ORDER BY event_time DESC LIMIT 50',(uid,))
+            event_rows=db.query('SELECT * FROM manual_alert_events WHERE user_id=%s ORDER BY event_time DESC LIMIT %s',(uid,per_kind))
             event_watch_ids={r['watch_id'] for r in event_rows}
             groups=[('watch_event',event_rows),
-                    ('bias',db.query('SELECT * FROM bias WHERE confirm_time IS NOT NULL ORDER BY confirm_time DESC LIMIT 50')),
-                    ('entry',db.query('SELECT * FROM entries ORDER BY created_at DESC LIMIT 50')),
-                    ('watch',[r for r in db.query('SELECT * FROM manual_alerts WHERE user_id=%s AND event_time IS NOT NULL ORDER BY event_time DESC LIMIT 50',(uid,)) if r['id'] not in event_watch_ids])]
+                    ('bias',db.query('SELECT * FROM bias WHERE confirm_time IS NOT NULL ORDER BY confirm_time DESC LIMIT %s',(per_kind,))),
+                    ('entry',db.query('SELECT * FROM entries ORDER BY created_at DESC LIMIT %s',(per_kind,))),
+                    ('watch',[r for r in db.query('SELECT * FROM manual_alerts WHERE user_id=%s AND event_time IS NOT NULL ORDER BY event_time DESC LIMIT %s',(uid,per_kind)) if r['id'] not in event_watch_ids])]
         for kind,rows in groups:
             for row in rows:
                 anchor=row.get('confirm_time') if kind=='bias' else (row.get('alerted_at') or row.get('created_at')) if kind=='entry' else row.get('event_time')
@@ -607,7 +617,7 @@ def register_routes(app,require_user,db):
                     item={'kind':kind,'id':row['id'],'pair':row['pair'],'anchor':epoch(anchor),'label':f"{row['pair']} · {kind} #{row['id']}"}
                     if kind=='watch_event':item['watch_id']=row['watch_id']
                     out.append(item)
-        return sorted(out,key=lambda x:x['anchor'],reverse=True)[:100]
+        return sorted(out,key=lambda x:x['anchor'],reverse=True)[:total]
     @router.post('/api/replay/open')
     def open_replay(body:dict=Body(...),user=Depends(require_user)):
         mode=body.get('mode','alert')

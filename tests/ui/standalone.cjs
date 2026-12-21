@@ -4,7 +4,10 @@ const root=path.resolve(__dirname,'../../webapp/static');
  const b=await (process.env.WEBKIT ? webkit.launch({headless:true}) : chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']}));
  try{
  for(const width of [1366,390]){
- const page=await b.newPage({viewport:{width,height:844},hasTouch:width<500});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message)});let authenticated=false,created=null;
+ const page=await b.newPage({viewport:{width,height:844},hasTouch:width<500});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message)});let authenticated=false,created=null,movedLevel=null,failMove=false;
+ const levelWatch={id:91,pair:'GBPUSD',kind:'price',scope:'level',status:'ACTIVE',level:1.106,expires_at:Math.floor(Date.now()/1000)+86400};
+ let holdAlertHistory=false,releaseAlertHistory;let historyPending=0;
+ const alertHistoryGate=new Promise(resolve=>{releaseAlertHistory=resolve;});
  const now=Math.floor(Date.now()/3600000)*3600;let lastPair='EURUSD',latestCount=0;
  const bars=Array.from({length:100},(_,i)=>({time:now-(100-i)*3600,end:now-(99-i)*3600,open:1.1+i*.0001,high:1.102+i*.0001,low:1.098+i*.0001,close:1.101+i*.0001}));
  const schema={groups:['Markets'],settings:[{name:'pairs',type:'pairs',default:'EURUSD',group:'Markets',choices:['EURUSD','GBPUSD','DVR75'],labels:{EURUSD:'EURUSD',GBPUSD:'GBPUSD',DVR75:'Deriv 75'},groups:{EURUSD:'Forex',GBPUSD:'Forex',DVR75:'Deriv'},help:'Markets'}]};
@@ -23,6 +26,8 @@ const root=path.resolve(__dirname,'../../webapp/static');
   if(u.pathname==='/api/alerts/quote')return send({fresh:true,price:1.112,timestamp:now});
   if(u.pathname==='/api/replay/history')return send({available:true,bars:[],has_more:false,provider:'ctrader'});
   if(u.pathname==='/api/alerts/schema')return send({timeframes:['H1','H4'],price_conditions:[{value:'close_above',label:'Close above'}],confirmation_models:[{value:'breakout',label:'Breakout'},{value:'engulfing',label:'Engulfing'},{value:'fourth_man',label:'4th man'}],confirmation_timeframes:['H1','H4'],conditions:[],lower_timeframes:{}});
+  if(u.pathname==='/api/alerts'&&route.request().method()==='GET'){if(holdAlertHistory){historyPending++;await alertHistoryGate;historyPending--;}return send({items:u.searchParams.get('pair')===levelWatch.pair?[levelWatch]:[],next_before:null,has_more:false});}
+  if(u.pathname==='/api/alerts/91'&&route.request().method()==='PATCH'){assert.equal(route.request().headers()['x-csrf-token'],'csrf-test');if(failMove)return send({detail:'Test storage failure'},503);movedLevel=route.request().postDataJSON().level;levelWatch.level=movedLevel;return send(levelWatch);}
   if(u.pathname==='/api/alerts'&&route.request().method()==='POST'){assert.equal(route.request().headers()['x-csrf-token'],'csrf-test');created=route.request().postDataJSON();return send({id:1});}
   if(u.pathname.startsWith('/api/'))return send([]);
   return route.fulfill({status:404,body:''});
@@ -38,19 +43,43 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.waitForFunction(()=>document.querySelector('#charts-status').textContent.includes('source bars through'));
  assert.equal(await page.locator('#charts-market').innerText(),'EURUSD');
  const beforeCache=latestCount;await page.evaluate(()=>window.SLKCharts.latest('EURUSD','H1'));await page.evaluate(()=>window.SLKCharts.latest('EURUSD','H1'));assert.equal(latestCount,beforeCache,'Recent chart revisits must not fetch candles again');
- await page.evaluate(()=>document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price:1.10567,y:180}})));
- {const point=await page.getByRole('button',{name:'Actions at selected price',exact:true}).boundingBox();await page.mouse.move(point.x+point.width/2,point.y+point.height/2);await page.evaluate(()=>document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price:1.10567,y:180}})));}
- assert(await page.evaluate(()=>{const b=document.querySelector('.charts-price-plus').getBoundingClientRect(),s=document.querySelector('#replay-chart-stage').getBoundingClientRect();return b.right<=s.right-window.SLKCharts.priceAxisWidth()-7;}));
- await page.getByRole('button',{name:'Actions at selected price',exact:true}).click();
- await page.getByRole('button',{name:'Add alert on EURUSD at 1.10567',exact:true}).click();
- await page.waitForFunction(()=>document.querySelector('#watch-level').value==='1.10567');assert.equal(await page.locator('#watch-pair').inputValue(),'EURUSD');
+ // Use actual chart pointer coordinates. The menu's displayed price, rather
+ // than a synthetic event value, is the contract when moving onto its + button.
+ const openPriceMenu=async()=>{
+  const area=await page.locator('#replay-chart-stage').boundingBox();
+  await page.mouse.move(area.x+Math.min(150,area.width/3),area.y+Math.min(300,area.height/2));
+  const plus=page.getByRole('button',{name:'Actions at selected price',exact:true});
+  await plus.waitFor({state:'visible'});
+  assert(await page.evaluate(()=>{const b=document.querySelector('.charts-price-plus').getBoundingClientRect(),s=document.querySelector('#replay-chart-stage').getBoundingClientRect();return b.right<=s.right-window.SLKCharts.priceAxisWidth()-7;}));
+  await plus.click();
+  await page.getByRole('dialog',{name:'Price actions',exact:true}).waitFor({state:'visible'});
+ };
+ await openPriceMenu();
+ const addAtPrice=page.getByRole('button',{name:/^Add alert on EURUSD at /});
+ const alertLabel=await addAtPrice.innerText();
+ const alertPrice=alertLabel.match(/ at ([0-9]+(?:\.[0-9]+)?)$/)?.[1];
+ assert(alertPrice&&Number(alertPrice)>0,alertLabel);
+ // Deliberately leave previous-alert history unresolved: creating a new alert
+ // must expose a usable form and prefill the selected level without waiting.
+ holdAlertHistory=true;
+ try{
+  await addAtPrice.click();
+  await page.locator('#watch-level').waitFor({state:'visible',timeout:1500});
+  await page.waitForFunction(expected=>document.querySelector('#watch-level').value===expected,alertPrice,{timeout:1500});
+  assert.equal(await page.locator('#watch-pair').inputValue(),'EURUSD');
+  await page.locator('#watch-note').fill('New chart alert while history is delayed');
+  assert.equal(await page.locator('#watch-note').inputValue(),'New chart alert while history is delayed');
+ }finally{holdAlertHistory=false;releaseAlertHistory();}
  await page.getByRole('button',{name:'Close workspace panel'}).click();
- await page.evaluate(()=>document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price:1.10567,y:180}})));
- {const point=await page.getByRole('button',{name:'Actions at selected price',exact:true}).boundingBox();await page.mouse.move(point.x+point.width/2,point.y+point.height/2);await page.evaluate(()=>document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price:1.10567,y:180}})));}
- assert(await page.evaluate(()=>{const b=document.querySelector('.charts-price-plus').getBoundingClientRect(),s=document.querySelector('#replay-chart-stage').getBoundingClientRect();return b.right<=s.right-window.SLKCharts.priceAxisWidth()-7;}));
- await page.getByRole('button',{name:'Actions at selected price',exact:true}).click();
- await page.getByRole('button',{name:'Draw horizontal line at 1.10567',exact:true}).click();
+ await openPriceMenu();
+ const drawAtPrice=page.getByRole('button',{name:/^Draw horizontal line at /});
+ const lineLabel=await drawAtPrice.innerText();
+ const linePrice=Number(lineLabel.match(/ at ([0-9]+(?:\.[0-9]+)?)$/)?.[1]);
+ assert(Number.isFinite(linePrice)&&linePrice>0,lineLabel);
+ await drawAtPrice.click();
  assert.equal(await page.locator('#drawing-select option').count(),2);
+ const drawing=await page.evaluate(()=>window.SLKCharts.drawings().at(-1));
+ assert.equal(drawing.kind,'line');assert.equal(Number(drawing.price.toFixed(5)),linePrice);
  await page.evaluate(()=>document.querySelector('#chart-undo').click());
 
 
@@ -72,6 +101,12 @@ const root=path.resolve(__dirname,'../../webapp/static');
  if(width<500){await page.getByRole('button',{name:'Watchlist and alerts',exact:true}).click();assert(await page.locator('.charts-watchlist').isVisible());await page.getByRole('button',{name:'Close watchlist',exact:true}).click();assert(!await page.locator('.charts-watchlist').isVisible());}
  await page.locator(width<500?'#charts-mobile-market':'#charts-market').click();await page.getByLabel('Search all IC Markets instruments').fill('gbp');await page.locator('.charts-market-results').getByRole('button',{name:'GBPUSD',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#charts-market').textContent==='GBPUSD'&&!document.querySelector('#charts-latest').disabled);assert.equal(lastPair,'GBPUSD');
+ const levelHandle=page.locator('[data-alert-id="91"]');await levelHandle.waitFor({state:'visible'});let lb=await levelHandle.boundingBox();
+ await page.mouse.move(lb.x+10,lb.y+10);await page.mouse.down();await page.mouse.move(lb.x+10,lb.y+55,{steps:10});await page.mouse.up();await page.waitForFunction(()=>document.querySelector('.chart-alert-feedback').textContent.startsWith('Alert moved to'));
+ assert(movedLevel&&movedLevel!==1.106);const savedLevel=movedLevel;
+ failMove=true;await levelHandle.waitFor({state:'visible'});lb=await levelHandle.boundingBox();await page.mouse.move(lb.x+10,lb.y+10);await page.mouse.down();await page.mouse.move(lb.x+10,lb.y+50,{steps:10});await page.mouse.up();await page.waitForFunction(()=>document.querySelector('.chart-alert-feedback').textContent.startsWith('Alert was not moved.'));assert.equal(levelWatch.level,savedLevel);failMove=false;
+ await page.evaluate(()=>document.querySelector('.chart-alert-feedback').hidden=true);
+
  if(width<500)await page.getByRole('button',{name:'More chart options',exact:true}).click();
  await page.getByRole('button',{name:width<500?'Indicators':'ƒx Indicators',exact:true}).click();await page.getByLabel('Chart indicators').getByText('SMA 20').click();await page.getByRole('button',{name:'Done',exact:true}).click();
  if(width<500)await page.getByRole('button',{name:'More chart options',exact:true}).click();

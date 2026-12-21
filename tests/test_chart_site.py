@@ -1,5 +1,7 @@
 """Standalone charts must use IC feed and never share signed cursors across users."""
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import Mock
 import pytest
@@ -11,6 +13,7 @@ import chart_site
 @pytest.fixture
 def source(monkeypatch):
     chart_site._CACHE.clear()
+    chart_site._INFLIGHT.clear()
     monkeypatch.setattr(chart_site.live_history, "load", lambda *a: {"rows": [], "provider": "ctrader", "refresh_pending": False})
     monkeypatch.setattr(chart_site.journal_replay, 'price_source', lambda body, **kw: {'pair':body['pair'], 'anchor':body['start'], 'mode':'price'})
     view=Mock(side_effect=lambda db, uid, src, **kw: {'available':True,'provider':'ctrader','cursor':f'user-{uid}','bars':[]})
@@ -55,6 +58,7 @@ def test_live_source_keeps_hour_anchor_for_history(source, monkeypatch, timefram
 
 def test_live_anchor_passes_real_history_source_validation(monkeypatch):
     chart_site._CACHE.clear()
+    chart_site._INFLIGHT.clear()
     monkeypatch.setattr(chart_site.live_history, "load", lambda *a: {"rows": [], "provider": "ctrader", "refresh_pending": False})
     now=1797726840
     monkeypatch.setattr(chart_site.time, 'time', lambda: now)
@@ -74,3 +78,42 @@ def test_unavailable_retains_actionable_loader_message(source):
     result=chart_site.latest(None,1,'UK100','H4')
     assert result['message']=='Broker history is busy; retry shortly.'
     assert result['status']=='queued'
+
+
+def test_slow_daily_load_does_not_block_cached_or_other_chart(source):
+    cached = chart_site.latest(None, 1, 'EURUSD', 'H1')
+    started = threading.Event()
+    release = threading.Event()
+
+    def view(db, uid, src, **kwargs):
+        if kwargs['timeframe'] == 'D':
+            started.set()
+            assert release.wait(5), 'Test did not release the blocked daily load'
+        return {'available': True, 'provider': 'ctrader', 'cursor': f"{uid}:{src['pair']}", 'bars': []}
+
+    source.side_effect = view
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        slow = pool.submit(chart_site.latest, None, 1, 'GBPUSD', 'D')
+        try:
+            assert started.wait(2)
+            hit = pool.submit(chart_site.latest, None, 1, 'EURUSD', 'H1')
+            assert hit.result(timeout=1) == cached
+            other = pool.submit(chart_site.latest, None, 1, 'BTCUSD', 'H4')
+            assert other.result(timeout=1)['available']
+            duplicate = pool.submit(chart_site.latest, None, 1, 'GBPUSD', 'D')
+            assert duplicate.result(timeout=1)['status'] == 'loading'
+            assert source.call_count == 3  # Seed, daily, BTC; no duplicate daily load.
+        finally:
+            release.set()
+        assert slow.result(timeout=2)['available']
+    assert not chart_site._INFLIGHT
+
+
+def test_failed_load_does_not_leave_chart_marked_inflight(source):
+    source.side_effect = RuntimeError('Fixture failure')
+    with pytest.raises(RuntimeError):
+        chart_site.latest(None, 1, 'EURUSD', 'H1')
+    assert not chart_site._INFLIGHT
+    source.side_effect = None
+    source.return_value = {'available': True, 'provider': 'ctrader', 'bars': []}
+    assert chart_site.latest(None, 1, 'EURUSD', 'H1')['available']
