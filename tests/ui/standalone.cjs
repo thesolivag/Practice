@@ -101,10 +101,10 @@ const root=path.resolve(__dirname,'../../webapp/static');
  if(width<500){await page.getByRole('button',{name:'Watchlist and alerts',exact:true}).click();assert(await page.locator('.charts-watchlist').isVisible());await page.getByRole('button',{name:'Close watchlist',exact:true}).click();assert(!await page.locator('.charts-watchlist').isVisible());}
  await page.locator(width<500?'#charts-mobile-market':'#charts-market').click();await page.getByLabel('Search all IC Markets instruments').fill('gbp');await page.locator('.charts-market-results').getByRole('button',{name:'GBPUSD',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#charts-market').textContent==='GBPUSD'&&!document.querySelector('#charts-latest').disabled);assert.equal(lastPair,'GBPUSD');
- const levelHandle=page.locator('[data-alert-id="91"]');await levelHandle.waitFor({state:'visible'});let lb=await levelHandle.boundingBox();
+ const levelHandle=page.locator('button[data-alert-id="91"]');await levelHandle.hover();let lb=await levelHandle.boundingBox();
  await page.mouse.move(lb.x+10,lb.y+10);await page.mouse.down();await page.mouse.move(lb.x+10,lb.y+55,{steps:10});await page.mouse.up();await page.waitForFunction(()=>document.querySelector('.chart-alert-feedback').textContent.startsWith('Alert moved to'));
  assert(movedLevel&&movedLevel!==1.106);const savedLevel=movedLevel;
- failMove=true;await levelHandle.waitFor({state:'visible'});lb=await levelHandle.boundingBox();await page.mouse.move(lb.x+10,lb.y+10);await page.mouse.down();await page.mouse.move(lb.x+10,lb.y+50,{steps:10});await page.mouse.up();await page.waitForFunction(()=>document.querySelector('.chart-alert-feedback').textContent.startsWith('Alert was not moved.'));assert.equal(levelWatch.level,savedLevel);failMove=false;
+ failMove=true;await levelHandle.hover();lb=await levelHandle.boundingBox();await page.mouse.move(lb.x+10,lb.y+10);await page.mouse.down();await page.mouse.move(lb.x+10,lb.y+50,{steps:10});await page.mouse.up();await page.waitForFunction(()=>document.querySelector('.chart-alert-feedback').textContent.startsWith('Alert was not moved.'));assert.equal(levelWatch.level,savedLevel);failMove=false;
  await page.evaluate(()=>document.querySelector('.chart-alert-feedback').hidden=true);
 
  if(width<500)await page.getByRole('button',{name:'More chart options',exact:true}).click();

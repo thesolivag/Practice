@@ -159,15 +159,20 @@
   const transform=bridge.chartCoordinates();if(!transform)return;
   const key=JSON.stringify([pair,transform.w,transform.h,alertSaving,levelAlerts.map(a=>[a.id,a.level,transform.y(Number(a.level))])]);
   if(key===alertDrawKey)return;
-  alertDrawKey=key;alertOverlay.replaceChildren();
+  alertDrawKey=key;
+  const visible=new Set();
   for(const alert of levelAlerts){
    const y=transform.y(Number(alert.level));if(y===null||!Number.isFinite(y)||y<0||y>transform.h)continue;
-   const line=node('div','chart-alert-level');line.style.top=y+'px';line.style.width=transform.w+'px';
+   visible.add(String(alert.id));
+   let line=[...alertOverlay.children].find(el=>el.dataset.alertId===String(alert.id));
+   if(line){line._alert=alert;line.style.top=y+'px';line.style.width=transform.w+'px';const existing=line.querySelector('button');existing.textContent='♧ '+bridge.priceText(alert.level);existing.disabled=alertSaving;continue;}
+   line=node('div','chart-alert-level');line.dataset.alertId=alert.id;line._alert=alert;line.style.top=y+'px';line.style.width=transform.w+'px';
    const handle=button('♧ '+bridge.priceText(alert.level),()=>{},'Move alert '+alert.id+' at '+bridge.priceText(alert.level));handle.dataset.alertId=alert.id;handle.title='Drag to change alert price';handle.disabled=alertSaving;
    line.append(handle);alertOverlay.append(line);
    handle.addEventListener('pointerdown',event=>{
     if(event.button>0||alertSaving)return;event.preventDefault();event.stopPropagation();
-    alertDrag={id:event.pointerId,alert,line,handle,market:pair,original:Number(alert.level),price:Number(alert.level),moved:false,start:event.clientY};bridge.chartInteractions(false);handle.setPointerCapture(event.pointerId);
+    const current=line._alert;
+    alertDrag={id:event.pointerId,alert:current,line,handle,market:pair,original:Number(current.level),price:Number(current.level),moved:false,start:event.clientY};bridge.chartInteractions(false);handle.setPointerCapture(event.pointerId);
    });
    handle.addEventListener('pointermove',event=>{
     if(!alertDrag||alertDrag.id!==event.pointerId)return;event.preventDefault();event.stopPropagation();
@@ -187,6 +192,7 @@
    };
    handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);
   }
+  for(const line of [...alertOverlay.children])if(!visible.has(line.dataset.alertId))line.remove();
  }
  async function loadAlertLevels(){
   if(!ready||!pair||!bridge.latestMode)return;const market=pair,request=++alertLoad;
@@ -196,7 +202,7 @@
  }
  document.addEventListener('chart-viewport-change',drawAlertLevels);
  document.addEventListener('alerts-changed',()=>loadAlertLevels());
- document.addEventListener('charts-replay-start',()=>{alertLoad++;alertOverlay.replaceChildren();});
+ document.addEventListener('charts-replay-start',()=>{alertLoad++;alertDrawKey='';alertOverlay.replaceChildren();});
  document.addEventListener('charts-latest-timeframe',()=>openLatest());
  document.addEventListener('charts-replay-start',e=>{candleState.hidden=true;saveDrawings();if(markets.includes(e.detail?.pair)){pair=e.detail.pair;drawPair=pair;marketButton.textContent=pair;renderMarkets();}++serial;bridge.latestMode=false;document.body.dataset.chartMode='replay';document.body.classList.remove('charts-setup');live.disabled=false;live.setAttribute('aria-pressed','false');quote.textContent='';status.textContent='Historical replay · future candles remain hidden';});
  $('chart-select-start').addEventListener('click',()=>{bridge.latestMode=false;document.body.dataset.chartMode='replay';quote.textContent='';status.textContent='Tap a candle to start replay at its close.';});
