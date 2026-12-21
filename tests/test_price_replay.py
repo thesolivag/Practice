@@ -175,7 +175,8 @@ def test_sources_expose_owned_immutable_watch_id_for_direct_replay(monkeypatch):
     def query(sql,args=None):
         calls.append((sql,args))
         if 'manual_alert_events' in sql:
-            assert args==(42,)
+            assert args==(42,50)
+            assert 'LIMIT %s' in sql
             return [dict(id=7,user_id=42,watch_id=99,pair='DVR25',event_time=anchor)]
         return []
     app=FastAPI();J.register_routes(app,lambda:{'id':42},SimpleNamespace(query=query))
@@ -293,3 +294,4 @@ def test_buffer_clears_forming_snapshot_and_reads_source_once(replay,monkeypatch
     assert data['frames']
     assert all(frame['forming_bar'] is None for frame in data['frames'])
     assert data['forming_bar'] is None
+

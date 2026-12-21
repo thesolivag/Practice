@@ -151,13 +151,15 @@
 
  const alertOverlay=node('div','chart-alert-levels');$('replay-chart-stage').append(alertOverlay);
  const alertFeedback=node('div','chart-alert-feedback');alertFeedback.setAttribute('role','status');alertFeedback.hidden=true;document.body.append(alertFeedback);
- let levelAlerts=[],alertPair='',alertLoad=0,alertDrag=null,alertSaving=false;
+ let levelAlerts=[],alertPair='',alertLoad=0,alertDrag=null,alertSaving=false,alertDrawKey='';
  const notifyAlert=text=>{alertFeedback.replaceChildren(node('span','',text),button('×',()=>{alertFeedback.hidden=true;},'Dismiss alert status'));alertFeedback.hidden=false;};
  function drawAlertLevels(){
   if(alertDrag)return;
-  alertOverlay.replaceChildren();
-  if(!bridge.latestMode||alertPair!==pair||document.body.dataset.chartPanel)return;
+  if(!bridge.latestMode||alertPair!==pair||document.body.dataset.chartPanel){alertOverlay.replaceChildren();alertDrawKey='';return;}
   const transform=bridge.chartCoordinates();if(!transform)return;
+  const key=JSON.stringify([pair,transform.w,transform.h,alertSaving,levelAlerts.map(a=>[a.id,a.level,transform.y(Number(a.level))])]);
+  if(key===alertDrawKey)return;
+  alertDrawKey=key;alertOverlay.replaceChildren();
   for(const alert of levelAlerts){
    const y=transform.y(Number(alert.level));if(y===null||!Number.isFinite(y)||y<0||y>transform.h)continue;
    const line=node('div','chart-alert-level');line.style.top=y+'px';line.style.width=transform.w+'px';
@@ -176,7 +178,7 @@
    });
    const finish=async event=>{
     if(!alertDrag||alertDrag.id!==event.pointerId)return;event.preventDefault();event.stopPropagation();
-    const drag=alertDrag;alertDrag=null;bridge.chartInteractions(true);
+    const drag=alertDrag;alertDrag=null;alertDrawKey='';bridge.chartInteractions(true);
     if(event.type==='pointercancel'||!drag.moved||drag.price===drag.original||drag.market!==pair){drawAlertLevels();return;}
     alertSaving=true;handle.disabled=true;notifyAlert('Saving alert level…');
     try{const saved=await bridge.api('/api/alerts/'+drag.alert.id,{method:'PATCH',body:JSON.stringify({level:drag.price})});drag.alert.level=Number(saved.level??drag.price);notifyAlert('Alert moved to '+bridge.priceText(drag.alert.level));document.dispatchEvent(new Event('alerts-changed'));}
