@@ -1,0 +1,111 @@
+candle epochs for an off-minute start: [(1796713385, 5), (1796713440, 0), (1796713500, 0), (1796713560, 0)]
+[sent at 07:59 chart (06:59 UTC)]
+SETUP READY | BUY LIMIT XAUUSD (paper)
+Entry 3785.20  SL 3781.82 (3.4 pt)  TP 3788.58
+Leg 3781.82 -> 3788.58; price now 3786.46; as of 07:59 chart (06:59 UTC)
+HIS attempt 1/4, size 1.08 units
+Lot: send /risk 50 to the bot to see lot sizes (50 = $ risked per trade)
+Place as a limit order; you'll get a CANCEL if it stops being valid.
+
+[sent at 08:01 chart (07:01 UTC)]
+GOLD paper | 2026-12-08 morning read
+07:00 H1 structure break (filter): no 07:00 break: NO filtered trade today
+Asian range 33.7 pt, ATR14 123.2 pt
+Entries 08:00-12:00 chart (UTC+1); his re-entries until 17:00.
+Paper only. Prices: Deriv feed, your broker may differ by a few tenths.
+
+[sent at 08:03 chart (07:03 UTC)]
+UPDATE (replaces setup 1) | BUY LIMIT XAUUSD (paper)
+Entry 3788.07  SL 3785.78 (2.3 pt)  TP 3790.36
+Leg 3785.78 -> 3790.36; price now 3790.22; as of 08:03 chart (07:03 UTC)
+HIS attempt 1/4, size 1.12 units
+Lot: send /risk 50 to the bot to see lot sizes (50 = $ risked per trade)
+Place as a limit order; you'll get a CANCEL if it stops being valid.
+
+[sent at 08:08 chart (07:08 UTC)]
+HIS method attempt 1/4 | BUY XAUUSD (paper)
+Filled 08:07 chart (07:07 UTC)
+Entry 3786.28  SL 3781.82  TP 3790.74
+Size 1.06 units
+Lot: send /risk 50 to the bot to see lot sizes (50 = $ risked per trade)
+Note: the alerted limit was 3788.07 (SL 3785.78, TP 3790.36); a nearby leg filled first in the backtest. If your order at 3788.07 filled, keep ITS SL/TP.
+
+[sent at 08:36 chart (07:36 UTC)]
+HIS attempt 1 | LOSS -1.06R x 1.06u = -1.12 units
+exit candle 08:35 chart (07:35 UTC)
+Re-entry allowed on the next setup.
+
+[sent at 08:36 chart (07:36 UTC)]
+SETUP READY | SELL LIMIT XAUUSD (paper)
+Entry 3784.36  SL 3788.21 (3.8 pt)  TP 3780.51
+Leg 3788.21 -> 3780.51; price now 3780.86; as of 08:36 chart (07:36 UTC)
+HIS attempt 2/4, size 2.27 units
+Lot: send /risk 50 to the bot to see lot sizes (50 = $ risked per trade)
+Place as a limit order; you'll get a CANCEL if it stops being valid.
+
+[sent at 08:36 chart (07:36 UTC)]
+SETUP READY | BUY LIMIT XAUUSD (paper)
+Entry 3780.01  SL 3769.29 (10.7 pt)  TP 3790.74
+Leg 3769.29 -> 3790.74; price now 3780.86; as of 08:36 chart (07:36 UTC)
+HIS attempt 2/4, size 2.17 units
+Lot: send /risk 50 to the bot to see lot sizes (50 = $ risked per trade)
+Place as a limit order; you'll get a CANCEL if it stops being valid.
+
+[sent at 08:38 chart (07:38 UTC)]
+HIS method attempt 2/4 | BUY XAUUSD (paper)
+Filled 08:37 chart (07:37 UTC)
+Entry 3780.01  SL 3769.29  TP 3790.74
+Size 2.17 units (sized to recover earlier losses + 1 unit)
+Lot: send /risk 50 to the bot to see lot sizes (50 = $ risked per trade)
+
+[sent at 08:38 chart (07:38 UTC)]
+CANCEL SELL LIMIT 3784.36 (setup 1)
+Not filled and no longer valid (08:38 chart (07:38 UTC)). Delete the order.
+
+[sent at 13:34 chart (12:34 UTC)]
+HIS attempt 2 | LOSS -1.02R x 2.17u = -2.22 units
+exit candle 13:33 chart (12:33 UTC)
+Re-entry allowed on the next setup.
+
+[sent at 13:34 chart (12:34 UTC)]
+SETUP READY | SELL LIMIT XAUUSD (paper)
+Entry 3772.13  SL 3774.98 (2.8 pt)  TP 3769.28
+Leg 3774.98 -> 3769.28; price now 3769.63; as of 13:34 chart (12:34 UTC)
+HIS attempt 3/4, size 4.76 units
+Lot: send /risk 50 to the bot to see lot sizes (50 = $ risked per trade)
+Place as a limit order; you'll get a CANCEL if it stops being valid.
+
+[sent at 13:39 chart (12:39 UTC)]
+UPDATE (replaces setup 2) | SELL LIMIT XAUUSD (paper)
+Entry 3771.57  SL 3774.98 (3.4 pt)  TP 3768.17
+Leg 3774.98 -> 3768.17; price now 3770.39; as of 13:39 chart (12:39 UTC)
+HIS attempt 3/4, size 4.68 units
+Lot: send /risk 50 to the bot to see lot sizes (50 = $ risked per trade)
+Place as a limit order; you'll get a CANCEL if it stops being valid.
+
+[sent at 13:43 chart (12:43 UTC)]
+HIS method attempt 3/4 | SELL XAUUSD (paper)
+Filled 13:42 chart (12:42 UTC)
+Entry 3771.57  SL 3774.98  TP 3768.17
+Size 4.68 units (sized to recover earlier losses + 1 unit)
+Lot: send /risk 50 to the bot to see lot sizes (50 = $ risked per trade)
+
+[sent at 13:49 chart (12:49 UTC)]
+HIS attempt 3 | WIN +0.93R x 4.68u = +4.34 units
+exit candle 13:48 chart (12:48 UTC)
+
+[sent at 17:02 chart (16:02 UTC)]
+GOLD paper | 2026-12-08 day summary
+FILTER: no trade
+HIS: 3 attempt(s), +1.00 units
+
+Running total since start (1 days):
+FILTER: 0 trades, 0% win, 1:1 +0.00R, 1:2 +0.00R
+HIS: +1.00 units, green days 1/1
+
+LEAD 2026-12-08-H-1-entry: fill 08:07 entry 3786.28 -> NO prior setup alert
+LEAD 2026-12-08-H-2-entry: fill 08:37 entry 3780.01 -> setup alert 1 min before (first sent 08:36)
+LEAD 2026-12-08-H-3-entry: fill 13:42 entry 3771.57 -> setup alert 3 min before (first sent 13:39)
+messages: 7 setup/update/cancel, 15 total
+backtest HIS: [('BUY', np.float64(3786.28), 'sl'), ('BUY', np.float64(3780.02), 'sl'), ('SELL', np.float64(3771.58), 'tp')]
+backtest FILTER: []

@@ -1,0 +1,49 @@
+name: Drake study - export cTrader candles (read-only)
+# Runs on push to this branch only. Uses the live bot's cTrader client from
+# claude-kevin-king and the same DB-backed tokens (so a token refresh is stored
+# for the bot). The order test trades the DEMO account only (0.01 lot, closed at once).
+on:
+  push:
+    branches: [claude/adoring-planck-pxd372]
+    paths: [".github/workflows/drake-candles.yml", "tools/drake_fetch_ctrader.py", "tools/drake/**", "tools/drake_feed_check.py", "tools/drake_ctrader_accounts.py", "tools/drake_ctrader_ordertest.py", "tools/drake_ctrader_today.py", "tools/drake_ctrader_m1.py"]
+permissions:
+  contents: write
+concurrency: {group: drake-ctrader-tools, cancel-in-progress: false}  # token refreshes are DB-locked
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_ENV: demo
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: self}
+      - uses: actions/checkout@v4
+        with: {ref: claude-kevin-king, path: kk}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q "protobuf>=3.20" pandas requests pymysql
+      - name: Drake demo - today trades (read-only)
+        working-directory: kk
+        run: |
+          pip install -q websocket-client numpy
+          PYTHONPATH=.:../self/drake_paper/paper python ../self/tools/drake_ctrader_today.py 10146800
+          PYTHONPATH=.:../self/drake_paper/paper python ../self/tools/drake_ctrader_m1.py 10146800
+      - name: Commit results to this branch
+        working-directory: self
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add findings-drake
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -m "Drake study: IC M1 bars"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
