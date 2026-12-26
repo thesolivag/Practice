@@ -151,8 +151,8 @@ def test_real_mysql_owned_quota_baseline_and_delivery_claims(monkeypatch):
     from pathlib import Path
     from concurrent.futures import ThreadPoolExecutor
     from slk import db
-    if not os.environ.get('SLK_TEST_MYSQL'):pytest.skip('requires disposable MySQL8')
-    monkeypatch.setenv('DATABASE_URL',os.environ['SLK_TEST_MYSQL'])
+    if not (os.environ.get('SLK_TEST_POSTGRES') or os.environ.get('SLK_TEST_MYSQL')):pytest.skip('requires disposable MySQL8')
+    monkeypatch.setenv('DATABASE_URL',(os.environ.get('SLK_TEST_POSTGRES') or os.environ['SLK_TEST_MYSQL']))
     uid=int(time.time())*10000+secrets.randbelow(9000)
     with A.Repository(db) as repo:
         for stmt in (Path(__file__).resolve().parents[1]/'db/user_alerts.sql').read_text().split(';'):

@@ -1,0 +1,33 @@
+name: PostgreSQL recovery checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude-kevin-king, recovery/postgresql]
+    paths: ['slk/postgres.py', 'slk/recovery.py', 'slk/db.py', 'webapp/db.py', 'tests/test_postgres.py', '.github/workflows/postgres-check.yml']
+  pull_request:
+    branches: [claude-kevin-king]
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: slk_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U postgres -d slk_test"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      SLK_TEST_POSTGRES: postgresql://postgres:local-test-only@127.0.0.1:5432/slk_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q tests/test_postgres.py tests/test_workspace_mysql.py tests/test_multiuser_mysql.py tests/test_alert_modes.py tests/test_user_alerts.py tests/test_browser_auth.py tests/test_token_concurrency.py

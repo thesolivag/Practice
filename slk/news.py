@@ -132,6 +132,8 @@ def deliver(db,uid,key,text,sender,now):
 
 def send(text,chat):
     """No strategy/pandas import in the lightweight calendar service."""
+    from . import recovery
+    if recovery.active():return False
     token=os.environ.get('TELEGRAM_BOT_TOKEN')
     if not token: return False
     request=urllib.request.Request('https://api.telegram.org/bot'+token+'/sendMessage',

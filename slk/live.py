@@ -1123,6 +1123,8 @@ def summary_due(now, last_sent):
 
 
 def send_telegram(text, token=None, chat=None):
+    from . import recovery
+    if recovery.active():return False
     token = token or os.environ.get("TELEGRAM_BOT_TOKEN")
     from .tenancy import USER
     chat = chat or USER.get() or os.environ.get("TELEGRAM_CHAT_ID")
@@ -1540,4 +1542,3 @@ def main(argv=None, _profile=None, _prepared=None, _computed=None, _scan_now=Non
 
 if __name__ == "__main__":
     sys.exit(main())
-
