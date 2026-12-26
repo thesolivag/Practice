@@ -52,6 +52,8 @@ def test_upsert_identity_null_safe_match_and_update_timestamp(pg):
     row=dict(pair='EURUSD',story='D',side='BUY',status='TAPPED',tap_time=datetime.now())
     ident=pg.upsert_bias(row)
     before=pg.query('SELECT updated_at FROM bias WHERE id=%s',(ident,))[0]['updated_at']
+    assert pg.upsert_bias(row)==ident
+    assert pg.query('SELECT updated_at FROM bias WHERE id=%s',(ident,))[0]['updated_at']==before
     row['status']='CONFIRMED';assert pg.upsert_bias(row)==ident
     after=pg.query('SELECT updated_at FROM bias WHERE id=%s',(ident,))[0]['updated_at']
     assert after>=before

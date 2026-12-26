@@ -8,6 +8,18 @@ import re
 import time
 from urllib.parse import urlparse, unquote, parse_qs
 import os
+from functools import lru_cache
+
+
+@lru_cache(maxsize=4)
+def _certificate_file(pem):
+    import atexit
+    import tempfile
+    from pathlib import Path
+    with tempfile.NamedTemporaryFile('w',suffix='.pem',delete=False) as f:
+        f.write(pem)
+    atexit.register(lambda: Path(f.name).unlink(missing_ok=True))
+    return f.name
 
 # Explicit conflict keys: never guess a tenant conflict target from an unscoped key.
 CONFLICTS = {
@@ -39,9 +51,7 @@ def connect(url):
     ca=os.environ.get('DATABASE_CA','').strip()
     if ca and 'sslrootcert' not in options:
         if 'BEGIN CERTIFICATE' in ca:
-            import tempfile
-            with tempfile.NamedTemporaryFile('w',suffix='.pem',delete=False) as f:
-                f.write(ca);ca=f.name
+            ca=_certificate_file(ca)
         options['sslrootcert']=ca
         options['sslmode']='verify-full'
     # A stale MySQL DATABASE_PASSWORD must not override the PostgreSQL URL.
@@ -97,7 +107,7 @@ def ddl(sql):
     if updated:
         # One function per table; trigger creation serialized by schema bootstrap lock.
         assignments=' '.join(f'NEW.{col} = CURRENT_TIMESTAMP;' for col in updated)
-        result += [f'CREATE OR REPLACE FUNCTION {table}_touch_updated() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN {assignments} RETURN NEW; END $$',
+        result += [f'CREATE OR REPLACE FUNCTION {table}_touch_updated() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW IS DISTINCT FROM OLD THEN {assignments} END IF; RETURN NEW; END $$',
                    f'DROP TRIGGER IF EXISTS slk_touch_updated ON {table}',
                    f'CREATE TRIGGER slk_touch_updated BEFORE UPDATE ON {table} FOR EACH ROW EXECUTE FUNCTION {table}_touch_updated()']
     return result
