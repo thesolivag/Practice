@@ -211,7 +211,7 @@ def test_mysql_pairing_transaction_and_concurrent_session_cap(monkeypatch):
     """Optional real InnoDB proof: account locks serialize separate browser/extension codes."""
     import os
     import time
-    url=os.environ.get('SLK_TEST_MYSQL')
+    url=(os.environ.get('SLK_TEST_POSTGRES') or os.environ.get('SLK_TEST_MYSQL'))
     if not url:pytest.skip('requires disposable MySQL8')
     monkeypatch.setenv('DATABASE_URL',url)
     monkeypatch.delenv('DATABASE_PASSWORD',raising=False)

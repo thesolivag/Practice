@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install -q pandas pymysql requests 'protobuf>=3.20'
+      - run: pip install -q pandas pymysql "psycopg[binary]>=3.2,<4" requests 'protobuf>=3.20'
       - uses: actions/cache/restore@v4
         with:
           path: data/store

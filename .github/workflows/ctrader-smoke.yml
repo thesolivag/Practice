@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install "protobuf>=3.20" pandas requests pymysql pytest
+      - run: pip install "protobuf>=3.20" pandas requests pymysql "psycopg[binary]>=3.2,<4" pytest
       - run: python -m pytest -q tests/test_ctrader.py
       - name: Smoke
         run: |
