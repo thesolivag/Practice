@@ -12,12 +12,12 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'webapp'))
 import app
 from tests.test_webapp import TOKEN,make_init_data,hdr
 
-pytestmark=pytest.mark.skipif(not os.environ.get('SLK_TEST_MYSQL'),reason='requires disposable MySQL8')
+pytestmark=pytest.mark.skipif(not (os.environ.get('SLK_TEST_POSTGRES') or os.environ.get('SLK_TEST_MYSQL')),reason='requires disposable MySQL8')
 
 
 def test_browser_extension_same_telegram_account_and_tenant_isolation(monkeypatch):
     from slk import db
-    monkeypatch.setenv('DATABASE_URL',os.environ['SLK_TEST_MYSQL'])
+    monkeypatch.setenv('DATABASE_URL',(os.environ.get('SLK_TEST_POSTGRES') or os.environ['SLK_TEST_MYSQL']))
     monkeypatch.delenv('DATABASE_PASSWORD',raising=False)
     monkeypatch.setenv('TELEGRAM_BOT_TOKEN',TOKEN)
     monkeypatch.setenv('TELEGRAM_CHAT_ID','777000111')
@@ -93,7 +93,7 @@ def test_browser_extension_same_telegram_account_and_tenant_isolation(monkeypatc
 def test_shared_replay_publication_and_signed_reveal(monkeypatch,tmp_path):
     from datetime import datetime,timezone
     from slk import db,store,tenancy,replay_cache
-    monkeypatch.setenv('DATABASE_URL',os.environ['SLK_TEST_MYSQL'])
+    monkeypatch.setenv('DATABASE_URL',(os.environ.get('SLK_TEST_POSTGRES') or os.environ['SLK_TEST_MYSQL']))
     monkeypatch.delenv('DATABASE_PASSWORD',raising=False)
     monkeypatch.setenv('TELEGRAM_BOT_TOKEN',TOKEN)
     monkeypatch.setenv('TELEGRAM_CHAT_ID','777000111')

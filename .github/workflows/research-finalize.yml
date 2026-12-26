@@ -23,7 +23,7 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install pandas==2.2.3 pymysql pytest==8.3.5
+      - run: pip install pandas==2.2.3 pymysql "psycopg[binary]>=3.2,<4" pytest==8.3.5
       - run: python -m pytest -q tests/test_research_finalize.py tests/test_research_batch.py
       - uses: actions/download-artifact@v4
         if: inputs.state_run != ''

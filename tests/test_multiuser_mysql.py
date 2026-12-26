@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 import pytest
 
-pytestmark = pytest.mark.skipif(not os.environ.get("SLK_TEST_MYSQL"), reason="requires disposable MySQL8")
+pytestmark = pytest.mark.skipif(not (os.environ.get("SLK_TEST_POSTGRES") or os.environ.get("SLK_TEST_MYSQL")), reason="requires disposable MySQL8")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "webapp"))
 
 
@@ -19,7 +19,7 @@ def test_real_multiuser_isolation(monkeypatch):
     from fastapi.testclient import TestClient
     from slk import db, tenancy as T
     import app
-    monkeypatch.setenv("DATABASE_URL", os.environ["SLK_TEST_MYSQL"])
+    monkeypatch.setenv("DATABASE_URL", (os.environ.get("SLK_TEST_POSTGRES") or os.environ["SLK_TEST_MYSQL"]))
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "777000111")
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:local-test")
     db._conn = None
@@ -46,7 +46,8 @@ def test_real_multiuser_isolation(monkeypatch):
             first_bias = db.get_bias("EURJPY")[0]["id"]
         with T.scope(users[1]):
             import pymysql
-            with pytest.raises(pymysql.err.IntegrityError):
+            import psycopg
+            with pytest.raises((pymysql.err.IntegrityError, psycopg.IntegrityError)):
                 db.upsert_entry(dict(bias_id=first_bias,pair="GBPCHF",side="SELL",tf="H4",entry=2,status="PENDING"))
         def read(uid):
             for _ in range(5):
@@ -83,7 +84,7 @@ def test_real_multiuser_isolation(monkeypatch):
 def test_news_delivery_claims_are_atomic(monkeypatch):
     from datetime import datetime,timezone
     from slk import db,news
-    monkeypatch.setenv('DATABASE_URL',os.environ['SLK_TEST_MYSQL'])
+    monkeypatch.setenv('DATABASE_URL',(os.environ.get('SLK_TEST_POSTGRES') or os.environ['SLK_TEST_MYSQL']))
     db._conn=None
     db.apply_schema()
     uid=int(time.time())*100+9

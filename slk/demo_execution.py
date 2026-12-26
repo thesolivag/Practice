@@ -112,6 +112,10 @@ def reconcile_deals(c,uid,now,registry):
 
 
 def run(enable=False):
+ from . import recovery
+ if recovery.active():
+  print("Database recovery: broker worker disabled",flush=True)
+  return
  if kk_paper.PAPER_ONLY:
   print('KK paper rollout: broker worker disabled', flush=True)
   return

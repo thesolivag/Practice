@@ -24,6 +24,9 @@ ANALYST MODE (supersedes earlier statements about unpublished free text and defa
 
 def encode(x):return json.dumps(x,default=str,allow_nan=False)
 def tg(method,payload=None,files=None):
+    from . import recovery
+    if method in ('sendMessage','sendPhoto') and recovery.active():
+        raise RuntimeError('Database recovery: AI notifications paused')
     import time
     token=os.environ['AI_REVIEW_TELEGRAM_BOT_TOKEN'].strip()
     # Only non-mutating identity/status reads may be retried automatically.

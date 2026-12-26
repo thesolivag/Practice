@@ -9,3 +9,5 @@ httpx
 pyyaml
 requests
 websocket-client
+
+psycopg[binary]>=3.2,<4

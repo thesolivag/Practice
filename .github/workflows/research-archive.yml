@@ -27,7 +27,7 @@ jobs:
         with: {ref: claude-kevin-king, fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install pymysql pytest pandas==2.2.3
+      - run: pip install pymysql "psycopg[binary]>=3.2,<4" pytest pandas==2.2.3
       - run: python -m pytest -q tests/test_research_archive.py
         env:
           SLK_ARCHIVE_TEST_MYSQL: "1"

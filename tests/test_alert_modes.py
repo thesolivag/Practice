@@ -90,9 +90,9 @@ def test_missing_timeframe_does_not_advance_its_cursor(monkeypatch):
 
 @pytest.fixture
 def mysql(monkeypatch):
-    if not os.environ.get('SLK_TEST_MYSQL'):pytest.skip('requires disposable MySQL8')
+    if not (os.environ.get('SLK_TEST_POSTGRES') or os.environ.get('SLK_TEST_MYSQL')):pytest.skip('requires disposable MySQL8')
     from slk import db
-    monkeypatch.setenv('DATABASE_URL',os.environ['SLK_TEST_MYSQL']);monkeypatch.delenv('DATABASE_PASSWORD',raising=False)
+    monkeypatch.setenv('DATABASE_URL',(os.environ.get('SLK_TEST_POSTGRES') or os.environ['SLK_TEST_MYSQL']));monkeypatch.delenv('DATABASE_PASSWORD',raising=False)
     db._conn=None;db.apply_schema()
     uid=time.time_ns()
     yield db,uid
@@ -150,6 +150,7 @@ def test_real_mysql_normal_price_crossing_has_immutable_quote_event(mysql):
 
 
 def test_real_mysql_existing_table_migration_is_idempotent(mysql):
+    if os.environ.get('SLK_TEST_POSTGRES'):pytest.skip('MySQL database-switch migration; PostgreSQL migration covered separately')
     db,uid=mysql;schema='slk_migration_'+str(uid)
     conn=db.connect()
     try:

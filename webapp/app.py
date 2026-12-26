@@ -22,6 +22,7 @@ from slk import standing  # stdlib only
 from slk import instruments
 from slk import tenancy
 import pymysql
+import psycopg
 import browser_auth as B
 import alert_routes
 import drake_watchdog
@@ -179,6 +180,7 @@ chart_site.register_routes(app, require_user, db)
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
+@app.exception_handler(psycopg.Error)
 @app.exception_handler(pymysql.MySQLError)
 async def database_failure(request: Request, exc):
     log.warning("database operation failed: %s", type(exc).__name__)
@@ -268,6 +270,8 @@ def eligible_biases(rows, vals):
 
 
 def send_private_digest(chat_id, text):
+    from slk import recovery
+    if recovery.active():raise HTTPException(409,"Database recovery is in progress; notifications are paused.")
     import urllib.request
     import urllib.error
     req = urllib.request.Request(
@@ -852,3 +856,8 @@ def alerts_tick(request: Request, background_tasks: BackgroundTasks):
     background_tasks.add_task(run_personal_scan)
     return {"ok":True,"accepted":True,"note":"One-minute check accepted for background processing; pending watches catch up on later calls if busy or restarted."}
 
+
+@app.get("/api/recovery")
+def recovery_status(user=Depends(require_user)):
+    from slk import recovery, postgres
+    return {"postgresql": postgres.enabled(), "notifications_paused": recovery.active()}

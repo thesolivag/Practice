@@ -28,7 +28,7 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install pandas==2.2.3 pymysql requests "protobuf>=3.20"
+      - run: pip install pandas==2.2.3 pymysql "psycopg[binary]>=3.2,<4" requests "protobuf>=3.20"
       - uses: actions/download-artifact@v4
         if: inputs.resume_run_id != ''
         with:
@@ -120,7 +120,7 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install pymysql pandas==2.2.3
+      - run: pip install pymysql "psycopg[binary]>=3.2,<4" pandas==2.2.3
       - uses: actions/download-artifact@v4
         with:
           name: research-results-${{ github.run_id }}

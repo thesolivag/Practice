@@ -132,7 +132,7 @@ def test_refresh_error_does_not_expose_oauth_query_credentials():
 def test_real_mysql_parallel_refresh_is_one_rotation(monkeypatch):
     import os
     from slk import db as mysql
-    url=os.environ.get('SLK_TEST_MYSQL')
+    url=(os.environ.get('SLK_TEST_POSTGRES') or os.environ.get('SLK_TEST_MYSQL'))
     if not url:pytest.skip('requires disposable MySQL8')
     barrier=threading.Barrier(2)
     class Adapter:

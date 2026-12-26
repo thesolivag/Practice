@@ -58,7 +58,7 @@ jobs:
           cache: pip
           cache-dependency-path: .github/workflows/live.yml
       - if: steps.s.outputs.ok == 'true'
-        run: pip install -q pandas pymysql "protobuf>=3.20" requests websocket-client fastapi httpx pytest
+        run: pip install -q pandas pymysql "psycopg[binary]>=3.2,<4" "protobuf>=3.20" requests websocket-client fastapi httpx pytest
       - name: Verify KK paper rollout
         if: steps.s.outputs.ok == 'true'
         run: python -m pytest -q tests/test_entry.py tests/test_kk_paper_rollout.py tests/test_kk_ranked_entry.py tests/test_qmr_shoulder_entry.py tests/test_kk_linked_rejection.py tests/test_kk_rejection_candle_break.py
@@ -177,7 +177,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install -q pandas pymysql "protobuf>=3.20" requests websocket-client fastapi
+      - run: pip install -q pandas pymysql "psycopg[binary]>=3.2,<4" "protobuf>=3.20" requests websocket-client fastapi
       - uses: actions/cache/restore@v4
         with:
           path: data/rr-recovery-minutes

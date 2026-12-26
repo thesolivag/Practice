@@ -94,13 +94,15 @@ def split_sql(text):
 def ensure_schema():
     conn = connect()
     try:
-        with conn.cursor() as cur:
-            source = schema_path().read_text()
-            from demo_review import SCHEMA as DEMO_REVIEW_SCHEMA
-            for stmt in split_sql(source) + tenancy.schema_sql(source) + split_sql(DEMO_REVIEW_SCHEMA):
-                cur.execute(stmt)
-            from slk.db import migrate_global_cursor
-            migrate_global_cursor(cur)
+        from slk.recovery import schema_guard
+        with schema_guard(conn):
+            with conn.cursor() as cur:
+                source = schema_path().read_text()
+                from demo_review import SCHEMA as DEMO_REVIEW_SCHEMA
+                for stmt in split_sql(source) + tenancy.schema_sql(source) + split_sql(DEMO_REVIEW_SCHEMA):
+                    cur.execute(stmt)
+                from slk.db import migrate_global_cursor
+                migrate_global_cursor(cur)
         conn.commit()
     finally:
         conn.close()
@@ -131,4 +133,3 @@ def set_settings(changes):
         raise
     finally:
         conn.close()
-

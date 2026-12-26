@@ -665,6 +665,8 @@ def send_with_budget(text,chat,deadline):
     """Telegram send timeout shares this scan's remaining wall-clock budget."""
     import os
     import urllib.request
+    from . import recovery
+    if recovery.active():return False
     token=os.environ.get('TELEGRAM_BOT_TOKEN')
     remaining=deadline-time.monotonic()
     if not token or remaining<=0:return False
@@ -775,4 +777,3 @@ if __name__=='__main__':
     from . import db
     db.apply_schema()
     print(json.dumps(tick()))
-

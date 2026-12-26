@@ -92,6 +92,10 @@ def _ssl_context(mode):
 
 def connect(url=None):
     """PyMySQL connection, DictCursor, autocommit on."""
+    from . import postgres
+    target = url or os.environ['DATABASE_URL']
+    if postgres.enabled(target):
+        return postgres.connect(target)
     import pymysql
     import pymysql.cursors
     p = parse_url(url or os.environ["DATABASE_URL"])
@@ -130,6 +134,12 @@ def execute(sql, args=None):
 
 
 def apply_schema(path=SCHEMA):
+    from .recovery import schema_guard
+    with schema_guard(_c()):
+        _apply_schema(path)
+
+
+def _apply_schema(path=SCHEMA):
     """Run every statement of db/schema.sql (idempotent)."""
     text = re.sub(r"--[^\n]*", "", open(path).read())
     for stmt in (s.strip() for s in text.split(";")):

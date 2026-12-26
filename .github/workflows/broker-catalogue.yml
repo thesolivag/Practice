@@ -23,7 +23,7 @@ jobs:
         with: {ref: claude-kevin-king}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install "protobuf>=3.20" pandas requests pymysql
+      - run: pip install "protobuf>=3.20" pandas requests pymysql "psycopg[binary]>=3.2,<4"
       - run: python -m slk.broker_catalogue
       - name: Publish catalogue
         run: |
