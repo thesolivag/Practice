@@ -1,0 +1,28 @@
+name: Database recovery
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'init builds empty tables; complete enables notifications only after a successful silent scan'
+        type: choice
+        options: [status, init, complete]
+        default: status
+permissions:
+  contents: read
+concurrency: {group: slk-live, cancel-in-progress: false}
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r webapp/requirements.txt
+      - name: Run selected recovery action
+        env:
+          RECOVERY_ACTION: ${{ inputs.action }}
+        run: python -m slk.recovery "$RECOVERY_ACTION"
