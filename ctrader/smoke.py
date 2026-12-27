@@ -62,7 +62,8 @@ def check_accounts(accounts, env, settings):
                 print(f"{label}: connected to demo account ({trader['broker']})")
         except Exception as e:
             code = getattr(e, "code", None)
-            print(f"{label}: connection failed ({code or type(e).__name__})")
+            detail = str(e) if isinstance(e, RuntimeError) and str(e).startswith("cTrader token request failed: ") else None
+            print(f"{label}: connection failed ({code or detail or type(e).__name__})")
             failed = True
     return 1 if failed else 0
 
