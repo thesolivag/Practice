@@ -46,7 +46,10 @@ def main():
                 proc=subprocess.run([sys.executable,'-m','slk.bishop_paper','--compute'],input=json.dumps(payload),
                                     text=True,capture_output=True,timeout=60,check=True)
                 result=json.loads(proc.stdout)
-                if 'error' in result:raise RuntimeError('Primary candle/engine validation failed for '+pair)
+                if 'error' in result:
+                    # Compute is offline and returns controlled ValueError messages only.
+                    print(json.dumps({'stage':STAGE,'engine_error':str(result['error'])[:180]}),flush=True)
+                    raise RuntimeError('Primary candle/engine validation failed for '+pair)
                 if 'standalone:' not in result['note'] or 'aligned:' not in result['note']:
                     raise RuntimeError('Both streams were not evaluated')
                 if any(B.notification_mode(r)=='aligned' for r in result['entries']):
