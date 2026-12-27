@@ -98,8 +98,7 @@ jobs:
                   cur.execute("ALTER TABLE kk_alignment_hook_v1 ADD COLUMN IF NOT EXISTS bot_token TEXT NULL")
                   cur.execute("SELECT digest FROM kk_alignment_hook_v1 WHERE id=1")
                   old=cur.fetchone()
-                  if not old or old["digest"]!=digest:
-                      cur.execute("INSERT INTO kk_alignment_hook_v1 (id,digest,bot_token) VALUES(1,%s,%s) ON DUPLICATE KEY UPDATE digest=VALUES(digest),bot_token=VALUES(bot_token)",(digest,token))
+                  cur.execute("INSERT INTO kk_alignment_hook_v1 (id,digest,bot_token) VALUES(1,%s,%s) ON DUPLICATE KEY UPDATE digest=VALUES(digest),bot_token=VALUES(bot_token)",(digest,token))
               stage="Render webhook authentication"
               check=request(target,{"alignment_probe":True},{"X-Telegram-Bot-Api-Secret-Token":secret})
               if check.get("authenticated") is not True:
@@ -114,8 +113,9 @@ jobs:
               if me.get("is_bot") and me.get("username","").replace("_","").isalnum():
                   print("Telegram public bot @"+me["username"])
               print("Verified shared Render webhook")
-              stage="Alignment market scan"
-              tick()
+              if os.environ.get("GITHUB_EVENT_NAME") != "push":
+                  stage="Alignment market scan"
+                  tick()
           except Exception as exc:
               raise SystemExit("Alignment setup failed during "+stage+": "+type(exc).__name__) from None
           print('Subscription scan completed')
