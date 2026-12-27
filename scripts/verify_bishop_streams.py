@@ -4,7 +4,7 @@ import os
 import subprocess
 import sys
 import time
-from datetime import datetime,timezone
+from datetime import datetime,timedelta,timezone
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from slk import db,tenancy,settings,store,bishop_paper as B
@@ -38,8 +38,21 @@ def main():
             for pair in pairs:
                 STAGE='primary_history_'+pair
                 store.update(pair,now,days=40,source='ctrader',feed=feed)
-                payload={'pair':pair,'now':now.isoformat(),'since':datetime.fromtimestamp(start,timezone.utc).isoformat(),
-                         'standalone_since':datetime.fromtimestamp(start,timezone.utc).isoformat(),
+                import pandas as pd
+                frame=store.Pair(pair).frame()
+                known=frame[frame.index+pd.Timedelta(hours=1)<=pd.Timestamp(now)]
+                if known.empty:raise RuntimeError('No completed primary candles available')
+                latest=(known.index[-1]+pd.Timedelta(hours=1)).to_pydatetime()
+                from bishop.v2.aggregation import expected_slots
+                live_ready=next(expected_slots(latest,now.replace(minute=0,second=0,microsecond=0),'H1','fx_ny_v1'),None) is None
+                # Historical validation is never published or offered as a current signal.
+                clock=now if live_ready else latest
+                since=min(datetime.fromtimestamp(start,timezone.utc),clock-timedelta(hours=24))
+                if not live_ready:
+                    print(json.dumps({'stage':'broker_data_hold','pair':pair,'latest_observed_closed_hour':latest.isoformat(),
+                                      'requested_as_of':now.isoformat(),'new_live_signals_deferred':True}),flush=True)
+                payload={'pair':pair,'now':clock.isoformat(),'since':since.isoformat(),
+                         'standalone_since':since.isoformat(),
                          'existing':[],'confirmed_biases':[],'new_entries':True}
                 STAGE='bishop_engine_'+pair
                 before=time.monotonic()
@@ -56,7 +69,9 @@ def main():
                     raise RuntimeError('Aligned entry bypassed the KK bias gate')
                 print(json.dumps({'stage':'primary_feed_engine','pair':pair,
                     'standalone_stream_evaluated':True,'aligned_gate_checked':True,
-                    'fresh_standalone_candidates':sum(B.notification_mode(r)=='standalone' for r in result['entries']),
+                    'validation_scope':'current_closed_data' if live_ready else 'historical_closed_data',
+                    'current_candles_ready':live_ready,
+                    'offline_standalone_candidates':sum(B.notification_mode(r)=='standalone' for r in result['entries']),
                     'seconds':round(time.monotonic()-before,2),'note':result['note'],
                     'signals_published_by_verification':0,'orders_submitted':0}),flush=True)
         finally:store.close_feed()
