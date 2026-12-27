@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from slk import db, live
+from slk import db, live, tenancy
 from slk.entry import DEFAULT, _Pair, paper_track, simulate
 from slk.story import DEFAULT as STORY_DEFAULT
 
@@ -217,11 +217,11 @@ def test_main_tracks_and_alerts_once(monkeypatch, tmp_path):
     monkeypatch.setattr(live, "compute_all", lambda jobs: [{"pair": "EURUSD", "rows": [], "entries": []}])
     monkeypatch.setattr(live, "datetime", type("D", (datetime,), {"now": classmethod(
         lambda cls, tz=None: datetime(2026, 10, 12, 8, 7, tzinfo=tz))}))
-    assert live.main([]) == 0 and runs[1]["ok"]
+    assert live.main([], _profile=tenancy.owner_id(), _snapshot=settings, _watch_pairs=["EURUSD"]) == 0 and runs[1]["ok"]
     assert ents[5]["status"] == "TP1_HIT" and ents[5]["result_r"] == 1.6
     hits = [t for t in sent if "TP1 hit" in t]
     assert len(hits) == 1 and hits[0].startswith("KK · PAPER | ✅ TP1 hit · EURUSD H1 BUY · +1.6R")
-    assert live.main([]) == 0 and len([t for t in sent if "TP1 hit" in t]) == 1
+    assert live.main([], _profile=tenancy.owner_id(), _snapshot=settings, _watch_pairs=["EURUSD"]) == 0 and len([t for t in sent if "TP1 hit" in t]) == 1
 
 
 def test_main_ignores_forming_hour(monkeypatch, tmp_path):
@@ -237,7 +237,7 @@ def test_main_ignores_forming_hour(monkeypatch, tmp_path):
     monkeypatch.setattr(live, "compute_all", lambda jobs: [{"pair": "EURUSD", "rows": [], "entries": []}])
     monkeypatch.setattr(live, "datetime", type("D", (datetime,), {"now": classmethod(
         lambda cls, tz=None: datetime(2026, 10, 12, 4, 30, tzinfo=tz))}))
-    assert live.main([]) == 0 and ents[5]["status"] == "TRIGGERED" and not any("Stop hit" in t for t in sent)
+    assert live.main([], _profile=tenancy.owner_id(), _snapshot={"pairs":"EURUSD"}, _watch_pairs=["EURUSD"]) == 0 and ents[5]["status"] == "TRIGGERED" and not any("Stop hit" in t for t in sent)
 
 
 # ------------------------------------------------------------------ migration
