@@ -116,6 +116,7 @@ jobs:
               if me.get("is_bot") and me.get("username","").replace("_","").isalnum():
                   print("Telegram public bot @"+me["username"])
               print("Verified shared Render webhook")
+              # A config push applies safe subscription and webhook migrations; do not fetch candles here.
               if os.environ.get("GITHUB_EVENT_NAME") != "push":
                   stage="Alignment market scan"
                   tick()
