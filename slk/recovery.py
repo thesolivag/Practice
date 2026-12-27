@@ -82,7 +82,9 @@ def main():
         db.apply_schema()
         from slk import bishop_rr,bishop_flow,ai_review,demo_execution
         from webapp.demo_review import SCHEMA
-        for statement in [bishop_rr.SCHEMA,bishop_flow.SCHEMA,demo_execution.REGISTRY,*SCHEMA.split(';')]:
+        from webapp.alignment_routes import SCHEMA as ALIGNMENT_SCHEMA
+        for statement in [bishop_rr.SCHEMA,bishop_flow.SCHEMA,demo_execution.REGISTRY,
+                          *SCHEMA.split(';'),*ALIGNMENT_SCHEMA]:
             if statement.strip():db.execute(statement)
         ai_review.init_db()
         print('Schema initialized. Recovery is muted; settings and broker access still need verification.')
