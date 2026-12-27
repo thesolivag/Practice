@@ -17,8 +17,10 @@ SCHEMA = (
     """CREATE TABLE IF NOT EXISTS kk_alignment_subscribers_v1 (
         uid BIGINT PRIMARY KEY,
         prefs TEXT NOT NULL,
-        last_update BIGINT NOT NULL DEFAULT -1
+        last_update BIGINT NOT NULL DEFAULT -1,
+        updated TIMESTAMP NULL
     )""",
+    "ALTER TABLE kk_alignment_subscribers_v1 ADD COLUMN IF NOT EXISTS updated TIMESTAMP NULL",
     """CREATE TABLE IF NOT EXISTS kk_alignment_hook_v1 (
         id INTEGER PRIMARY KEY,
         digest CHAR(64) NOT NULL,
