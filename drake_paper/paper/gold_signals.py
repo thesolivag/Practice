@@ -578,11 +578,20 @@ def summary(ds, f1, d, D, now_t, h, st):
 
 # ------------------------------------------------------------------ state
 def load_state():
-    return json.load(open(STATE)) if os.path.exists(STATE) else {"sent": []}
+    db = _database()
+    if db:
+        rows = db.query("SELECT payload FROM drake_paper_state WHERE id=1")
+        if rows:
+            return json.loads(rows[0]["payload"])
+    state = json.load(open(STATE)) if os.path.exists(STATE) else {"sent": []}
+    if db:
+        save_state_db(state)  # one-time import of the Git-backed paper state
+    return state
 
 
 def save_state(st, push):
     st["sent"] = st["sent"][-400:]
+    save_state_db(st)
     json.dump(st, open(STATE, "w"), indent=0)
     if not push:
         return
