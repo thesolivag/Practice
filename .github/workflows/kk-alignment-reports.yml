@@ -72,6 +72,7 @@ jobs:
                   return json.load(r)
           def telegram(method,data=None):
               return request("https://api.telegram.org/bot"+token+"/"+method,data)["result"]
+          stage="Render readiness"
           try:
               for attempt in range(12):
                   try:
@@ -83,22 +84,27 @@ jobs:
                       time.sleep(10)
               if ready.get("handler")!="kk-alignment-v1":
                   raise RuntimeError("Unexpected handler")
+              stage="Telegram webhook ownership"
               current=telegram("getWebhookInfo")["url"]
               if current and current!=target:
                   raise SystemExit("Refusing to change an unrelated webhook")
               secret=hmac.new(token.encode(),b"kk-alignment-telegram-webhook-v1",hashlib.sha256).hexdigest()
               digest=hashlib.sha256(secret.encode()).hexdigest()
+              stage="PostgreSQL subscriber initialization"
               initialize()
+              stage="PostgreSQL webhook secret initialization"
               with closing(db.connect()) as conn, conn.cursor() as cur:
                   cur.execute("CREATE TABLE IF NOT EXISTS kk_alignment_hook_v1 (id INT PRIMARY KEY,digest CHAR(64) NOT NULL)")
                   cur.execute("SELECT digest FROM kk_alignment_hook_v1 WHERE id=1")
                   old=cur.fetchone()
                   if not old or old["digest"]!=digest:
                       cur.execute("INSERT INTO kk_alignment_hook_v1 VALUES(1,%s) ON DUPLICATE KEY UPDATE digest=VALUES(digest)",(digest,))
+              stage="Render webhook authentication"
               check=request(target,{"alignment_probe":True},{"X-Telegram-Bot-Api-Secret-Token":secret})
               if check.get("authenticated") is not True:
                   raise SystemExit("Webhook authentication failed")
               if not current or not old or old["digest"]!=digest:
+                  stage="Telegram webhook registration"
                   if not telegram("setWebhook",{"url":target,"secret_token":secret,"allowed_updates":["message","callback_query"],"max_connections":1}):
                       raise SystemExit("Telegram declined webhook")
               if telegram("getWebhookInfo")["url"]!=target:
@@ -107,8 +113,9 @@ jobs:
               if me.get("is_bot") and me.get("username","").replace("_","").isalnum():
                   print("Telegram public bot @"+me["username"])
               print("Verified shared Render webhook")
+              stage="Alignment market scan"
               tick()
           except Exception as exc:
-              raise SystemExit("Scan failed: "+type(exc).__name__) from None
+              raise SystemExit("Alignment setup failed during "+stage+": "+type(exc).__name__) from None
           print('Subscription scan completed')
           PY
