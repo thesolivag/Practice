@@ -27,6 +27,8 @@ def connection_environment(source: dict[str, str], temp_dir: Path) -> tuple[dict
 
     query = parse_qs(uri.query)
     env = os.environ.copy()
+    for secret_name in ("DATABASE_URL", "DATABASE_CA", "DB_BACKUP_PASSPHRASE"):
+        env.pop(secret_name, None)
     env.update({
         "PGHOST": uri.hostname,
         "PGPORT": str(uri.port or 5432),
@@ -81,27 +83,36 @@ def create_backup(output_dir: Path, source: dict[str, str] | None = None) -> Pat
     output_dir = output_dir.resolve()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     encrypted = output_dir / f"slk-postgres-{stamp}.dump.gpg"
-    with tempfile.TemporaryDirectory(prefix="slk-pg-backup-") as temp:
-        temp_path = Path(temp)
-        env, _ = connection_environment(source, temp_path)
-        clear_dump = temp_path / "database.dump"
-        _run(["pg_dump", "--format=custom", "--no-owner", "--no-acl", "--file", str(clear_dump)], env=env)
-        if not clear_dump.is_file() or clear_dump.stat().st_size < 128:
-            raise RuntimeError("pg_dump produced an empty or incomplete archive")
-        _run(["pg_restore", "--list", str(clear_dump)], env=env)
+    try:
+        with tempfile.TemporaryDirectory(prefix="slk-pg-backup-") as temp:
+            temp_path = Path(temp)
+            env, _ = connection_environment(source, temp_path)
+            clear_dump = temp_path / "database.dump"
+            _run(["pg_dump", "--format=custom", "--no-owner", "--no-acl", "--file", str(clear_dump)], env=env)
+            if not clear_dump.is_file() or clear_dump.stat().st_size < 128:
+                raise RuntimeError("pg_dump produced an empty or incomplete archive")
+            _run(["pg_restore", "--list", str(clear_dump)], env=env)
 
-        gpg = ["gpg", "--batch", "--yes", "--pinentry-mode", "loopback", "--passphrase-fd", "0"]
-        _run(gpg + ["--symmetric", "--cipher-algo", "AES256", "--output", str(encrypted), str(clear_dump)],
-             env=env, stdin=passphrase.encode("utf-8"))
-        if not encrypted.is_file() or encrypted.stat().st_size < 128:
-            raise RuntimeError("GPG produced an empty encrypted backup")
+            gpg = ["gpg", "--batch", "--yes", "--pinentry-mode", "loopback", "--passphrase-fd", "0"]
+            secret_input = passphrase.encode("utf-8") + b"\n"
+            _run(gpg + ["--symmetric", "--cipher-algo", "AES256", "--output", str(encrypted), str(clear_dump)],
+                 env=env, stdin=secret_input)
+            if not encrypted.is_file() or encrypted.stat().st_size < 128:
+                raise RuntimeError("GPG produced an empty encrypted backup")
 
-        restored = temp_path / "verified.dump"
-        _run(gpg + ["--decrypt", "--output", str(restored), str(encrypted)],
-             env=env, stdin=passphrase.encode("utf-8"))
-        _run(["pg_restore", "--list", str(restored)], env=env)
+            restored = temp_path / "verified.dump"
+            _run(gpg + ["--decrypt", "--output", str(restored), str(encrypted)],
+                 env=env, stdin=secret_input)
+            _run(["pg_restore", "--list", str(restored)], env=env)
+    except Exception:
+        encrypted.unlink(missing_ok=True)
+        raise
 
-    digest = hashlib.sha256(encrypted.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with encrypted.open("rb") as cipher:
+        for chunk in iter(lambda: cipher.read(1024 * 1024), b""):
+            digest.update(chunk)
+    digest = digest.hexdigest()
     checksum = encrypted.with_suffix(encrypted.suffix + ".sha256")
     checksum.write_text(f"{digest}  {encrypted.name}\n", encoding="ascii")
     checksum.chmod(0o600)

@@ -1,3 +1,4 @@
+import hashlib
 import subprocess
 
 import pytest
@@ -53,11 +54,13 @@ def test_encrypted_backup_round_trips_and_keeps_plain_dump_temporary(tmp_path, m
     })
     assert created.suffix == ".gpg"
     assert created.read_bytes() == b"encrypted" * 32
-    assert created.with_suffix(".gpg.sha256").read_text().startswith(" ") is False
+    checksum = created.with_suffix(".gpg.sha256").read_text().split()
+    assert checksum == [hashlib.sha256(b"encrypted" * 32).hexdigest(), created.name]
     assert sorted(p.name for p in out.iterdir()) == sorted([created.name, created.name + ".sha256"])
     assert len([x for x in seen if x[0][0] == "pg_restore"]) == 2
-    assert all(x[2] == b"random-password-manager-secret-123456" for x in seen if x[0][0] == "gpg")
+    assert all(x[2] == b"random-password-manager-secret-123456\n" for x in seen if x[0][0] == "gpg")
     assert all(x[1]["PGSSLMODE"] == "require" for x in seen)
+    assert all("DB_BACKUP_PASSPHRASE" not in x[1] and "DATABASE_URL" not in x[1] for x in seen)
 
 
 def test_backup_requires_a_long_encryption_secret_before_dump(tmp_path, monkeypatch):
