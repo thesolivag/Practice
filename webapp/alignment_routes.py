@@ -8,6 +8,27 @@ from slk import db
 
 router = APIRouter()
 TABLE = "kk_alignment_subscribers_v1"
+# The standalone alignment bot stores preferences and webhook verification in the
+# same PostgreSQL database as the Mini App. Keep these definitions here so both
+# Render startup and the recovery job initialize the exact tables the webhook uses.
+SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS kk_alignment_subscribers_v1 (
+        uid BIGINT PRIMARY KEY,
+        prefs TEXT NOT NULL,
+        last_update BIGINT NOT NULL DEFAULT -1
+    )""",
+    """CREATE TABLE IF NOT EXISTS kk_alignment_hook_v1 (
+        id INTEGER PRIMARY KEY,
+        digest CHAR(64) NOT NULL
+    )""",
+)
+
+
+def init_db():
+    for statement in SCHEMA:
+        db.execute(statement)
+
+
 AVAILABLE = ['AUDCAD', 'AUDCHF', 'AUDJPY', 'AUDNZD', 'AUDUSD', 'CADCHF', 'CADJPY', 'CHFJPY', 'EURAUD', 'EURCAD', 'EURCHF', 'EURGBP', 'EURJPY', 'EURNZD', 'EURUSD', 'GBPAUD', 'GBPCAD', 'GBPCHF', 'GBPJPY', 'GBPNZD', 'GBPUSD', 'NZDCAD', 'NZDCHF', 'NZDJPY', 'NZDUSD', 'USDCAD', 'USDCHF', 'USDJPY', 'XAGUSD', 'XAUUSD']
 FRAMES = ("W", "D", "H4")
 HELP = """KK alignment
