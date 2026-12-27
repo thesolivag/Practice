@@ -555,6 +555,66 @@ def events(D, d, now_t, memo=None):
     return ev
 
 
+def _database():
+    """Use PostgreSQL for durable paper state; keep replay's /tmp ledger isolated."""
+    if not os.environ.get("DATABASE_URL") or os.path.abspath(LEDGER).startswith("/tmp/"):
+        return None
+    from slk import db, recovery
+    global _DB_READY
+    if not _DB_READY:
+        for statement in recovery.DRAKE_SCHEMA:
+            db.execute(statement)
+        _DB_READY = True
+    return db
+
+
+_DB_READY = False
+LEDGER_COLS = ("day", "filter_dir", "filt_side", "filt_r_1to1", "filt_r_1to2", "his_attempts", "his_units")
+
+
+def load_ledger():
+    db = _database()
+    if db:
+        rows = db.query("SELECT day,filter_dir,filt_side,filt_r_1to1,filt_r_1to2,his_attempts,his_units "
+                        "FROM drake_paper_ledger ORDER BY day")
+        if rows:
+            return pd.DataFrame(rows, columns=LEDGER_COLS)
+    if os.path.exists(LEDGER):
+        frame = pd.read_csv(LEDGER)
+        if db and not frame.empty:
+            save_ledger(frame, db)
+        return frame
+    return pd.DataFrame(columns=LEDGER_COLS)
+
+
+def save_ledger(frame, db=None):
+    db = db if db is not None else _database()
+    frame.to_csv(LEDGER, index=False)
+    if not db:
+        return
+    sql = ("INSERT INTO drake_paper_ledger "
+           "(day,filter_dir,filt_side,filt_r_1to1,filt_r_1to2,his_attempts,his_units) "
+           "VALUES (%s,%s,%s,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE "
+           "filter_dir=VALUES(filter_dir),filt_side=VALUES(filt_side),"
+           "filt_r_1to1=VALUES(filt_r_1to1),filt_r_1to2=VALUES(filt_r_1to2),"
+           "his_attempts=VALUES(his_attempts),his_units=VALUES(his_units)")
+    for row in frame.to_dict("records"):
+        vals = []
+        for key in LEDGER_COLS:
+            value = row.get(key)
+            vals.append(None if pd.isna(value) else value)
+        db.execute(sql, vals)
+
+
+def save_state_db(state):
+    db = _database()
+    if not db:
+        return
+    payload = json.dumps(state, separators=(",", ":"))
+    db.execute("INSERT INTO drake_paper_state (id,payload,updated_at) VALUES (1,%s,CURRENT_TIMESTAMP) "
+               "ON DUPLICATE KEY UPDATE payload=VALUES(payload),updated_at=CURRENT_TIMESTAMP", (payload,))
+
+
 def summary(ds, f1, d, D, now_t, h, st):
     f2 = live_trades(D, d, dict(FILT, tp_r=2.0), now_t) if f1 else []
     fr1 = f1[0]["r"] if f1 else None
@@ -563,9 +623,9 @@ def summary(ds, f1, d, D, now_t, h, st):
     row = dict(day=ds, filter_dir=int(D.D.loc[d]["mss07"]) if d in D.D.index else 0,
                filt_side=f1[0]["side"] if f1 else 0, filt_r_1to1=fr1, filt_r_1to2=fr2,
                his_attempts=len(h), his_units=round(hu, 3))
-    L = pd.read_csv(LEDGER) if os.path.exists(LEDGER) else pd.DataFrame(columns=list(row))
+    L = load_ledger()
     L = pd.concat([L[L.day != ds], pd.DataFrame([row])]).sort_values("day")
-    L.to_csv(LEDGER, index=False)
+    save_ledger(L)
     f = L.dropna(subset=["filt_r_1to1"])
     tot = (f"Running total since start ({len(L)} days):\n"
            f"FILTER: {len(f)} trades, {100 * (f.filt_r_1to1 > 0).mean() if len(f) else 0:.0f}% win, "
