@@ -65,12 +65,14 @@ remain archived separately.
 
 ## Backups
 
-Use PostgreSQL's `pg_dump` custom format and keep the result in private storage.
-A dump includes private settings and possibly broker OAuth tokens: do **not**
-commit it to this repository or upload an unencrypted dump as a public Actions
-artifact. Verify a restore into a separate empty database before relying on it.
-A private automatic backup destination is still needed; this change does not
-claim to provide off-site backups or bypass the Aiven plan limits.
+The `Weekend PostgreSQL backup` workflow runs Sunday at 03:00 Africa/Lagos and
+supports manual runs. It uploads an encrypted `pg_dump` artifact with a 90-day
+retention window; set `DB_BACKUP_PASSPHRASE` in Actions secrets before the first
+run. The dump includes private settings and may include broker tokens, so do not
+upload a clear dump or commit it to this public repository. Download artifacts
+to separate storage for longer retention. Restore and verification steps are in
+[`POSTGRES_BACKUPS.md`](POSTGRES_BACKUPS.md). This does not bypass Aiven plan
+limits or include PostgreSQL server roles.
 
 ## Validation
 
