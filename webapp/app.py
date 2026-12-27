@@ -213,7 +213,19 @@ def news_calendar(user=Depends(require_user)):
     from datetime import datetime, timezone
     from zoneinfo import ZoneInfo
     vals=S.load(_db(db.get_settings))
-    data=_db(news.calendar,db)
+    try:
+        data=news.calendar(db)
+    except news.CalendarUnavailable:
+        # Keep News usable during a cold start or calendar-provider outage. This
+        # is a feed failure, not a database failure; calendar() already uses a
+        # cached copy whenever one exists.
+        log.warning("economic calendar feed unavailable and no cached calendar exists")
+        data={"events":[],"covered":False,"fetched_at":None,"stale":True,
+              "source":os.environ.get("NEWS_CALENDAR_SOURCE") or "Forex Factory",
+              "source_url":os.environ.get("NEWS_CALENDAR_SOURCE_URL") or "https://www.forexfactory.com/calendar"}
+    except Exception as e:  # noqa: BLE001
+        log.error("economic calendar database operation failed: %s", type(e).__name__)
+        raise HTTPException(status_code=503, detail="database unavailable") from None
     tz=ZoneInfo(vals["display_tz"])
     today=datetime.now(timezone.utc).astimezone(tz).date()
     data["events"]=[e for e in news.selected(data["events"],vals)
