@@ -99,7 +99,9 @@ def ensure_schema():
             with conn.cursor() as cur:
                 source = schema_path().read_text()
                 from demo_review import SCHEMA as DEMO_REVIEW_SCHEMA
-                for stmt in split_sql(source) + tenancy.schema_sql(source) + split_sql(DEMO_REVIEW_SCHEMA):
+                from alignment_routes import SCHEMA as ALIGNMENT_SCHEMA
+                for stmt in (split_sql(source) + tenancy.schema_sql(source)
+                             + split_sql(DEMO_REVIEW_SCHEMA) + list(ALIGNMENT_SCHEMA)):
                     cur.execute(stmt)
                 from slk.db import migrate_global_cursor
                 migrate_global_cursor(cur)
