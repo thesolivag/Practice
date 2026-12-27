@@ -1,7 +1,6 @@
 """Subscriber, alert-only KK alignment worker. Run with python -m slk.alignment_bot."""
 import heapq
 import json
-import re
 import os
 import time
 import urllib.request
@@ -67,8 +66,7 @@ def command(s, message):
                         + last.get("status", "pending") + " " + last.get("at", ""))
         return "\n".join(rows) if pairs else rows[0] + "\nEmpty. Try /add EURUSD"
     if cmd in ("/ADD", "/REMOVE") and args:
-        unknown = ({p for p in args if p not in AVAILABLE and not re.fullmatch(r"[A-Z0-9]{3,15}", p)}
-                   if cmd == "/ADD" else set(args) - set(pairs))
+        unknown = set(args) - set(AVAILABLE if cmd == "/ADD" else pairs)
         if unknown:
             return "No changes. Check /available or /pairs for " + sorted(unknown)[0][:40]
         for p in args:
@@ -281,7 +279,7 @@ def panel(s, action="home"):
         text = "Stop alerts and delete your preferences?"
         row(("Unsubscribe", "stop"), ("Cancel", "home"))
     elif op == "custom":
-        text = "Type /add SYMBOL in the message box, for example /add BTCUSD (BTC also works). The symbol must be available on your IC Markets cTrader account."
+        text = "Type a preset symbol code in the message box, or use /add BTC (BTCUSD)."
     elif op == "help":
         text = HELP
     else:
