@@ -32,6 +32,13 @@ def main(argv=None):
     env = (os.environ.get("CTRADER_ENV") or "demo").lower()
     print(f"cTrader env: {env}")
     settings = tokens.default_settings(strict=args.test_order)
+    accounts = [(label, os.environ.get(key)) for label, key in (
+        ("Kevin King", "CTRADER_KK_ACCOUNT_ID"),
+        ("Bishop standalone", "CTRADER_BISHOP_STANDALONE_ACCOUNT_ID"),
+        ("Bishop aligned", "CTRADER_BISHOP_ALIGNED_ACCOUNT_ID"),
+    ) if os.environ.get(key)]
+    if accounts and not args.test_order:
+        return check_accounts(accounts, env, settings)
     try:
         return run(args, env, settings)
     except CTraderError as e:
@@ -40,6 +47,24 @@ def main(argv=None):
             print("hint: while app 43716 is still 'Submitted' (not 'Active') Spotware may refuse auth; "
                   "otherwise re-issue tokens (ctrader/README.md).")
         return 1
+
+
+
+def check_accounts(accounts, env, settings):
+    """Authenticate each configured demo account without sending any order."""
+    failed = False
+    for label, account_id in accounts:
+        try:
+            with CTraderClient(env=env, account_id=account_id, settings=settings) as c:
+                trader = c.get_trader()
+                if c.account_is_live is not False:
+                    raise RuntimeError("selected account is not verified as demo")
+                print(f"{label}: connected to demo account ({trader['broker']})")
+        except Exception as e:
+            code = getattr(e, "code", None)
+            print(f"{label}: connection failed ({code or type(e).__name__})")
+            failed = True
+    return 1 if failed else 0
 
 
 def run(args, env, settings):
