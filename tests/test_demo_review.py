@@ -3,7 +3,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'webapp'))
 from fastapi import FastAPI,HTTPException
 from fastapi.testclient import TestClient
-from demo_review import register_routes,capture,clean_review
+from demo_review import register_routes,capture,clean_review,classify_demo_outcome
 class DB:
  def __init__(self):self.calls=[];self.rows={};self.reviews=[]
  def execute(self,sql,args):
@@ -40,4 +40,11 @@ class Tests(unittest.TestCase):
    with self.assertRaises(HTTPException):clean_review({'proposed_stop':v})
  def test_unknown_field(self):
   with self.assertRaises(HTTPException):clean_review({'execute':True})
+ def test_closed_outcome_requires_broker_exit_match(self):
+  closed={'status':'CLOSED','close_deals':[{'price':1.12}]}
+  self.assertEqual(classify_demo_outcome(self.s,closed),'TP')
+  self.assertEqual(classify_demo_outcome(self.s,{**closed,'close_deals':[{'price':1.09}]}),'SL')
+  self.assertEqual(classify_demo_outcome(self.s,{**closed,'close_deals':[{'price':1.105}]}),'OTHER')
+  self.assertEqual(classify_demo_outcome(self.s,{'status':'CLOSED'}),'UNKNOWN')
+  self.assertEqual(classify_demo_outcome(self.s,{'status':'OPEN'}),'OPEN')
 if __name__=='__main__':unittest.main()
