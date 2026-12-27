@@ -11,7 +11,10 @@ from slk import db,tenancy,settings,store,bishop_paper as B
 from slk.jobs import feed_lock
 
 
+STAGE='database'
+
 def main():
+    global STAGE
     now=datetime.now(timezone.utc);stamp=int(now.timestamp());uid=tenancy.owner_id()
     repo=B.Repository(db);repo.apply_schema()
     with tenancy.scope(uid):
@@ -30,12 +33,15 @@ def main():
     with feed_lock(db,wait=30) as acquired:
         if not acquired:raise RuntimeError('Broker feed is busy; retry verification')
         try:
+            STAGE='primary_broker_auth'
             feed=store.get_feed()
             for pair in pairs:
+                STAGE='primary_history_'+pair
                 store.update(pair,now,days=40,source='ctrader',feed=feed)
                 payload={'pair':pair,'now':now.isoformat(),'since':datetime.fromtimestamp(start,timezone.utc).isoformat(),
                          'standalone_since':datetime.fromtimestamp(start,timezone.utc).isoformat(),
                          'existing':[],'confirmed_biases':[],'new_entries':True}
+                STAGE='bishop_engine_'+pair
                 before=time.monotonic()
                 proc=subprocess.run([sys.executable,'-m','slk.bishop_paper','--compute'],input=json.dumps(payload),
                                     text=True,capture_output=True,timeout=60,check=True)
@@ -55,5 +61,6 @@ def main():
 if __name__=='__main__':
     try:main()
     except Exception as exc:
-        print('Bishop verification failed: '+type(exc).__name__,flush=True)
+        reason='CONFIGURED_ACCOUNT_NOT_AUTHORIZED' if 'not among the token' in str(exc) else 'TOKEN_REJECTED' if 'ACCESS_TOKEN_INVALID' in str(exc) else type(exc).__name__
+        print(json.dumps({'stage':STAGE,'result':'failed','reason':reason}),flush=True)
         raise SystemExit(1)
