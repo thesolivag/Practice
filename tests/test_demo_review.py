@@ -14,7 +14,7 @@ class DB:
   return 1
  def query(self,sql,args=None):
   if 'FROM settings' in sql:return []
-  if 'demo_review_state' in sql:return []
+  if 'demo_review_state' in sql or 'demo_account_review_state' in sql:return []
   if 'demo_trade_reviews' in sql:return [r for r in self.reviews if r['user_id']==args[0] and r['trade_id']==args[1]]
   return [r for r in self.rows.values() if r['user_id']==args[0] and (len(args)==1 or r['id']==args[1])]
 class Tests(unittest.TestCase):
@@ -48,3 +48,25 @@ class Tests(unittest.TestCase):
   self.assertEqual(classify_demo_outcome(self.s,{'status':'CLOSED'}),'UNKNOWN')
   self.assertEqual(classify_demo_outcome(self.s,{'status':'OPEN'}),'OPEN')
 if __name__=='__main__':unittest.main()
+
+def test_same_broker_position_id_on_different_accounts_is_not_mixed():
+ db=DB()
+ snapshot=dict(pair='EURUSD',side='BUY',entry=1.1,stop=1.09,target=1.12,opened_at='2026-11-27T10:00:00Z',model='continuation',model_version='v1',timeframe='H1',broker_position_id='42',price_tick=.00001)
+ capture(db,7,{'id':'account-a','is_live':False},{**snapshot,'strategy_account':'kk'})
+ capture(db,7,{'id':'account-b','is_live':False},{**snapshot,'strategy_account':'bishop_aligned'})
+ original=db.query
+ def query(sql,args=None):
+  if 'demo_account_review_state' in sql:
+   return [{'account_id':'account-a','broker_position_id':'42','payload':json.dumps({'status':'CLOSED','close_deals':[{'price':1.12}]})},
+           {'account_id':'account-b','broker_position_id':'42','payload':json.dumps({'status':'CLOSED','close_deals':[{'price':1.09}]})}]
+  return original(sql,args)
+ db.query=query
+ app=FastAPI();register_routes(app,lambda:{'id':7},db)
+ result=TestClient(app).get('/api/demo-review/trades').json()
+ assert {r['account_id']:r['outcome'] for r in result['trades']}=={'account-a':'TP','account-b':'SL'}
+ assert len(result['by_entry_type'])==2
+
+
+def test_small_stop_does_not_mislabel_an_sl_as_tp():
+ snapshot={'stop':1.1000,'target':1.1003,'price_tick':.00001}
+ assert classify_demo_outcome(snapshot,{'status':'CLOSED','close_deals':[{'price':1.1000}]})=='SL'

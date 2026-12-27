@@ -22,6 +22,9 @@ jobs:
       CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
       CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
       CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_KK_ACCOUNT_ID: ${{ secrets.CTRADER_KK_ACCOUNT_ID }}
+      CTRADER_BISHOP_STANDALONE_ACCOUNT_ID: ${{ secrets.CTRADER_BISHOP_STANDALONE_ACCOUNT_ID }}
+      CTRADER_BISHOP_ALIGNED_ACCOUNT_ID: ${{ secrets.CTRADER_BISHOP_ALIGNED_ACCOUNT_ID }}
       CTRADER_ENV: demo
       # workflow_dispatch tick=1 is the external hourly scheduler; manual tick=0 stays explicit.
       SLK_HOURLY_TICK: ${{ inputs.tick || '1' }}
@@ -34,5 +37,5 @@ jobs:
           python-version: '3.12'
       - run: pip install -q pandas pymysql "psycopg[binary]>=3.2,<4" 'protobuf>=3.20' requests websocket-client fastapi httpx pytest
       - run: python -m pytest tests/test_demo_execution.py tests/test_demo_review.py tests/test_entry.py -q
-      - run: python -m slk.demo_inspect
-      - run: python -m slk.demo_execution --enable
+      - run: python -m slk.demo_execution --configure
+      - run: python -m slk.demo_execution --check-only

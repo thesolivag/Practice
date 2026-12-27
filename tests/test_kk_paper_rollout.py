@@ -5,10 +5,11 @@ import numpy as np
 from slk import demo_execution, entry, kk_paper, live
 
 
-def test_paper_mode_blocks_demo_worker_before_any_database_call(monkeypatch):
+def test_unconfigured_demo_worker_never_sends_orders(monkeypatch):
     def fail(*args, **kwargs):
         raise AssertionError("paper rollout reached demo database or broker")
 
+    monkeypatch.setattr(demo_execution, "account_routes", lambda: {})
     monkeypatch.setattr(demo_execution.db, "execute", fail)
     monkeypatch.setattr(demo_execution, "CTraderClient", fail)
     demo_execution.run(enable=True)

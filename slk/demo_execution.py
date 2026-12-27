@@ -3,7 +3,7 @@
 Every submission is claimed durably before sending. Unknown submission results
 are never retried automatically. Broker demo identity is checked on every run.
 """
-import argparse,json,math,os,time
+import argparse,hashlib,json,math,os,time
 from datetime import datetime,timedelta,timezone
 from slk import db,tenancy,kk_paper
 from ctrader.client import CTraderClient
@@ -15,10 +15,10 @@ REGISTRY='''CREATE TABLE IF NOT EXISTS demo_execution_orders (
  client_id VARCHAR(64) PRIMARY KEY, entry_id BIGINT NOT NULL, pair VARCHAR(32) NOT NULL,
  state VARCHAR(32) NOT NULL, plan LONGTEXT NOT NULL, updated_at BIGINT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'''
-STATE='''CREATE TABLE IF NOT EXISTS demo_review_state (
- user_id BIGINT NOT NULL, broker_position_id VARCHAR(64) NOT NULL,
+STATE='''CREATE TABLE IF NOT EXISTS demo_account_review_state (
+ user_id BIGINT NOT NULL, account_id VARCHAR(64) NOT NULL, broker_position_id VARCHAR(64) NOT NULL,
  payload LONGTEXT NOT NULL, updated_at BIGINT NOT NULL,
- PRIMARY KEY(user_id,broker_position_id)
+ PRIMARY KEY(user_id,account_id,broker_position_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'''
 
 def config():
@@ -55,7 +55,7 @@ def chart_context(c,pair,now):
 def reconcile(c,uid,now):
  c.get_symbols()
  positions=c.get_positions();orders=c.get_orders()
- registry={r['client_id']:r for r in db.query('SELECT * FROM demo_execution_orders')}
+ registry={r['client_id']:r for r in db.query('SELECT * FROM demo_execution_orders') if str(json.loads(r['plan']).get('account_id'))==str(c.account_id)}
  for p in positions:
   key=p.get('comment') or p.get('label');r=registry.get(key)
   if not r:continue
@@ -64,18 +64,18 @@ def reconcile(c,uid,now):
   charts={};error=None
   try:charts=chart_context(c,pair,now)
   except Exception as e:error=type(e).__name__
-  snap=dict(pair=pair,side=p['side'],entry=p['price'],stop=plan['stop'],target=plan['target'],opened_at=datetime.fromtimestamp(p['open_time']/1000,timezone.utc).isoformat(),model=plan['model'],model_version=plan['model_version'],timeframe=plan['timeframe'],broker_position_id=str(p['position_id']),candles=charts,source_entry_id=plan['entry_id'],stop_reason=plan['stop_reason'],entry_reason='Kevin continuation/confirmed QM reaction; provisional model',price_basis='BID')
+  snap=dict(pair=pair,side=p['side'],entry=p['price'],stop=plan['stop'],target=plan['target'],opened_at=datetime.fromtimestamp(p['open_time']/1000,timezone.utc).isoformat(),model=plan['model'],strategy_account=plan.get('route'),model_version=plan['model_version'],timeframe=plan['timeframe'],broker_position_id=str(p['position_id']),candles=charts,source_entry_id=plan['entry_id'],price_tick=plan.get('price_tick'),stop_reason=plan['stop_reason'],entry_reason='Kevin continuation/confirmed QM reaction; provisional model',price_basis='BID')
   capture(db,uid,{'id':c.account_id,'is_live':c.account_is_live},snap)
   state={'status':'OPEN','broker_stop':p['stop_loss'],'broker_target':p['take_profit'],'candles':charts,'chart_error':error,'checked_at':int(now.timestamp())}
-  db.execute('INSERT INTO demo_review_state (user_id,broker_position_id,payload,updated_at) VALUES (%s,%s,%s,%s) ON DUPLICATE KEY UPDATE payload=VALUES(payload),updated_at=VALUES(updated_at)',(uid,str(p['position_id']),json.dumps(state),int(now.timestamp())))
+  db.execute('INSERT INTO demo_account_review_state (user_id,account_id,broker_position_id,payload,updated_at) VALUES (%s,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE payload=VALUES(payload),updated_at=VALUES(updated_at)',(uid,str(c.account_id),str(p['position_id']),json.dumps(state),int(now.timestamp())))
   db.execute('UPDATE demo_execution_orders SET state=%s,updated_at=%s WHERE client_id=%s',('FILLED',int(now.timestamp()),key))
  openids={str(p['position_id']) for p in positions}
- for r in db.query('SELECT broker_position_id,payload FROM demo_review_state WHERE user_id=%s',(uid,)):
+ for r in db.query('SELECT broker_position_id,payload FROM demo_account_review_state WHERE user_id=%s AND account_id=%s',(uid,str(c.account_id))):
   if r['broker_position_id'] not in openids:
    state=json.loads(r['payload'])
    if state.get('status')=='CLOSED':continue
    state.update(status='NOT_OPEN_REQUIRES_DEAL_RECONCILIATION',checked_at=int(now.timestamp()))
-   db.execute('UPDATE demo_review_state SET payload=%s,updated_at=%s WHERE user_id=%s AND broker_position_id=%s',(json.dumps(state),int(now.timestamp()),uid,r['broker_position_id']))
+   db.execute('UPDATE demo_account_review_state SET payload=%s,updated_at=%s WHERE user_id=%s AND account_id=%s AND broker_position_id=%s',(json.dumps(state),int(now.timestamp()),uid,str(c.account_id),r['broker_position_id']))
  reconcile_deals(c,uid,now,registry)
  for order in orders:
   key=order.get('client_order_id')
@@ -104,77 +104,171 @@ def reconcile_deals(c,uid,now,registry):
   charts={}
   try:charts=chart_context(c,plan['pair'],now)
   except Exception:pass
-  capture(db,uid,{'id':c.account_id,'is_live':False},dict(pair=plan['pair'],side=plan['side'],entry=fill,stop=plan['stop'],target=plan['target'],opened_at=datetime.fromtimestamp(min(d.executionTimestamp for d in opens)/1000,timezone.utc).isoformat(),model=plan['model'],model_version=plan['model_version'],timeframe=plan['timeframe'],broker_position_id=str(pid),candles=charts,source_entry_id=plan['entry_id'],stop_reason=plan['stop_reason']))
+  capture(db,uid,{'id':c.account_id,'is_live':False},dict(pair=plan['pair'],side=plan['side'],entry=fill,stop=plan['stop'],target=plan['target'],opened_at=datetime.fromtimestamp(min(d.executionTimestamp for d in opens)/1000,timezone.utc).isoformat(),model=plan['model'],strategy_account=plan.get('route'),model_version=plan['model_version'],timeframe=plan['timeframe'],broker_position_id=str(pid),candles=charts,source_entry_id=plan['entry_id'],price_tick=plan.get('price_tick'),stop_reason=plan['stop_reason']))
   gross=sum(d.closePositionDetail.grossProfit/(10**digits(d.closePositionDetail)) for d in closes)
   state=dict(status='CLOSED',checked_at=int(now.timestamp()),gross_pnl=gross,closed_at=max(d.executionTimestamp for d in closes)//1000,candles=charts,
              close_deals=[{'id':d.dealId,'price':d.executionPrice,'volume':d.closePositionDetail.closedVolume,'commission':d.commission/(10**digits(d))} for d in closes],
              deals=[{'id':d.dealId,'price':d.executionPrice,'volume':d.filledVolume,'commission':d.commission/(10**digits(d))} for d in opens+closes])
-  db.execute('INSERT INTO demo_review_state (user_id,broker_position_id,payload,updated_at) VALUES (%s,%s,%s,%s) ON DUPLICATE KEY UPDATE payload=VALUES(payload),updated_at=VALUES(updated_at)',(uid,str(pid),json.dumps(state),int(now.timestamp())))
+  db.execute('INSERT INTO demo_account_review_state (user_id,account_id,broker_position_id,payload,updated_at) VALUES (%s,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE payload=VALUES(payload),updated_at=VALUES(updated_at)',(uid,str(c.account_id),str(pid),json.dumps(state),int(now.timestamp())))
   db.execute('UPDATE demo_execution_orders SET state=%s,updated_at=%s WHERE client_id=%s',('CLOSED',int(now.timestamp()),record['client_id']))
 
 
-def run(enable=False):
+ROUTES = {
+ 'kk': 'CTRADER_KK_ACCOUNT_ID',
+ 'bishop_standalone': 'CTRADER_BISHOP_STANDALONE_ACCOUNT_ID',
+ 'bishop_aligned': 'CTRADER_BISHOP_ALIGNED_ACCOUNT_ID',
+}
+ROUTE_KEY = 'demo_strategy_accounts_v1'
+
+
+def account_routes():
+ raw=db.get_setting(ROUTE_KEY)
+ if not raw:return {}
+ routes=json.loads(raw)
+ if set(routes)!=set(ROUTES):raise ValueError('Complete three-account demo registry required')
+ ids=[]
+ for route,value in routes.items():
+  if not isinstance(value,dict) or not str(value.get('account_id','')).isdigit():raise ValueError('Invalid demo account registry')
+  if float(value.get('risk_pct',0))!=1.0:raise ValueError('Demo risk must be 1 percent')
+  if not value.get('enabled_at'):raise ValueError('Demo activation time required')
+  ids.append(str(value['account_id']))
+ if len(set(ids))!=len(ids):raise ValueError('Each strategy requires its own demo account')
+ return routes
+
+
+def configure_accounts():
+ """Validate all three IDs first, then atomically persist routes. Opens no orders."""
+ from ctrader.tokens import default_settings,_oauth_lock
+ settings=default_settings(strict=True)
+ routes={};seen=set();now=datetime.now(timezone.utc).isoformat()
+ for route,key in ROUTES.items():
+  configured=os.environ.get(key,'').strip()
+  if not configured or not configured.isdigit():raise ValueError('Missing or invalid '+key)
+  with CTraderClient(env='demo',account_id=configured,settings=settings) as c:
+   trader=c.get_trader()
+   if c.account_is_live is not False:raise ValueError('Demo account required')
+   ident=str(c.account_id)
+   if ident in seen:raise ValueError('Three distinct demo accounts required')
+   seen.add(ident)
+   routes[route]={'account_id':ident,'login':str(trader['login']),'risk_pct':1.0,'max_open':1,'enabled_at':now}
+ old=account_routes()
+ for route,value in routes.items():
+  if str(old.get(route,{}).get('account_id'))==value['account_id']:
+   value['enabled_at']=old[route]['enabled_at']
+ with _oauth_lock(settings) as conn:
+  try:
+   conn.begin()
+   with conn.cursor() as cur:
+    for key,value in ((ROUTE_KEY,json.dumps(routes)),('demo_execution_enabled','on')):
+     cur.execute('INSERT INTO settings(k,v) VALUES(%s,%s) ON DUPLICATE KEY UPDATE v=VALUES(v)',(key,value))
+   conn.commit()
+  except Exception:conn.rollback();raise
+ print(json.dumps({'configured':list(routes),'risk_pct_each':1.0,'orders_submitted':0}),flush=True)
+ return routes
+
+
+def candidates(route,config,now,uid):
+ """Only new, still-pending signals after this account's activation may be submitted."""
+ start=datetime.fromisoformat(config['enabled_at']).astimezone(timezone.utc)
+ start=max(start,now-timedelta(hours=2))
+ if route=='kk':
+  rows=db.query("SELECT * FROM entries WHERE status='PENDING' AND created_at>=%s ORDER BY created_at,id LIMIT 100",(start.replace(tzinfo=None),))
+  for row in rows:
+   if not db.query("SELECT id FROM bias WHERE id=%s AND status='CONFIRMED' AND no_trade=0",(row['bias_id'],)):continue
+   yield {**row,'source_id':'kk:'+str(row['id']),'source_entry_id':row['id']}
+ else:
+  from . import bishop_paper
+  rows=db.query("SELECT signal_id,payload FROM bishop_app_entries WHERE user_id=%s AND status='PENDING' AND created_at>=%s ORDER BY created_at,signal_id LIMIT 100",(uid,int(start.timestamp())))
+  mode='aligned' if route=='bishop_aligned' else 'standalone'
+  for record in rows:
+   raw=json.loads(record['payload'])
+   if bishop_paper.notification_mode(raw)!=mode or bishop_paper.display_status(raw)!='PENDING':continue
+   row=bishop_paper.public_entry(raw)
+   if not row['source'].startswith('ctrader:'):continue
+   yield {**row,'source_id':'bishop:'+record['signal_id'],'source_entry_id':record['signal_id']}
+
+
+def client_key(route,account_id,source_id):
+ return 'slkd-'+hashlib.sha256((route+':'+str(account_id)+':'+source_id).encode()).hexdigest()[:40]
+
+
+def submit_candidates(c,route,config,positions,orders,now,uid):
+ maximum=int(config.get('max_open',1))
+ if not 1<=maximum<=10:raise ValueError('Invalid demo exposure limit')
+ if len(positions)+len(orders)>=maximum:return
+ pending=db.query("SELECT plan FROM demo_execution_orders WHERE state='SUBMITTING'")
+ if any(str(json.loads(r['plan']).get('account_id'))==str(c.account_id) for r in pending):
+  print(route+': uncertain earlier submission blocks new exposure',flush=True);return
+ if route=='kk' and not db.get_setting('demo_policy_ready_at'):
+  print(route+': awaiting structural-stop scan',flush=True);return
+ trader=c.get_trader()
+ light=c.request(oa.ProtoOASymbolsListReq(ctidTraderAccountId=c.account_id)).symbol
+ for row in candidates(route,config,now,uid):
+  from . import instruments
+  if instruments.is_deriv(row['pair']):continue
+  key=client_key(route,c.account_id,row['source_id'])
+  if db.query('SELECT client_id FROM demo_execution_orders WHERE client_id=%s',(key,)):continue
+  try:
+   info=c.symbol(row['pair']);side=row['side']
+   entry=round(float(row['entry']),info['digits']);stop=round(float(row['stop']),info['digits']);target=round(float(row['tp2']),info['digits'])
+   if side not in ('BUY','SELL') or not all(math.isfinite(v) and v>0 for v in (entry,stop,target)):continue
+   if not (stop<entry<target if side=='BUY' else target<entry<stop):continue
+   bid,ask=c.get_spot(row['pair'])
+   if not (entry<ask if side=='BUY' else entry>bid):continue
+   symbol=next(s for s in light if s.symbolId==info['symbol_id'])
+   conversion=quote_conversion(c,light,symbol.quoteAssetId,trader['deposit_asset_id'])
+   volume=sized_volume(trader['balance'],config['risk_pct'],entry,stop,info,conversion)
+   if volume<=0:continue
+  except Exception as exc:
+   print(route+': candidate unavailable ('+type(exc).__name__+')',flush=True);continue
+  plan=dict(entry_id=row['source_entry_id'],source_id=row['source_id'],route=route,account_id=str(c.account_id),pair=row['pair'],side=side,entry=entry,stop=stop,target=target,timeframe=row['tf'],model=row['model'],model_version=os.environ.get('GITHUB_SHA','unknown'),stop_reason='Frozen source signal stop',price_tick=10.0**-info['digits'],volume=volume,risk_pct=config['risk_pct'])
+  # Persist before send. Any ambiguous result remains blocked until reconciled.
+  db.execute('INSERT INTO demo_execution_orders (client_id,entry_id,pair,state,plan,updated_at) VALUES (%s,%s,%s,%s,%s,%s)',(key,row['source_entry_id'] if route=='kk' else 0,row['pair'],'SUBMITTING',json.dumps(plan),int(now.timestamp())))
+  try:
+   result=c.place_limit_order(row['pair'],side,volume,entry,stop_loss=stop,take_profit=target,client_order_id=key,label='SLK '+route,allow_live=False,expiry=now+timedelta(hours=2))
+   plan['broker_order_id']=result.get('order_id')
+   db.execute('UPDATE demo_execution_orders SET state=%s,plan=%s,updated_at=%s WHERE client_id=%s',(result['status'],json.dumps(plan),int(time.time()),key))
+   print(route+': broker acknowledged '+result['status'],flush=True)
+  except Exception as exc:
+   print(route+': submission uncertain; automatic retry blocked ('+type(exc).__name__+')',flush=True)
+  break
+
+
+def run(enable=False,check_only=False):
  from . import recovery
  if recovery.active():
-  print("Database recovery: broker worker disabled",flush=True)
-  return
- if kk_paper.PAPER_ONLY:
-  print('KK paper rollout: broker worker disabled', flush=True)
-  return
+  print('Database recovery: broker worker disabled',flush=True);return
+ # The original rollout remains paper-only unless an explicit account registry is installed.
+ routes=account_routes()
+ if not routes:
+  print('Demo accounts are not configured; broker worker disabled',flush=True);return
  for stmt in SCHEMA.split(';'):
   if stmt.strip():db.execute(stmt)
  db.execute(REGISTRY);db.execute(STATE)
- # Dedicated advisory lock is held for the entire broker operation.
  lock=db.connect()
  try:
   with lock.cursor() as cur:
    cur.execute("SELECT GET_LOCK('slk-owner-demo-execution',0) AS acquired")
-   if cur.fetchone()['acquired']!=1:print('Demo worker already running');return
-  with CTraderClient(env='demo') as c:
-   t=c.get_trader()
-   if c.account_is_live is not False or str(t['login'])!='10124283':raise ValueError('Expected demo account not verified')
-   risk,maximum=config();now=datetime.now(timezone.utc);uid=tenancy.owner_id()
-   if enable:
-    if not db.get_setting('demo_enabled_at'):db.set_setting('demo_enabled_at',now.isoformat())
-    db.set_setting('demo_execution_enabled','on');db.set_setting('demo_max_open',str(maximum))
-   positions,orders=reconcile(c,uid,now)
-   print(json.dumps({'demo_verified':True,'risk_pct':risk,'max_open':maximum,'open':len(positions),'pending':len(orders),'enabled':db.get_setting('demo_execution_enabled')=='on'}))
-   if db.get_setting('demo_execution_enabled')!='on' or db.get_setting('kill_switch','off')!='off':return
-   if not db.get_setting('demo_policy_ready_at'):print('Demo awaiting first scan with structural-stop policy');return
-   if len(positions)+len(orders)>=maximum:return
-   # An uncertain send blocks new exposure until reconciled; never guess it failed.
-   if db.query("SELECT client_id FROM demo_execution_orders WHERE state='SUBMITTING' LIMIT 1"):return
-   enabled=datetime.fromisoformat(db.get_setting('demo_enabled_at')).astimezone(timezone.utc).replace(tzinfo=None)
-   rows=db.query("SELECT * FROM entries WHERE status='PENDING' AND created_at>=%s AND created_at>=UTC_TIMESTAMP()-INTERVAL 2 HOUR ORDER BY created_at,id",(enabled,))
-   light=c.request(oa.ProtoOASymbolsListReq(ctidTraderAccountId=c.account_id)).symbol
-   for row in rows:
-    key='kkdemo-e'+str(row['id'])
-    if db.query('SELECT client_id FROM demo_execution_orders WHERE client_id=%s',(key,)):continue
-    bias=db.query("SELECT id FROM bias WHERE id=%s AND status='CONFIRMED' AND no_trade=0",(row['bias_id'],))
-    if not bias:continue
-    try:
-     info=c.symbol(row['pair']);side=row['side'];entry=round(float(row['entry']),info['digits']);stop=round(float(row['stop']),info['digits']);target=round(float(row['tp2']),info['digits'])
-     if not (stop<entry<target if side=='BUY' else target<entry<stop):continue
-     bid,ask=c.get_spot(row['pair'])
-     if not (entry<ask if side=='BUY' else entry>bid):continue # Never chase a missed limit.
-     symbol=next(s for s in light if s.symbolId==info['symbol_id'])
-     conversion=quote_conversion(c,light,symbol.quoteAssetId,t['deposit_asset_id'])
-     volume=sized_volume(t['balance'],risk,entry,stop,info,conversion)
-     if volume<=0:print('Demo skipped: below broker minimum volume');continue
-    except Exception as e:print('Demo candidate unavailable:',row['pair'],type(e).__name__);continue
-    plan=dict(entry_id=row['id'],pair=row['pair'],side=side,entry=entry,stop=stop,target=target,timeframe=row['tf'],model=row['model'],model_version=os.environ.get('GITHUB_SHA','unknown'),stop_reason='Trigger formation wick extreme plus configured buffer; no 20-pip cutoff',volume=volume,risk_pct=risk)
-    db.execute('INSERT INTO demo_execution_orders (client_id,entry_id,pair,state,plan,updated_at) VALUES (%s,%s,%s,%s,%s,%s)',(key,row['id'],row['pair'],'SUBMITTING',json.dumps(plan),int(now.timestamp())))
-    try:
-     result=c.place_limit_order(row['pair'],side,volume,entry,stop_loss=stop,take_profit=target,client_order_id=key,label='KK DEMO REVIEW',allow_live=False,expiry=now+timedelta(hours=2))
-     plan['broker_order_id']=result.get('order_id')
-     db.execute('UPDATE demo_execution_orders SET state=%s,plan=%s,updated_at=%s WHERE client_id=%s',(result['status'],json.dumps(plan),int(time.time()),key))
-     print('Demo order broker acknowledged:',result['status'])
-    except Exception as e:
-     print('Demo submission uncertain; automatic retry blocked:',type(e).__name__)
-    break
+   if cur.fetchone()['acquired']!=1:return
+  failures=[]
+  for route,config in routes.items():
+   try:
+    with CTraderClient(env='demo',account_id=config['account_id']) as c:
+     if c.account_is_live is not False or str(c.account_id)!=str(config['account_id']):raise ValueError('Configured demo identity not verified')
+     positions,orders=reconcile(c,tenancy.owner_id(),datetime.now(timezone.utc))
+     print(json.dumps({'strategy_account':route,'demo_verified':True,'risk_pct':config['risk_pct'],'open':len(positions),'pending':len(orders)}),flush=True)
+     if check_only:continue
+     if db.get_setting('demo_execution_enabled')!='on' or db.get_setting('kill_switch','off')!='off':continue
+     submit_candidates(c,route,config,positions,orders,datetime.now(timezone.utc),tenancy.owner_id())
+   except Exception as exc:
+    print(route+': worker failed ('+type(exc).__name__+')',flush=True);failures.append(route)
+  if failures:raise RuntimeError('Demo routes failed: '+', '.join(failures))
  finally:
   try:
    with lock.cursor() as cur:cur.execute("SELECT RELEASE_LOCK('slk-owner-demo-execution')")
   finally:lock.close()
+
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('--enable',action='store_true');a=p.parse_args();run(a.enable)
+ p=argparse.ArgumentParser();p.add_argument('--configure',action='store_true');p.add_argument('--enable',action='store_true');p.add_argument('--check-only',action='store_true');a=p.parse_args()
+ if a.configure:configure_accounts()
+ else:run(a.enable,check_only=a.check_only)

@@ -28,7 +28,7 @@ CONFLICTS = {
     'tenant_bias': 'user_id,pair,story,tap_time',
     'news_cache': 'id', 'auth_rate_limits': 'k', 'replay_candles': 'pair,month',
     'replay_requests': 'user_id,pair,lo,hi', 'research_setup_reports': 'user_id,setup_id',
-    'demo_review_state': 'user_id,broker_position_id', 'ai_review_state': 'k',
+    'demo_account_review_state': 'user_id,account_id,broker_position_id', 'demo_review_state': 'user_id,broker_position_id', 'ai_review_state': 'k',
     'bishop_rr_studies': 'user_id,study_id', 'bishop_app_entries': 'user_id,signal_id',
     'kk_alignment_subscribers_v1': 'uid',
     'kk_alignment_hook_v1': 'id',

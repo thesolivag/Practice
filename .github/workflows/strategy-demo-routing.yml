@@ -1,0 +1,58 @@
+name: Strategy demo accounts and Drake recovery
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['slk/demo_execution.py', 'scripts/restore_drake_accounts.py', '.github/workflows/strategy-demo-routing.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: {group: strategy-demo-install, cancel-in-progress: false}
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: routing_test, POSTGRES_PASSWORD: routing_test, POSTGRES_DB: routing_test}
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas numpy 'protobuf>=3.20' requests pymysql 'psycopg[binary]>=3.2,<4' fastapi httpx pytest websocket-client
+      - name: Verify routing and isolated PostgreSQL contracts
+        env:
+          SLK_TEST_POSTGRES: postgresql://routing_test:routing_test@127.0.0.1:5432/routing_test?sslmode=disable
+        run: python -m pytest -q tests/test_demo_execution.py tests/test_demo_review.py tests/test_kk_paper_rollout.py tests/test_token_concurrency.py tests/test_postgres.py
+      - name: Configure authenticated demo accounts and restore Drake identity
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+          CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+          CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+          CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+          CTRADER_KK_ACCOUNT_ID: ${{ secrets.CTRADER_KK_ACCOUNT_ID }}
+          CTRADER_BISHOP_STANDALONE_ACCOUNT_ID: ${{ secrets.CTRADER_BISHOP_STANDALONE_ACCOUNT_ID }}
+          CTRADER_BISHOP_ALIGNED_ACCOUNT_ID: ${{ secrets.CTRADER_BISHOP_ALIGNED_ACCOUNT_ID }}
+          CTRADER_ENV: demo
+        run: |
+          python -m slk.demo_execution --configure
+          python scripts/restore_drake_accounts.py
+          python -m slk.demo_execution --check-only
+          python - <<'PY'
+          import json
+          from slk import db
+          print(json.dumps({'demo_enabled': db.get_setting('demo_execution_enabled'),
+                            'kill_switch': db.get_setting('kill_switch','off'),
+                            'recovery_pending': db.get_setting('recovery_pending','off'),
+                            'drake_registry_present':bool(db.get_setting('drake_accounts')),
+                            'orders_submitted_by_install':0}))
+          PY

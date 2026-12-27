@@ -280,3 +280,5 @@ CREATE TABLE IF NOT EXISTS research_setup_reports (
  PRIMARY KEY (user_id,setup_id),
  KEY ix_research_reports_user_time (user_id,updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS demo_account_review_state (user_id BIGINT NOT NULL, account_id VARCHAR(64) NOT NULL, broker_position_id VARCHAR(64) NOT NULL, payload LONGTEXT NOT NULL, updated_at BIGINT NOT NULL, PRIMARY KEY(user_id,account_id,broker_position_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -133,6 +133,10 @@ jobs:
         timeout-minutes: 7
         continue-on-error: true
         run: python -m slk.bishop_paper
+      - name: Execute configured strategy demo accounts
+        if: steps.s.outputs.ok == 'true' && steps.runner.outcome == 'success'
+        timeout-minutes: 5
+        run: python -m slk.demo_execution
       - name: Bishop 1R 2R 3R paper study
         if: steps.s.outputs.ok == 'true' && steps.runner.outcome == 'success'
         timeout-minutes: 2

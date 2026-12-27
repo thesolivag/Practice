@@ -149,3 +149,18 @@ def test_postgres_url_does_not_use_stale_mysql_password(monkeypatch):
     postgres.connect('postgresql://user:new%40password@example.invalid:12345/defaultdb?sslmode=require')
     assert captured['password']=='new@password'
     assert captured['port']==12345 and captured['sslmode']=='require'
+
+
+def test_demo_account_position_state_cannot_collide_across_accounts(pg):
+    from webapp.demo_review import SCHEMA
+    for statement in SCHEMA.split(';'):
+        if statement.strip():pg.execute(statement)
+    position='routing-'+str(time.time_ns())
+    sql=('INSERT INTO demo_account_review_state(user_id,account_id,broker_position_id,payload,updated_at) '
+         'VALUES(%s,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE payload=VALUES(payload),updated_at=VALUES(updated_at)')
+    pg.execute(sql,(7,'account-a',position,'{"status":"OPEN"}',1))
+    pg.execute(sql,(7,'account-b',position,'{"status":"CLOSED"}',2))
+    pg.execute(sql,(7,'account-a',position,'{"status":"CLOSED","outcome":"TP"}',3))
+    rows=pg.query('SELECT account_id,payload FROM demo_account_review_state WHERE user_id=%s AND broker_position_id=%s',(7,position))
+    assert {row['account_id']:json.loads(row['payload']) for row in rows}=={
+        'account-a':{'status':'CLOSED','outcome':'TP'},'account-b':{'status':'CLOSED'}}
