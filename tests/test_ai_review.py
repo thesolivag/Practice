@@ -101,11 +101,11 @@ def test_telegram_read_retries_connection_failure(monkeypatch):
  assert len(calls)==3
 
 def test_telegram_send_not_retried_on_uncertain_failure(monkeypatch):
- from slk import ai_review as a
+ from slk import ai_review as a, recovery
  import requests
  # This is a unit test of Telegram retry behavior; do not consult the live
  # database recovery gate from the integration environment running this suite.
- monkeypatch.setattr(a.recovery,'active',lambda:False)
+ monkeypatch.setattr(recovery,'active',lambda:False)
  monkeypatch.setenv('AI_REVIEW_TELEGRAM_BOT_TOKEN','test-only')
  calls=[]
  def post(*args,**kwargs):
