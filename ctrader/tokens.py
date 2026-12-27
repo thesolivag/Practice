@@ -243,6 +243,13 @@ def _refresh_db(settings, observed, requested, client_id, client_secret, http_ge
                 raise RuntimeError("Broker application credentials are not configured")
             data = _token_request({"grant_type": "refresh_token", "refresh_token": refresh,
                                    "client_id": client_id, "client_secret": client_secret}, http_get)
+        except RuntimeError as exc:
+            # _token_request errors contain only Spotware's error code and description;
+            # network errors may include the URL/query string, so keep those generic.
+            message = str(exc)
+            if message.startswith("token request failed: "):
+                raise RuntimeError("cTrader " + message) from None
+            raise RuntimeError("cTrader token refresh failed") from None
         except Exception:
             # HTTP exceptions may embed query parameters containing OAuth secrets.
             raise RuntimeError("cTrader token refresh failed") from None
