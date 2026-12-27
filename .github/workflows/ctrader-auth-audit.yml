@@ -1,0 +1,38 @@
+name: cTrader authentication audit
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: [".github/scripts/ctrader_auth_audit.py", ".github/workflows/ctrader-auth-audit.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: {group: ctrader-auth-audit, cancel-in-progress: false}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_KK_ACCOUNT_ID: ${{ secrets.CTRADER_KK_ACCOUNT_ID }}
+      CTRADER_BISHOP_STANDALONE_ACCOUNT_ID: ${{ secrets.CTRADER_BISHOP_STANDALONE_ACCOUNT_ID }}
+      CTRADER_BISHOP_ALIGNED_ACCOUNT_ID: ${{ secrets.CTRADER_BISHOP_ALIGNED_ACCOUNT_ID }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q "protobuf>=3.20" pandas requests pymysql "psycopg[binary]>=3.2,<4"
+      - name: Read-only token-source and demo-account checks
+        run: |
+          set +e
+          python .github/scripts/ctrader_auth_audit.py > audit.txt 2>&1
+          rc=$?
+          cat audit.txt
+          cat audit.txt >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
