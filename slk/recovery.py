@@ -5,6 +5,24 @@ from contextlib import contextmanager
 from . import postgres
 
 
+DRAKE_SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS drake_paper_state (
+        id INTEGER PRIMARY KEY,
+        payload LONGTEXT NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )""",
+    """CREATE TABLE IF NOT EXISTS drake_paper_ledger (
+        day VARCHAR(10) PRIMARY KEY,
+        filter_dir SMALLINT NOT NULL DEFAULT 0,
+        filt_side SMALLINT NOT NULL DEFAULT 0,
+        filt_r_1to1 DOUBLE NULL,
+        filt_r_1to2 DOUBLE NULL,
+        his_attempts INTEGER NOT NULL DEFAULT 0,
+        his_units DOUBLE NOT NULL DEFAULT 0
+    )""",
+)
+
+
 @contextmanager
 def schema_guard(conn):
     if not isinstance(conn,postgres.Connection):
@@ -84,7 +102,7 @@ def main():
         from webapp.demo_review import SCHEMA
         from webapp.alignment_routes import SCHEMA as ALIGNMENT_SCHEMA
         for statement in [bishop_rr.SCHEMA,bishop_flow.SCHEMA,demo_execution.REGISTRY,
-                          *SCHEMA.split(';'),*ALIGNMENT_SCHEMA]:
+                          *SCHEMA.split(';'),*ALIGNMENT_SCHEMA,*DRAKE_SCHEMA]:
             if statement.strip():db.execute(statement)
         ai_review.init_db()
         print('Schema initialized. Recovery is muted; settings and broker access still need verification.')
