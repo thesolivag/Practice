@@ -11,6 +11,10 @@ FEED = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json'
 UTC = timezone.utc
 
 
+class CalendarUnavailable(RuntimeError):
+    """The calendar feed could not be loaded and there is no cached copy."""
+
+
 def normalize(raw):
     events=[]
     for r in raw:
@@ -60,7 +64,7 @@ def calendar(db,now=None,loader=fetch):
             cached={'payload':json.dumps(events),'fetched_at':stamp}
         except Exception:
             error=True
-            if not cached: raise RuntimeError('Calendar temporarily unavailable') from None
+            if not cached: raise CalendarUnavailable('Calendar temporarily unavailable') from None
     events=json.loads(cached['payload'])
     day=now.astimezone(ZoneInfo('America/New_York')).date()
     starts=[]
