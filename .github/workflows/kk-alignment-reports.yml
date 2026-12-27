@@ -94,11 +94,12 @@ jobs:
               initialize()
               stage="PostgreSQL webhook secret initialization"
               with closing(db.connect()) as conn, conn.cursor() as cur:
-                  cur.execute("CREATE TABLE IF NOT EXISTS kk_alignment_hook_v1 (id INT PRIMARY KEY,digest CHAR(64) NOT NULL)")
+                  cur.execute("CREATE TABLE IF NOT EXISTS kk_alignment_hook_v1 (id INT PRIMARY KEY,digest CHAR(64) NOT NULL,bot_token TEXT NULL)")
+              cur.execute("ALTER TABLE kk_alignment_hook_v1 ADD COLUMN IF NOT EXISTS bot_token TEXT NULL")
                   cur.execute("SELECT digest FROM kk_alignment_hook_v1 WHERE id=1")
                   old=cur.fetchone()
                   if not old or old["digest"]!=digest:
-                      cur.execute("INSERT INTO kk_alignment_hook_v1 VALUES(1,%s) ON DUPLICATE KEY UPDATE digest=VALUES(digest)",(digest,))
+                      cur.execute("INSERT INTO kk_alignment_hook_v1 (id,digest,bot_token) VALUES(1,%s,%s) ON DUPLICATE KEY UPDATE digest=VALUES(digest),bot_token=VALUES(bot_token)",(digest,token))
               stage="Render webhook authentication"
               check=request(target,{"alignment_probe":True},{"X-Telegram-Bot-Api-Secret-Token":secret})
               if check.get("authenticated") is not True:
