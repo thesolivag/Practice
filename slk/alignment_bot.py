@@ -13,7 +13,8 @@ from . import candles, levels, live, store
 from .backtest import PAIRS
 
 FRAMES = ("W", "D", "H4")
-AVAILABLE = sorted(set(PAIRS) | {"XAUUSD", "XAGUSD", "BTCUSD"})
+LEGACY_DEFAULT_PAIRS = set(PAIRS) | {"XAUUSD", "XAGUSD"}
+AVAILABLE = sorted(LEGACY_DEFAULT_PAIRS | {"BTCUSD"})
 DEFAULT_PAIRS = ("EURUSD", "GBPUSD", "USDJPY")
 HELP = """KK alignment
 /pairs — watchlist and latest scan (UTC)
