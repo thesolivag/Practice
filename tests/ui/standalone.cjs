@@ -25,7 +25,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
   if(u.pathname==='/api/replay/open'){const body=route.request().postDataJSON();return send({available:true,pair:body.pair,timeframe:body.timeframe,clock:now-86400,anchor:now-86400,bars,cursor:'replay-test',provider:'ctrader',feed:'IC Markets cTrader',mode:'price',finished:false});}
   if(u.pathname==='/api/alerts/quote')return send({fresh:true,price:1.112,timestamp:now});
   if(u.pathname==='/api/replay/history')return send({available:true,bars:[],has_more:false,provider:'ctrader'});
-  if(u.pathname==='/api/alerts/schema')return send({timeframes:['H1','H4'],price_conditions:[{value:'close_above',label:'Close above'}],confirmation_models:[{value:'breakout',label:'Breakout'},{value:'engulfing',label:'Engulfing'},{value:'fourth_man',label:'4th man'}],confirmation_timeframes:['H1','H4'],conditions:[],lower_timeframes:{}});
+  if(u.pathname==='/api/alerts/schema')return send({timeframes:['H1','H4'],price_conditions:[{value:'close_above',label:'Close above'}],confirmation_models:[{value:'breakout',label:'Breakout'},{value:'engulfing',label:'Engulfing'},{value:'fourth_man',label:'4th man'},{value:'cisd',label:'CISD · LSC close break'}],confirmation_timeframes:['H1','H4'],max_confirmation_models:4,conditions:[],lower_timeframes:{}});
   if(u.pathname==='/api/alerts'&&route.request().method()==='GET'){if(holdAlertHistory){historyPending++;await alertHistoryGate;historyPending--;}return send({items:u.searchParams.get('pair')===levelWatch.pair?[levelWatch]:[],next_before:null,has_more:false});}
   if(u.pathname==='/api/alerts/91'&&route.request().method()==='PATCH'){assert.equal(route.request().headers()['x-csrf-token'],'csrf-test');if(failMove)return send({detail:'Test storage failure'},503);movedLevel=route.request().postDataJSON().level;levelWatch.level=movedLevel;return send(levelWatch);}
   if(u.pathname==='/api/alerts'&&route.request().method()==='POST'){assert.equal(route.request().headers()['x-csrf-token'],'csrf-test');created=route.request().postDataJSON();return send({id:1});}
@@ -70,6 +70,21 @@ const root=path.resolve(__dirname,'../../webapp/static');
   await page.locator('#watch-note').fill('New chart alert while history is delayed');
   assert.equal(await page.locator('#watch-note').inputValue(),'New chart alert while history is delayed');
  }finally{holdAlertHistory=false;releaseAlertHistory();}
+ await page.getByRole('button',{name:'Close workspace panel'}).click();
+ await openPriceMenu();
+ const addCisd=page.getByRole('button',{name:/^Add CISD at EURUSD · /});
+ const cisdLabel=await addCisd.innerText(),cisdPrice=cisdLabel.match(/ · ([0-9]+(?:\.[0-9]+)?)$/)?.[1];
+ assert(cisdPrice&&Number(cisdPrice)>0,cisdLabel);await addCisd.click();
+ await page.locator('#watch-level').waitFor({state:'visible'});
+ assert.equal(await page.locator('#watch-kind').inputValue(),'confirmation');
+ assert.deepEqual(await page.locator('#watch-models input:checked').evaluateAll(nodes=>nodes.map(n=>n.value)),['cisd']);
+ assert.equal(await page.locator('#watch-scope').inputValue(),'level');
+ assert.equal(await page.locator('#watch-scope').isDisabled(),true);
+ assert.equal(await page.locator('#watch-level').inputValue(),cisdPrice);
+ assert.equal(await page.locator('#watch-timeframes input:checked').first().inputValue(),'H1');
+ assert(await page.locator('#watch-cisd-timeframe-guide').isVisible());
+ for(const input of await page.locator('#watch-models input').all())await input.setChecked(await input.getAttribute('value')!=='cisd');
+ await page.locator('#watch-models').dispatchEvent('change');await page.locator('#watch-scope').selectOption('anywhere');await page.locator('#watch-kind').selectOption('price');
  await page.getByRole('button',{name:'Close workspace panel'}).click();
  await openPriceMenu();
  const drawAtPrice=page.getByRole('button',{name:/^Draw horizontal line at /});

@@ -480,38 +480,46 @@
   }
 
   const selectedValues = (selector) => [...document.querySelectorAll(`${selector} input:checked`)].map((input) => input.value);
-  const confirmationModels = () => alertSchema?.confirmation_models || (alertSchema?.conditions || []).filter((c) => ["breakout", "engulfing", "fourth_man"].includes(c.value));
+  const CONFIRMATION_VALUES = ["breakout", "engulfing", "fourth_man", "cisd"];
+  const confirmationModels = () => alertSchema?.confirmation_models || (alertSchema?.conditions || []).filter((c) => CONFIRMATION_VALUES.includes(c.value));
   function watchDefinition() {
-    const confirmation = $("#watch-kind").value === "confirmation", scoped = confirmation && $("#watch-scope").value === "level";
+    const confirmation = $("#watch-kind").value === "confirmation";
+    const selectedModels = selectedValues("#watch-models"), needsKeyLevel = confirmation && selectedModels.includes("cisd");
+    if (needsKeyLevel) $("#watch-scope").value = "level";
+    $("#watch-scope").disabled = needsKeyLevel;
+    $("#watch-cisd-timeframe-guide").hidden = !needsKeyLevel;
+    const scoped = confirmation && $("#watch-scope").value === "level";
     $("#watch-price-controls").hidden = confirmation;
     $("#watch-confirmation-controls").hidden = !confirmation;
     $("#watch-level-row").hidden = confirmation && !scoped;
     $("#watch-level").required = !confirmation || scoped;
     $("#watch-condition").required = !confirmation;
-    const modelNames = selectedValues("#watch-models").map((value) => confirmationModels().find((c) => c.value === value)?.label || value);
+    const modelNames = selectedModels.map((value) => confirmationModels().find((c) => c.value === value)?.label || value);
     const timeframes = selectedValues("#watch-timeframes");
     const condition = (alertSchema?.price_conditions || alertSchema?.conditions || []).find((c) => c.value === $("#watch-condition").value);
     const repeat = $("#watch-repeat").value === "each" ? "Each new matching event until expiry" : "First matching event only";
     $("#watch-engulfing").disabled = !confirmation;
     if (!confirmation) $("#watch-engulfing").checked = false;
     $("#watch-definition").textContent = confirmation
-      ? `${repeat}. Any selected model (${modelNames.join(", ") || "choose at least one"}) on ${timeframes.join(", ") || "choose a timeframe"}, ${scoped ? "at your specified level" : "anywhere on this market"}.${$("#watch-engulfing").checked ? " Also requires the matching lower-timeframe engulfing." : ""}`
+      ? `${repeat}. Any selected model (${modelNames.join(", ") || "choose at least one"}) on ${timeframes.join(", ") || "choose a timeframe"}, ${scoped ? "at your specified level" : "anywhere on this market"}.${needsKeyLevel ? " CISD uses the key level as its reference and triggers only after a completed close beyond the liquidity-seeking candle." : ""}${$("#watch-engulfing").checked ? " Also requires the matching lower-timeframe engulfing." : ""}`
       : condition?.description || "Choose a price condition and level. No confirmation model is required.";
   }
   function populateWatchSchema(data) {
     const condition = $("#watch-condition").value, timeframe = $("#watch-tf").value;
-    const prices = data.price_conditions || data.conditions.filter((c) => !["breakout", "engulfing", "fourth_man"].includes(c.value));
+    const prices = data.price_conditions || data.conditions.filter((c) => !CONFIRMATION_VALUES.includes(c.value));
     $("#watch-condition").replaceChildren(...prices.map((c) => new Option(c.label, c.value)));
     $("#watch-tf").replaceChildren(...data.timeframes.map((tf) => new Option(tf, tf)));
     if (prices.some((c) => c.value === condition)) $("#watch-condition").value = condition;
     if (data.timeframes.includes(timeframe)) $("#watch-tf").value = timeframe;
-    const models = data.confirmation_models || data.conditions.filter((c) => ["breakout", "engulfing", "fourth_man"].includes(c.value));
-    $("#watch-models").innerHTML = models.map((c) => `<label><input type="checkbox" value="${esc(c.value)}" checked> ${esc(c.label)}</label>`).join("");
+    const models = data.confirmation_models || data.conditions.filter((c) => CONFIRMATION_VALUES.includes(c.value));
+    $("#watch-models").innerHTML = models.map((c) => `<label><input type="checkbox" value="${esc(c.value)}" ${c.value === "cisd" ? "" : "checked"}> ${esc(c.label)}</label>`).join("");
+    const modelInputs = [...$("#watch-models").querySelectorAll("input")];
+    $("#watch-any-model").checked = modelInputs.length > 0 && modelInputs.every((input) => input.checked);
     const tfs = data.confirmation_timeframes || data.timeframes;
     $("#watch-timeframes").innerHTML = tfs.map((tf, i) => `<label><input type="checkbox" value="${esc(tf)}" ${(tfs.includes("H1") ? tf === "H1" : i === 0) ? "checked" : ""}> ${esc(tf)}</label>`).join("");
   }
   function watchSummary(row) {
-    const confirmation = row.kind === "confirmation" || (!row.kind && ["breakout", "engulfing", "fourth_man"].includes(row.condition));
+    const confirmation = row.kind === "confirmation" || (!row.kind && CONFIRMATION_VALUES.includes(row.condition));
     if (!confirmation) return `${(alertSchema.price_conditions || alertSchema.conditions).find((c) => c.value === row.condition)?.label || row.condition} · ${row.timeframe} · ${row.level}`;
     const models = row.models || [row.condition], timeframes = row.timeframes || [row.timeframe];
     const names = models.map((value) => confirmationModels().find((c) => c.value === value)?.label || value);
@@ -541,7 +549,7 @@
     const rows=Array.isArray(data)?data:(data.items||[]);watchBefore=Array.isArray(data)?null:data.next_before;
     more.hidden=!watchBefore;
     const html = rows.length ? rows.map((r) => `<article class="card">
-      <div class="top"><strong>${esc(marketLabel(r.pair))} · ${r.kind === "confirmation" || (!r.kind && ["breakout", "engulfing", "fourth_man"].includes(r.condition)) ? "Confirmation" : "Price"}</strong><span class="tag">${esc(r.status)}</span></div>
+      <div class="top"><strong>${esc(marketLabel(r.pair))} · ${r.kind === "confirmation" || (!r.kind && CONFIRMATION_VALUES.includes(r.condition)) ? "Confirmation" : "Price"}</strong><span class="tag">${esc(r.status)}</span></div>
       <p>${esc(watchSummary(r))}</p><p>${esc(r.side || "EITHER")}</p>
       <p>${esc(r.note || "")}</p><p class="muted">Expires ${esc(dt(new Date(r.expires_at * 1000).toISOString()))}${r.event_time ? ` · Most recent event ${esc(dt(new Date(r.event_time * 1000).toISOString()))}` : ""}</p>
       ${r.error ? `<p class="bad">${esc(r.error)}</p>` : ""}
@@ -1019,7 +1027,7 @@
       if (kind === "price") Object.assign(body, {condition: $("#watch-condition").value, timeframe: $("#watch-tf").value, level: Number($("#watch-level").value)});
       else {
         const models = selectedValues("#watch-models"), timeframes = selectedValues("#watch-timeframes");
-        if (!models.length || !timeframes.length || timeframes.length > 6) throw new Error("Choose at least one model and between one and six timeframes.");
+        if (!models.length || models.length > (alertSchema?.max_confirmation_models || 4) || !timeframes.length || timeframes.length > 6) throw new Error("Choose one to four models and between one and six timeframes.");
         Object.assign(body, {models, timeframes, scope: $("#watch-scope").value, repeat: $("#watch-repeat").value, engulfing: $("#watch-engulfing").checked});
         if (body.scope === "level") body.level = Number($("#watch-level").value);
       }

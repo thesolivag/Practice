@@ -1,0 +1,534 @@
+[11.76–19.40] Hello everyone, you're welcome back. It's degrees here and today we will be talking about CISD part two, right?
+[19.78–27.70] So I promised um you guys on telegram channel that I was going to make a second video clarifying
+[28.82–31.70] changing state of delivery of confirmations, right and
+[32.38–37.76] Because I go a lot of DMs and some persons don't quite get it. I want to make it very easy for you people and
+[38.76–43.92] Hope so that hopefully when we make future videos, it's going to be very easy for you to understand
+[43.92–46.06] So I posted these shortcuts
+[47.18–49.40] For those persons who are having issues with like
+[50.68–56.28] Confirmations and what's timeframes to use because I think the last video one of the most asked questions because I checked the comments
+[56.28–58.38] Some of the most asked questions. We are like, okay
+[58.38–65.30] What time frame because you used only the H2 many persons were asking and they use these two for preference to just basically show you
+[66.10–71.74] What a proper size it looks like both in this video. I'm going to be showing you how you can correlate time frames
+[72.82–75.24] CISD time frames is key level time frames, right?
+[75.50–81.24] So basically this is key level careless key level CIS is changing state of delivery or confirmation, right?
+[81.50–86.34] So these are the time frames if you have your key level on this time frames on the left
+[87.04–93.36] Your CISD you can most reliably find them on this time frames on the right. So now for example
+[94.24–99.26] so before we are even going to all of this we need to clarify what's like I
+[100.00–106.00] Think I need to go down the time frame. So that's my pen will let me write. Mm-hmm. So we need to clarify what's
+[107.84–110.18] What's the key level is now in the last video
+[111.26–116.68] Or the future video coming out because I have recorded and I'm still here to post the video on key level
+[117.28–121.30] Right. I'm even re-recorded. So the video on key level a
+[121.30–126.16] Key level is simply liquidity pool. Sorry to digress a key level is a liquidity pool
+[126.16–128.94] So a key level is what's an order block, right?
+[129.18–134.38] I think some of you know that block as the last bullish the last bearish can do a key level can be another block
+[134.38–136.44] It can be an old high
+[137.38–142.34] Right, it can be an old high or it can be a fair value gap, right?
+[142.64–146.58] It can be a fair value gap which kids can be something like this, right?
+[147.08–153.30] So it can be a fair value gap as well. It can be anything at all, right? It can even be a
+[154.14–157.68] You know an internal high more like a liquidity sweep and all of that
+[157.68–163.62] So a key level is literally anything that has liquidity on its right high time frame
+[163.62–167.76] PY or the block break up lock fair value gaps
+[169.60–173.24] Old highs and old lows. I think these are in most three. In fact, they reliable three
+[173.24–179.40] I'm going to tell you to focus on the reliable three. I'm going to tell you to focus on beats matches on that focus on key levels
+[180.20–185.42] Let's focus on just three three focus on three alone. And this three has been able to help me, you know
+[185.42–189.76] It has made the game easy for me. I don't really look at so many other rubbish, right?
+[190.32–196.76] Other blocks fair value gaps and old highs and old lows now is CISD is simply a confirmation
+[197.38–199.22] It's simply what tells you that okay
+[199.22–201.74] The market is ready to move in your direction now
+[201.74–208.66] Like I said in the last video when I made what I made about CIA is I first said to get this particular thing, right?
+[209.98–214.26] You need to actually know the bias of the market where the market is interested in heading, right?
+[214.90–216.38] You need to know where the market is interested in heading
+[216.38–221.60] This is you need to understand market structure market dynamics drawn liquidity, you know, you need to understand all these things
+[221.60–225.26] It's not something that you just wake up on dance. Okay, I'm waiting for a CISD for me to sell
+[225.26–231.00] Because the CISD forms everywhere the market from CISD is everywhere. So which ones are you?
+[231.66–233.78] Going to you know
+[233.78–240.16] Tag as high priority. These are the ones that are going to actually what's give you money or to give you the fastest profit, right?
+[240.34–240.44] so
+[241.92–244.86] Bias is very important and this is why for the past
+[245.32–250.18] Three to four weeks. I have been having calls every single Sunday with those on the telegram channel
+[250.18–254.62] I'm uploading this video by 10 o'clock Sunday. That means we are going to have another call
+[254.62–256.14] just before
+[256.98–259.02] This video goes live
+[259.02–264.76] So those persons who are who be on the call on telegram are going to also watch this video and hear me and testify to it
+[264.76–266.04] So if you're not in the telegram channel
+[266.78–273.16] Like I said, the telegram channel is just my username Techristium. You can just search it on telegram Techristium join on meets the channel
+[273.16–277.64] You know, we I share my bias every single Sunday and we track the markets
+[277.64–281.28] You know and I give a lot of nuggets helpful nuggets and tips and all of that
+[281.28–284.74] All my designers going to put up the QR code you can post the video here
+[284.74–286.08] join the channel
+[287.04–289.22] Because we are going to have we have
+[289.22–294.02] Market reviews every single Sunday and it helps you actually develop as a trader
+[294.02–297.00] It helps you see the markets in a different way
+[297.00–302.50] It helps you understand the things I look out for before I can go into a trade. It literally teaches you
+[303.14–308.68] Progressively how to see like me, right? You're gonna see a whole last lot of results. I think this past week
+[308.68–313.82] We had very crazy results. I post them on the channel as well. Many persons have been able to
+[314.32–317.14] Spot these things like I do and trade the way I do
+[317.14–320.58] So if you've not joined the channel, make sure you join pause this video
+[320.58–325.64] You can scan the QR code to join easily or you can just type Techristium
+[326.20–330.12] On your telegram join on meets the channel or you can just check the description of this video
+[330.12–333.56] So let's go back to the video. So I'm going to be showing you guys
+[333.56–335.50] The short code these are short code
+[335.50–341.02] So basically if we have a monthly key level and you want to validate this key level that this key level is valid
+[341.02–345.20] That key level is going to leave behind a daily confirmation, right?
+[345.78–349.50] A confirmation that is visible on the daily time frame if we have a week
+[350.16–353.56] One week key level for you to confirm that one week
+[353.56–358.86] Key level that the market is ready to move to your dol because we trade from drawing liquidity to drawing liquidity to the market is
+[358.86–359.88] in a constant
+[359.88–360.58] um
+[361.18–363.26] in a constant motion from
+[363.78–369.16] IRL to erl, right from one end of the liquidity the other end of the liquidity it is no random
+[369.80–372.78] It is no random from one end of the liquidity to another end of the liquidity
+[372.78–376.36] These things i'm saying are very important because you see them happening everything in the markets
+[376.36–380.20] But you do not realize it's the market is basically constantly seeking liquidity
+[380.20–385.42] The market is not going to the reason the market goes to p y's and move from p y's is because p y's are internal
+[385.42–389.64] Range liquidity and then the market targets draw on liquidity, which are external range, right?
+[389.88–393.90] So week one key level you can find a confirmation on h4
+[394.34–399.82] Daily key level you can find a confirmation on h1 h4 key level. You can find a confirmation on m15
+[400.56–405.06] h1 key level you can find a confirmation on m5 although this one I don't really recommend so much because
+[405.06–409.12] It is basically taking you to very lower and minus time frame territory
+[409.12–412.12] And it's not where you should be playing right for someone who is just starting
+[412.12–415.22] There's no way you should be playing around. So now we've gotten this out of the way
+[415.22–416.22] Let us look at some examples
+[416.22–422.62] I think I had two good examples that happened at euro usd for this particular one daily key level and h1 confirmation
+[422.62–425.74] This is how you would have easily entered that trade
+[425.74–432.28] Right you would have easily entered that trade if you actually had an idea of what i'm about to show you right?
+[432.38–438.16] So without further ado, let's get into it. So i'm going to have to clear all my
+[439.38–440.80] All what i've drawn
+[441.46–443.32] I hope you've taken down notes
+[444.14–450.90] All right, so i'm going to switch the daily time frame I think last week, um, so i'm going to also have to
+[451.72–457.20] Shift this and i'm going to also have to cut price. Let's start from this particular week, right?
+[457.70–459.74] So this is this week on euro usd
+[460.68–463.56] This week on euro usd. This is this week, right?
+[463.82–467.68] I don't know why these candles are big. I will kind of update the trading video making the candle
+[467.68–474.30] Can do thicker than it should be. Anyway, so yeah, this is this week and during our you know calls
+[475.04–478.30] We had the bias already set for the new week
+[478.30–483.46] We said that this particular day was a Monday Monday from the range tuesday thought the subset and opposed it
+[483.46–490.40] And we have this drone liquidity that we had not targeted yet, which is this loop and this was where we were interested in
+[490.40–495.92] Selling to now on top of that we had what towards the credit range Friday manipulated
+[495.92–500.48] It's now what monday was supposed to distribute and you know
+[500.48–505.02] If you've been following my teaching very well if i'm to leave you to answer this if i'm supposed for like
+[505.74–510.08] 60 seconds for you to answer this where do you think i'll most likely be interested in looking for entry from
+[510.08–512.64] You're going to realize that it is from this tweezer level
+[512.64–518.84] This tweezer level is where i'll be expecting the market to come into and give me what's my confirmation, right?
+[518.84–522.82] So i'm going to draw a line. This is how my analysis looks on sunday going into the new week
+[522.82–527.24] Right, so I just keep it like this and then I come into a new day london session
+[527.24–528.50] I don't trade each and session
+[528.50–532.96] I start from the london session when the market gets into there. I start waiting for my confirmations, right?
+[533.04–535.14] So this was how it looked like on sunday
+[535.14–541.06] We have now a place a key level now a key level is on what time frame daily time frame and we have a target
+[541.88–543.70] right everything sets so
+[543.70–547.36] All that is left to do is I need to now go down the time frame
+[547.36–553.10] And wait for the market to actually approach that particular key level and give me reason to sell from there
+[553.66–558.56] Right. So that was exactly what the market did the markets reached that key level during the
+[559.88–561.24] During the london session
+[562.84–567.48] We're going to see what happened boom. So the market actually stabbed into that key level
+[567.48–572.06] Can you see that stabbed into that key level tapped on this fair valley gap, right?
+[572.62–575.66] Now the market swept this high just softly
+[575.66–580.60] And then the market left behind the source counter this source counter the counter that broke into that key level
+[581.18–586.24] This loop so until the market is able to reclaim this law and close below this loop
+[586.24–589.14] That is when i'll be interested in selling, right?
+[589.64–589.92] so
+[589.92–590.80] Um
+[591.40–595.56] That is when i've been interested in selling or does when i've been interested in selling to this loop
+[595.56–597.18] So let's see what the market did next
+[597.18–598.36] so the market
+[601.11–601.59] dumped
+[602.75–603.23] And
+[609.70–610.18] Okay
+[611.78–613.32] Market formed, okay
+[613.98–619.78] All right. So you can see what happened the market broke this loop and left behind what's a cisd
+[619.78–621.48] So this is the one hour time frame, right?
+[622.06–624.44] daily key level one hour shifts kind sets
+[624.44–630.78] Daily key level one of our one hour shift now some persons may actually even just see these other blocky and set their entries, right?
+[631.38–632.68] They can set their entries now
+[632.68–638.42] My rule is very simple if the cisd because i would not want to miss entry because it's one thing to look for sniper entries
+[638.42–640.26] And there's nothing to miss the a good trade
+[640.26–646.60] So what i usually do and what i've taught you guys is this if my entry from this particular cisd line to the targets
+[646.60–650.40] Is going to give me a minimum of 3r i'm comfortable with this and you can see this
+[650.40–654.74] Minimum of what 3r now if i want to get greedy that's when i can say okay
+[654.74–657.10] Because let me just see if i can refine to this key level
+[657.10–657.82] right
+[657.82–661.10] And um see if i can get like a four-hour trade
+[661.10–665.80] And boom can't see four-hour trade, but this was not how my trade was on that day
+[665.80–670.78] I basically put my trade on what's the key level the cisd that was given
+[670.78–675.82] It gave me about a three-hour set up stop losses above the protected high
+[676.42–679.20] I don't remember keep security for the over here
+[679.20–682.38] stop losses above the protected high and
+[684.73–686.17] This was exactly
+[686.89–688.27] What happened that day?
+[689.51–690.45] The market tagged
+[691.19–693.05] And delivered to the targets
+[693.75–698.01] So you can see how easy that was if you didn't know how to actually trade confirmations
+[698.01–700.69] This would have actually helped you, you know
+[700.69–704.55] See better this particular one the whole last lot of like um
+[705.67–707.41] Um people on the channel
+[708.05–708.61] actually
+[709.25–716.31] Got in and were able to make profits for me, right? So this is a very simple analogy now, I think um
+[717.03–723.37] You um, what happened the next day was that we had the market actually start retracing up again
+[725.03–730.41] Market start retracing up again. We got two opportunities one was on monday another was on wednesday
+[730.41–733.11] So I think this particular one. I also have
+[733.11–735.41] The next one i'm about to share with you
+[735.41–738.09] So this was how the market closed, right?
+[738.13–743.17] This was how the market closed on the monday giving a cisd remember when the market closes below a
+[743.17–745.83] when the market closes below what's a
+[746.31–749.01] Drawn liquidity we can see that what a shift has happened
+[749.01–754.03] Right. So this is the cisd for those of you who are very aware and very familiar with the morning star
+[754.03–758.95] You're going to see it's clean here. So we created a morning star and
+[760.07–762.95] Let's see what this market does
+[763.93–765.93] So boom we had um
+[766.69–769.21] We had this particular day fully formed
+[770.63–773.19] Feeding into the key level completely, right?
+[773.19–777.51] Now I would have not even expected the market if I when it when this pattern forms
+[777.51–781.11] I want to teach you guys something you can take home from here when this pattern forms
+[781.67–785.11] This particular high is not meant to be rated
+[785.67–788.47] This particular high in the normal day is not meant to be rated
+[788.47–791.51] So i'm going to like color it red is not meant to be rated
+[791.51–796.61] And the market should actually watch retrace again because by formation of this cisd
+[796.61–799.65] It's issues that the market has what bearish intents
+[799.65–805.43] So this high should not be rated if this high is rated the market can easily keep just going up. So this was how
+[806.27–812.09] Tuesday closed and what do we expect going into monday that the market what takes out this high
+[812.95–818.25] And what's returned back to this loop. This was how my trade was. It was very easy. This was my targets
+[820.13–822.27] Right, this was my targets this loop
+[823.65–824.21] So
+[824.21–831.33] Um as usual one hour time frame because it's what's the daily key level, right? So one hour time frame again
+[832.59–836.89] And let's see what the market did there. Let me take off some lines so that you're not
+[837.55–838.77] Doesn't confuse you
+[840.31–840.87] Okay
+[841.57–844.45] So this particular one, let's see what happens
+[845.03–846.25] the market's
+[846.25–847.63] London session as usual
+[850.08–854.54] Asian session reached for the high took out the high right nothing yet
+[855.02–856.82] We wait until the london session
+[860.21–860.67] boom
+[861.15–863.81] Now the london session did something very clean
+[864.39–870.49] Right on this h1 time frame the london session created an smc with gpp usd
+[871.17–875.49] It didn't take out this high on gpusd, but the london session took out this high on
+[876.33–881.63] On what's on euro usd? So all that I need to wait for now is for was the market towards firm
+[882.27–882.71] towards
+[883.23–887.45] A cisd. So either the market closes below this particular can do
+[888.13–892.85] Right, which is the candle that's dug out of the what the previous the high the key level
+[892.85–897.45] Which is the sauce can do or I'll just wait for a very clean engulfing bar because
+[898.05–903.99] It's not only sauce can do cisds. We use I just wait for an engulfing bar to fully form and then I take my trades
+[903.99–906.67] So, um, that was what happened that day
+[907.17–910.71] And boom, we had an engulfing bar and this was my entry
+[911.81–914.97] This was my entry i'm going to also
+[915.53–922.75] Flash this one that my designer is going to flash this one on the screen the execution on the screen. So you can see it
+[923.27–928.09] I took this one. It was very simple. I think it was it did it release them was the news against cpi
+[928.91–930.91] Right and it came out very hot
+[931.67–933.33] stop losses above this high
+[933.93–936.67] And this one gave well over four hour
+[940.09–942.58] So this one is um about seven hour or more
+[942.58–944.92] It was like seven hour on it dots
+[945.47–950.12] So this one give about seven hour following the same, you know concepts
+[951.20–953.88] And the market was excluded in profits
+[954.88–956.42] with just one candle
+[957.98–959.54] Boom can you see that?
+[960.84–961.28] so
+[961.98–962.92] it was
+[963.56–964.80] very very simple
+[965.55–969.34] or it would have been very simple if you actually knew these shortcuts and
+[970.00–972.06] A lot of people actually also called this street
+[972.06–977.82] Like I said, you can join the channel and verify a lot of people call this trade because I have taught them how to actually think like this
+[977.82–980.46] Right, so i'm going to show you a few more examples
+[980.46–982.82] I don't want these videos to get super long but many of you have
+[983.72–989.92] Sort of like started enjoying super long videos, but me personally I knew I know I used to struggle when I was watching
+[990.28–994.88] Super long videos, so I tried to make my videos as fun as possible as like
+[995.42–998.38] Less than 30 minutes as possible, but this first half
+[998.88–1003.04] Already goes into 60 minutes and I have like about four more examples to show you
+[1004.26–1007.50] So, um, let's speed it up. So the next one i'm going to show you is on
+[1007.50–1008.76] Um the monthly
+[1009.28–1012.48] Slash daily interaction and we can move on from there
+[1013.82–1017.34] All right. So this is um one month and one day interaction, right?
+[1017.58–1019.68] So this is usd card monthly time frame
+[1019.68–1022.86] I think I also shared this on the channel as well when you're looking at this
+[1022.86–1029.18] You don't see anything until you realize that the market first and foremost created a range on june and did not take out this high
+[1029.18–1031.72] And the market proceeded to do it
+[1031.72–1037.90] To take out this low and rejected back inside now the market has taken out the low range low, which is the monthly
+[1038.90–1042.52] An old look june louis and an old look because we already know
+[1042.52–1046.08] So june's louis classified as an old lou and it has rejected back inside
+[1046.08–1050.04] How do you know the market is interested in me what's heading to the opposing direction?
+[1050.04–1057.62] Or to distribute to the opposing direction is to check for what's a confirmation or a cisd on the corresponding time frame, right?
+[1057.86–1062.72] So basically all you need to do is to go to the daily time frame and when we get to the daily time frame
+[1062.72–1063.86] We can see easily
+[1064.84–1067.30] That the market has already formed
+[1067.88–1073.66] A cisd a morning star cisd for those persons who are familiar with it. You can see it here
+[1074.22–1080.82] Boom, right? So at this point you can easily set your entries if long gain from this particular level
+[1080.82–1082.94] Would give you a preferred rr
+[1082.94–1084.40] So to these targets
+[1084.86–1088.70] Stop losses below this low would easily give me what a five-hour trade
+[1088.70–1093.22] So at this point there's no reason for me to further wait for any confirmations because some persons be like
+[1093.22–1094.82] Oh since you've gotten a daily time frame
+[1094.82–1099.64] Once you wait for further confirmations on the h1 time frame if you want you can actually do that
+[1099.64–1102.60] But this is already the confirmation because this is a monthly daily interaction
+[1102.60–1109.52] So this is the confirmation i'm interested in all i'm looking for and this was all it took for usd card
+[1110.36–1115.88] To tag the entry and was blasting profits. We had a very tough time with this particular trade on the channel
+[1116.38–1118.34] Because it refused to come back to entry
+[1118.34–1121.06] It just basically exploded and didn't retrace anymore
+[1121.06–1124.92] And that's one thing to also take home from usd card whenever it starts to distribute
+[1124.92–1126.66] It doesn't give you any chance of reentry
+[1126.66–1131.04] So your analysis must be correct when the market is ready to distribute other than that
+[1131.04–1136.82] You would most likely not find any entry. That was how it distributed and it got to targets. I think early
+[1137.36–1139.82] October that was when it got to targets and
+[1139.82–1143.42] You can see the interaction very very beautifully. So this is the short cut as well
+[1143.42–1146.68] You can use you can see how they are aligned and i'm going to show you more
+[1147.30–1147.66] and
+[1148.48–1150.74] Um, I think we can proceed from there
+[1152.70–1157.74] All right. So this example is on an interaction between the h1 and the m5
+[1157.74–1163.72] Now, like I said, I do not recommend this one for any person who doesn't have idea of session trading, right?
+[1164.00–1167.54] I don't recommend this one for anybody who doesn't have idea of session trading. I repeat again
+[1167.54–1173.52] So if you cannot read session analysis, please just ignore this one. So well, yeah, this is interaction
+[1173.52–1178.70] So this is the time frame the market has tagged into this key level and has given us a very beautiful
+[1179.58–1183.80] h1 confirmation now on a normal day, I would have said this as like, um,
+[1183.80–1190.06] What you call it's limited because this looks clean right targeting this particular low, of course, right?
+[1190.14–1192.12] but if you actually want to trade like
+[1192.12–1192.68] um
+[1192.68–1194.32] a confirmation on the m5
+[1194.32–1200.90] All you now need to do is to wait for a session to form a cisd on the m5 because the m5 is very
+[1200.90–1205.60] My needs time frame right? So you need to be sure that you're trading during an active session window
+[1205.60–1211.30] So we're going to go to m5 and wait for the market towards purge into that particular level
+[1211.88–1212.24] right
+[1212.72–1217.56] When the market parties into that particular level at a key time, then we start to expect what?
+[1218.16–1220.46] our confirmation to show up so we start moving
+[1221.00–1222.50] up up up
+[1222.50–1226.32] And the session has not formed yet because this is like, um, this is after
+[1226.90–1230.60] london session we've not entered the active new york window
+[1231.94–1232.38] and
+[1234.06–1238.92] You know what I can see here is that the market has made this particular structural low
+[1239.52–1241.78] Minus structural we call it nbos
+[1242.48–1245.32] Minus break our structure. I'm sorry. Minus structural. I'll rather
+[1245.82–1247.02] no break our structure
+[1248.44–1249.40] So boom
+[1249.40–1255.14] We can you can see the markets opened with this can do in the new york session, right?
+[1255.36–1259.50] So this particular level now becomes the level i'm expecting the market to take out
+[1260.20–1263.98] And give me my cisd, right? So the market takes out this low
+[1264.54–1268.16] And forms the ci is the perfect if it takes out this low even better
+[1268.16–1272.88] It's confirmed to me that the market is interested in selling downwards. So let's see what happens
+[1273.58–1274.06] and
+[1274.84–1279.16] Can see the new york session chops around and boom the market has broken that low, right?
+[1279.60–1285.76] So and he has also left behind what's a key level if a valley gap automatically seeing this already
+[1285.76–1291.86] That is my entry, right? That is my entry. So you can see the market now goes to break the second low
+[1292.74–1296.58] Automatically, this is my entry or I can actually mark from here
+[1296.58–1304.16] whichever won't be the case or I can just mark the whole key level the whole fair value another block, right and then
+[1304.74–1305.22] entry
+[1306.34–1306.90] here
+[1307.88–1310.56] Stop loss is slightly above the high
+[1311.24–1311.80] minimum
+[1312.54–1315.32] Don't go below 10 pips no matter what
+[1316.34–1316.90] and
+[1317.64–1320.42] targets and max of three are right
+[1320.84–1324.08] targets and max of three are let's see what the market does
+[1325.72–1326.12] Tags
+[1327.72–1331.44] And please around please around until it distributes the next day
+[1331.44–1336.80] So you can funny thing about this these kinds of confirmation is that you now know the market has given you a protected level
+[1336.80–1339.08] So you can keep holding this particular trade-on
+[1339.08–1343.54] So we get to the h1 target to do or you can decide that oh you're done for the day
+[1343.54–1347.62] And you just want to like take your profits and leave which is taking profits from like this
+[1348.56–1352.56] This m5 liquidity is right. You can target any of the liquidities
+[1352.56–1358.66] You can target this liquidity this liquidity or even this liquidity whichever won't be the case
+[1358.66–1360.80] You can target any of them and you're literally done
+[1360.80–1364.96] So but this one I do not recommend for beginners because it's kind of like stressful
+[1364.96–1366.06] You have to be on the charts
+[1366.06–1368.58] You have to because this has happened very very fast
+[1368.58–1372.38] You have to actually be there when it happens and you know
+[1372.38–1377.34] It is also risky as well because it doesn't happen 100% all the time as with anything
+[1377.34–1383.04] With trading risks are what's involved and risks are real
+[1383.04–1385.94] So don't treat it like it's one kind of oligo strategy
+[1385.94–1391.92] Like I said, everything was aligned before actually this works your breakout structure your DOL
+[1391.92–1394.68] Every single time it has its targets three hours, right?
+[1394.82–1399.08] So on a normal day, this is like a an intraday trade because it's passed over to a new day
+[1399.08–1402.84] Right is passed over to a new day and you can see it keeps going it keeps going
+[1402.84–1406.72] If you want to get greedy most persons can even start to target these words
+[1407.44–1413.12] h1lu and talking about absolutely 14r right 14r in profits
+[1414.02–1418.40] So yes, this is what the h1m5 interaction looks like
+[1418.40–1422.92] Remember, like I said you need to have adequate knowledge of sessional analysis
+[1422.92–1427.12] Before you can actually get in right you can also see the confirmation happen
+[1427.12–1432.44] What's on the m15 time frame right can see the confirmation happen on the m15 time frame as well
+[1432.92–1437.12] One thing for sure you need to have adequate knowledge of sessional analysis, right?
+[1437.54–1440.88] So that is that about that. I'm going to show you just one more example
+[1441.48–1444.34] And I think we should call it the I've not shown example of m
+[1445.02–1450.54] m15 and h4 h4 key level m15 cisd and I think that should be the last and we can
+[1451.36–1454.78] Wrap up this video here. And if you're still having issues with cisds
+[1455.38–1457.94] I do not know what to tell you honestly
+[1457.94–1461.68] I do not know what to tell you and also this is an announcement
+[1461.68–1466.80] Sacadilla 2027, the 2027 mentorship is now live, the waitlist is now live
+[1466.80–1469.66] My designer is going to put up a QR code
+[1469.66–1476.52] You can pause as well as can the QR code join the waitlist if you're interested in joining the 2027 mentorship patch
+[1476.52–1479.72] It is a class where I get to teach you everything I know
+[1479.72–1484.60] right for six months to one year depending on whatever we agree on you get to
+[1486.04–1492.52] win prizes like a MacBook Pro, an iPad Air or a MacBook Air
+[1492.52–1496.58] you know you get to interact with other students in the community
+[1497.10–1502.08] you get access to our platform, we give you literally a suite of, if I don't want to say much on this video
+[1502.08–1508.92] just join the waitlist, there's a presentation that's going to be happening on the 21st of October
+[1508.92–1513.88] and you definitely do not want to miss, it is one of the best classes out there
+[1513.88–1520.90] you can do your verification and yes, the Sacadilla mentorship is where anyone wants to be
+[1520.90–1529.56] so let's get to the last and final example and we can call it a wrap and I can peacefully record the video on key levels
+[1529.56–1533.46] and know I have tried my best for you guys, see you in the last example
+[1534.28–1539.40] so this example is going to be on the W1 and H4 interaction right
+[1539.40–1545.48] so this is the weekly timeframe on BureauUSD and before now we had really determined this bias
+[1545.48–1550.48] I think this particular trade, I caught it also live on the market review as well
+[1551.10–1554.46] and many persons have benefited from it, this was sometime in May
+[1555.14–1561.30] so we had this particular range high situation, market took out the range high and it's coming for the range low
+[1561.30–1564.60] so this is our target, this is the weekly timeframe and what can you see
+[1564.60–1570.92] we can see that the market has formed some sort of like a range high, range low situation again
+[1570.92–1573.68] right, this is the fair value gap just above it
+[1573.68–1580.98] so what do we expect naturally, we expect that the market what goes into this, finds a way to go into this like range high
+[1580.98–1586.56] give us what our corresponding H4 confirmation and then we sell to this final loop right
+[1586.56–1588.80] so that is just basically all you need to do
+[1588.80–1597.28] so I go to the H4 and I basically will set camp there and wait until the market has given us something that we can use
+[1597.54–1601.30] so this is the H4 timeframe, let's see what the market actually does
+[1604.95–1608.33] right, let's see what the market does
+[1609.37–1612.65] so I'm expecting the market to stop into that particular range high
+[1613.35–1616.55] with the body, clothes and what's invested
+[1617.39–1619.43] or creates a CISD
+[1621.89–1625.43] so it just keeps accumulating, accumulating, this is today's words
+[1625.43–1626.89] okay, this is Wednesday
+[1628.53–1631.19] right, just keeps accumulating
+[1633.05–1635.09] and boom, can you see that
+[1635.99–1639.69] so the market actually was stabbed into the key level
+[1639.69–1643.13] not just taking out this high but also can you see this
+[1643.13–1647.05] it also what's reached towards this fair value gap
+[1647.67–1652.03] right, so now all I need to do is to wait for the market to close below this loop
+[1652.03–1655.45] when the market closes below this loop, that becomes my entry
+[1655.45–1657.23] as simple as that
+[1657.23–1665.36] so I think this particular trade, I took this trade anyways
+[1665.36–1668.28] I just cannot find the execution at the moment because it's been long
+[1668.28–1672.16] but I remember this trade like yesterday
+[1672.98–1674.90] and that was it though, that was it
+[1675.60–1679.44] that was basically it's sell from this particular CISD
+[1680.76–1683.42] although some persons would have already refined theirs
+[1683.42–1686.04] to this other block, can you see this other block here
+[1686.04–1688.82] some persons would have refined theirs to that place
+[1689.44–1692.86] as long as the target is going to give me minimum 3R
+[1692.86–1696.48] I'm okay, so this was what the trade looked like
+[1696.48–1699.06] and the target was here
+[1699.06–1702.60] this is like a 4.8R set up
+[1702.60–1706.54] so 4.8R set up and it also gave another
+[1707.92–1709.94] weekly interaction as well, but let's see
+[1712.24–1713.54] so the market sold
+[1713.54–1716.02] it gave a lot of entries, it kept on giving entries
+[1716.02–1717.70] it gave another one here as well
+[1717.70–1721.36] give a lot of entries, but there's one I'm looking for
+[1725.65–1732.43] okay, boom, so you can see what it did again
+[1732.43–1734.33] it also gave another H4 entry here
+[1735.41–1738.57] you'll be able to use an M15 confirmation as well
+[1738.57–1742.75] can you see this, this is what's a H4 key level
+[1742.75–1744.45] so I can just mark this whole thing out
+[1745.09–1746.81] and wait for price to get there
+[1746.81–1748.85] use M15 to see an entry
+[1748.85–1751.77] and it just works that way because
+[1752.19–1753.83] it is something that has been programmed
+[1754.99–1757.13] it just works that way, let me reduce the speed of distance
+[1757.13–1758.75] so I can show you what it looks like
+[1758.75–1760.33] so M15, M5
+[1760.33–1762.81] you also need very solid knowledge of what's
+[1762.81–1763.81] sessional analysis
+[1764.65–1766.83] so I'm going to wait for the market to get here first
+[1769.18–1771.42] and then I start using my session analysis
+[1771.42–1773.16] so I go to the M15 timeframe
+[1773.78–1774.92] to see clearly
+[1776.00–1778.00] wait for the market to get there
+[1780.36–1782.34] wait for a session to form
+[1783.84–1785.76] what session is this even sir?
+[1794.06–1795.36] wait for a session to form
+[1795.36–1797.80] okay, this is the what you call it
+[1797.80–1799.48] Asian session inside there
+[1800.66–1803.18] right, so I'm just going to wait for the market to take out
+[1803.18–1804.96] the Asian session high
+[1805.94–1807.62] and give me a CISD
+[1807.62–1809.20] a clean CISD
+[1811.95–1814.03] this one is going to just be like a scalp
+[1814.03–1817.17] right, so I'm just going to be like a scalp
+[1818.71–1820.09] a scalp trade
+[1820.09–1822.07] boom, alright, can you see that
+[1822.07–1823.93] took out the high
+[1823.93–1825.89] and what's left behind
+[1825.89–1827.45] this what's source can do
+[1827.75–1829.49] so when the market takes out that loop
+[1830.51–1832.81] when the market takes out this particular loop
+[1832.81–1834.49] then I would enter, right
+[1835.03–1839.24] so, boom
+[1839.78–1841.44] and you can see that
+[1841.44–1843.98] entry here, stop loss
+[1843.98–1845.10] above this high
+[1846.20–1848.00] and you can basically just target
+[1848.54–1850.28] your usual 3R
+[1850.28–1852.64] right, although this one now
+[1852.64–1854.06] you can get greedy, like I said
+[1854.06–1856.54] you can also go back to these things
+[1856.54–1858.22] you can get greedy and say
+[1858.22–1859.42] I want to now target
+[1860.10–1861.40] the M, the
+[1862.48–1864.54] the final target which is 20R
+[1864.54–1867.10] some of you don't have the mind to
+[1867.82–1869.24] absolutely, the market
+[1869.24–1871.54] would not get back to that high
+[1871.54–1872.80] anymore, so anyways
+[1874.02–1875.54] I'm only interested in just
+[1875.54–1877.86] targets in minimum 3R
+[1877.86–1878.94] because I want to see like
+[1878.94–1880.76] profit is up, this is 3R
+[1882.02–1883.30] and that is
+[1883.30–1884.94] basically how the market actually
+[1884.94–1885.74] moves
+[1886.40–1888.30] so I think I've given enough example
+[1889.62–1890.86] I've given enough example
+[1890.86–1892.76] you can actually do the remaining
+[1892.76–1893.76] research by yourself
+[1894.66–1897.00] and find out how these things
+[1897.00–1897.42] work
+[1897.42–1899.94] I've given you so many examples
+[1899.94–1901.08] it hits CP anyways
+[1902.64–1903.86] and so did
+[1903.86–1905.46] the one on the H4 as well
+[1905.46–1906.20] hits CP
+[1907.74–1909.44] so did the one on the H4
+[1909.44–1910.12] hits CP
+[1912.40–1913.28] right, so
+[1915.36–1916.64] I think with that
+[1917.24–1919.58] we can say we've come to the end of this particular
+[1919.58–1921.52] video, haven't we?
+[1922.68–1923.88] can say we've come to the end
+[1923.88–1925.00] of this particular video
+[1925.00–1927.02] if CISDs are still your problem
+[1927.02–1929.14] I do not know
+[1929.14–1931.02] how best to explain it for you
+[1932.76–1933.24] that's
+[1933.24–1935.08] regardless, if you still have questions
+[1935.64–1937.08] ask them in the comments
+[1937.08–1939.06] and either myself or
+[1939.06–1940.92] some of my intelligent subscribers
+[1940.92–1943.48] can respond to you
+[1943.48–1944.26] and
+[1944.82–1946.80] if you missed out on any of the links
+[1946.80–1948.96] so your phone could not scan the QR codes
+[1948.96–1950.92] just check the description because
+[1950.92–1952.84] all the links I talked about are
+[1952.84–1953.80] going to be on the description
+[1954.56–1956.24] and with that said
+[1956.94–1957.90] those persons who
+[1957.90–1959.76] watched through to the end, you know what to type
+[1960.24–1961.42] I'm not going to say it
+[1961.42–1963.88] but those people who watched to the end always know
+[1963.88–1964.72] what to type
+[1965.96–1967.70] give me a sign that you watched
+[1967.70–1969.90] to the end, type our usual
+[1969.90–1972.08] word and I will see you in the next
+[1972.08–1973.88] video, take care of yourself and I hope
+[1973.88–1975.76] this video has helped you, if it has helped you
+[1975.76–1977.80] like, subscribe and
+[1977.80–1978.98] turn on post notifications
+[1979.46–1981.64] I'm trying my best to make sure I put out more
+[1981.64–1983.76] educative videos like this, so if you found
+[1983.76–1985.58] this one elitin, if you found this one exciting
+[1986.60–1987.86] turn on post notifications
+[1987.86–1989.32] subscribe to this channel
+[1990.02–1990.50] make
+[1991.86–1993.56] this channel a very important channel
+[1993.56–1995.30] for you, because
+[1995.96–1997.40] many persons are already benefiting
+[1997.40–1999.32] from the information I share here
+[1999.82–2001.80] every month and you
+[2001.80–2002.34] too can
+[2002.34–2005.66] I will see you in the next video, take care of yourself
+[2005.66–2007.50] and I'm wishing you all a profitable
+[2008.62–2009.48] year ending

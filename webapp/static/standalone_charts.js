@@ -114,9 +114,25 @@
   try {await openPanel('alerts',true);$('watch-kind').value='price';$('watch-kind').dispatchEvent(new Event('change'));$('watch-pair').value=market;$('watch-pair').dispatchEvent(new Event('change'));$('watch-level').value=bridge.priceText(price);$('watch-level').focus();}
   catch(e){status.textContent=e.message;}
  });
+ const addCisdAlert=button('Add CISD confirmation',async()=>{
+  const price=selectedPrice,market=pair;priceMenu.close();
+  try {
+   await openPanel('alerts',true);
+   $('watch-kind').value='confirmation';$('watch-kind').dispatchEvent(new Event('change'));
+   $('watch-pair').value=market;$('watch-pair').dispatchEvent(new Event('change'));
+   for(const input of $('watch-models').querySelectorAll('input'))input.checked=input.value==='cisd';
+   $('watch-models').dispatchEvent(new Event('change',{bubbles:true}));
+   $('watch-scope').value='level';$('watch-scope').dispatchEvent(new Event('change'));
+   const timeframes=[...$('watch-timeframes').querySelectorAll('input')],chartTf=$('chart-timeframe').value;
+   const selectedTf=timeframes.some(input=>input.value===chartTf)?chartTf:(timeframes.some(input=>input.value==='H1')?'H1':timeframes[0]?.value);
+   for(const input of timeframes)input.checked=input.value===selectedTf;
+   $('watch-timeframes').dispatchEvent(new Event('change',{bubbles:true}));
+   $('watch-level').value=bridge.priceText(price);$('watch-level').focus();
+  } catch(e){status.textContent=e.message;}
+ });
  const addPriceLine=button('Draw horizontal line',()=>{priceMenu.close();bridge.horizontalLine(selectedPrice);saveDrawings();});
- priceMenu.append(addPriceAlert,addPriceLine,button('Cancel',()=>priceMenu.close()));document.body.append(priceMenu);
- const pricePlus=button('+',()=>{if(!Number.isFinite(selectedPrice))return;addPriceAlert.textContent=`Add alert on ${pair} at ${bridge.priceText(selectedPrice)}`;addPriceLine.textContent=`Draw horizontal line at ${bridge.priceText(selectedPrice)}`;addPriceAlert.setAttribute("aria-label",addPriceAlert.textContent);addPriceLine.setAttribute("aria-label",addPriceLine.textContent);priceMenu.showModal();},'Actions at selected price');
+ priceMenu.append(addPriceAlert,addCisdAlert,addPriceLine,button('Cancel',()=>priceMenu.close()));document.body.append(priceMenu);
+ const pricePlus=button('+',()=>{if(!Number.isFinite(selectedPrice))return;addPriceAlert.textContent=`Add alert on ${pair} at ${bridge.priceText(selectedPrice)}`;addCisdAlert.textContent=`Add CISD at ${pair} · ${bridge.priceText(selectedPrice)}`;addPriceLine.textContent=`Draw horizontal line at ${bridge.priceText(selectedPrice)}`;addPriceAlert.setAttribute("aria-label",addPriceAlert.textContent);addCisdAlert.setAttribute("aria-label",addCisdAlert.textContent);addPriceLine.setAttribute("aria-label",addPriceLine.textContent);priceMenu.showModal();},'Actions at selected price');
  pricePlus.className='charts-price-plus';pricePlus.hidden=true;$('replay-chart-stage').append(pricePlus);
  new ResizeObserver(()=>{pricePlus.style.right=(bridge.priceAxisWidth()+8)+'px';$('replay-chart-stage').style.setProperty('--chart-axis-width',bridge.priceAxisWidth()+'px');}).observe($('replay-chart-stage'));
  document.addEventListener('chart-price-point',e=>{if(!ready||priceMenu.open||$('chart-tool').value!=='cursor'||document.body.dataset.chartPanel)return;selectedPrice=e.detail.price;pricePlus.style.right=(bridge.priceAxisWidth()+8)+'px';pricePlus.style.top=Math.max(10,Math.min($('replay-chart-stage').clientHeight-40,e.detail.y-14))+'px';pricePlus.hidden=false;});

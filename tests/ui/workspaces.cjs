@@ -12,8 +12,8 @@ const root=path.resolve(__dirname,'../../webapp/static');
  const errors=[],watchBodies=[],openBodies=[],timeframeBodies=[],historyBodies=[],cursors=new Map();page.on('pageerror',e=>errors.push(e.message));
  const schemas={groups:['Markets'],settings:[{name:'pairs',type:'pairs',default:'EURUSD',group:'Markets',choices:['EURUSD','DVR75'],labels:{DVR75:'Deriv · Volatility 75 Index (DVR75)'},groups:{EURUSD:'IC Markets · Forex · majors',DVR75:'Deriv · Synthetic indices'},help:'Choose watched markets'}]};
  const prices=[{value:'close_above',label:'Close above',description:'Completed candle closes above your level.'},{value:'crossing',label:'Sampled crossing',description:'Sampled quote crossing.'}];
- const models=[{value:'breakout',label:'Breakout'},{value:'engulfing',label:'Engulfing'},{value:'fourth_man',label:'4th man'}];
- const conditions={timeframes:['H1','H2','H4'],price_conditions:prices,confirmation_models:models,confirmation_timeframes:['M5','M15','M30','H1','H2','H3','H4'],conditions:[...prices,...models],lower_timeframes:{H2:'H1',H4:'H2'},max_confirmation_timeframes:6};
+ const models=[{value:'breakout',label:'Breakout'},{value:'engulfing',label:'Engulfing'},{value:'fourth_man',label:'4th man'},{value:'cisd',label:'CISD · LSC close break'}];
+ const conditions={timeframes:['M5','M15','M30','H1','H2','H4'],price_conditions:prices,confirmation_models:models,confirmation_timeframes:['M5','M15','M30','H1','H2','H3','H4'],conditions:[...prices,...models],lower_timeframes:{H2:'H1',H4:'H2'},max_confirmation_timeframes:6,max_confirmation_models:4};
  async function exitChart(){if(await page.locator('#replay-panel.chart-full').count())await page.getByRole('button',{name:'Replay setup',exact:true}).click();}
  async function showTools(){if(!await page.locator('#chart-tools-panel').evaluate(el=>el.open))await page.locator('#chart-tools-panel > summary').click();await page.locator('.workspace-tool-tabs').getByRole('button',{name:'Tools',exact:true}).click();}
  async function tool(kind){await showTools();await page.locator('#workspace-tool-list [data-tool="'+kind+'"]').click();}
@@ -106,7 +106,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.locator('#watch-expiry').selectOption('168');
  await page.locator('#watch-kind').selectOption('confirmation');assert.equal(await page.locator('#watch-price-controls').isVisible(),false);assert.equal(await page.locator('#watch-level-row').isVisible(),false);
  assert.equal(await page.locator('#watch-expiry').inputValue(),'24');
- await page.locator('#watch-any-model').uncheck();await page.locator('#watch-any-model').check();
+ await page.locator('#watch-any-model').uncheck();await page.locator('#watch-any-model').check();await page.locator('#watch-models input[value=cisd]').uncheck();await page.locator('#watch-scope').selectOption('anywhere');
  for(const tf of ['M5','M15','M30','H2','H3'])await page.locator(`#watch-timeframes input[value=${tf}]`).check();
  await page.locator('#watch-timeframes input[value=H4]').click();
  assert.equal(await page.locator('#watch-timeframes input:checked').count(),6);assert.equal(await page.locator('#watch-timeframes input[value=H4]').isChecked(),false);
@@ -114,9 +114,13 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.locator('#watch-repeat').selectOption('each');await page.locator('#watch-form button').click();
  await page.getByText('Confirmation alert saved.',{exact:false}).waitFor();assert.equal(watchBodies[1].expires_hours,24);assert.deepEqual(watchBodies[1].models,['breakout','engulfing','fourth_man']);assert.deepEqual(watchBodies[1].timeframes,['H1','H2']);
  assert.equal(watchBodies[1].scope,'anywhere');assert.equal(watchBodies[1].repeat,'each');for(const key of ['level','condition','timeframe'])assert.equal(watchBodies[1][key],undefined);
+ await page.locator('#watch-models input[value=cisd]').check();
+ assert.equal(await page.locator('#watch-scope').inputValue(),'level');assert.equal(await page.locator('#watch-scope').isDisabled(),true);
+ assert.equal(await page.locator('#watch-level').getAttribute('required'),'');assert(await page.locator('#watch-cisd-timeframe-guide').isVisible());
+ await page.locator('#watch-models input[value=cisd]').uncheck();await page.locator('#watch-scope').selectOption('anywhere');
  await page.locator('#watch-scope').selectOption('level');assert.equal(await page.locator('#watch-level').getAttribute('required'),'');
  await page.locator('#watch-form button').click();assert.equal(watchBodies.length,2); // scoped confirmation cannot save without a level
- await page.locator('#watch-any-model').uncheck();await page.locator('#watch-models input[value=fourth_man]').check();await page.locator('#watch-level').fill('124.5');await page.locator('#watch-engulfing').check();
+ for(const input of await page.locator('#watch-models input').all())await input.uncheck();await page.locator('#watch-models input[value=fourth_man]').check();await page.locator('#watch-level').fill('124.5');await page.locator('#watch-engulfing').check();
  await page.locator('#watch-form button').click();await page.getByText('Provider temporarily unavailable',{exact:true}).waitFor();assert.deepEqual(watchBodies[2].models,['fourth_man']);assert.equal(watchBodies[2].level,124.5);assert.equal(watchBodies[2].engulfing,true);
  await page.locator('#watch-kind').selectOption('price');assert.equal(await page.locator('#watch-level').inputValue(),'');await page.locator('#watch-level').fill('125');await page.locator('#watch-form button').click();
  await page.waitForFunction(()=>document.querySelector('#watch-feedback').textContent.startsWith('Price alert saved'));

@@ -1,8 +1,9 @@
-"""Normalized candle geometry from Bishop Part5 sheets007–012.
+"""Normalized candle geometry from Bishop and Techriz source diagrams.
 
 Prices are deliberately synthetic: diagrams establish relationships, not exact
 broker OHLC. Fixtures include examples that the previous implementation missed.
 """
+import json
 import pandas as pd
 import pytest
 from slk import user_alerts as A
@@ -81,6 +82,42 @@ def test_one_breakout_model_covers_with_and_without_sweep(side,sweep):
 
 
 @pytest.mark.parametrize('side',['BUY','SELL'])
+def test_cisd_requires_key_level_lsc_and_a_later_close_through_its_far_extreme(side):
+    rows=[(12,13,11,12),(11,12,8,9),(9,13,8,12.5)]
+    if side=='SELL':rows=mirror(rows)
+    b=bars(rows);w=watch('cisd',side)
+    detail=A.confirmation_detail(w,b,2,side)
+    assert detail['liquidity_seeking_level']==(12 if side=='BUY' else 28)
+    assert detail['source_time']==int(b[1]['start'].timestamp())
+    assert detail['source_high']==(12 if side=='BUY' else 32)
+    assert detail['source_low']==(8 if side=='BUY' else 28)
+    event={'time':int(b[2]['end'].timestamp()),'side':side,'close':b[2]['close'],'condition':'cisd','timeframe':'H1',**detail}
+    notice=A.message(w,event)
+    assert 'CISD confirmed' in notice and 'Confirmation only' in notice
+
+
+@pytest.mark.parametrize('side',['BUY','SELL'])
+def test_cisd_rejects_wrong_colour_wick_only_and_already_consumed_lsc(side):
+    wrong_colour=[(11,12,8,11.5),(11.5,13,9,12.5)]
+    wick_only=[(11,12,8,9),(9,12.5,8,11.5)]
+    consumed=[(11,12,8,9),(9,12.5,8,12.2),(12.2,13,11,12.5)]
+    if side=='SELL':wrong_colour=mirror(wrong_colour);wick_only=mirror(wick_only);consumed=mirror(consumed)
+    assert A.confirmation_detail(watch('cisd',side),bars(wrong_colour),1,side) is None
+    assert A.confirmation_detail(watch('cisd',side),bars(wick_only),1,side) is None
+    assert A.confirmation_detail(watch('cisd',side),bars(consumed),2,side) is None
+
+
+def test_cisd_requires_level_scope_and_alert_schema_exposes_source_guide():
+    with pytest.raises(ValueError,match='requires a key level'):
+        A.validate({'kind':'confirmation','pair':'DVR75','models':['cisd'],'timeframes':['H1'],'scope':'anywhere'},100)
+    saved={'kind':'confirmation','models':['cisd'],'timeframes':['H1'],'scope':'anywhere','repeat':'once','cursors':{}}
+    with pytest.raises(ValueError,match='require a key level'):
+        A.watch_options({'condition':'cisd','timeframe':'H1','options_json':json.dumps(saved)})
+    definition=next(c for c in A.schema()['confirmation_models'] if c['value']=='cisd')
+    assert 'completed candle' in definition['description'] and 'liquidity-seeking' in definition['description']
+
+
+@pytest.mark.parametrize('side',['BUY','SELL'])
 def test_user_level_crossing_or_pivot_wick_is_not_structural_breakout(side):
     rows=[(11,12,10,11),(11,15,10,14),(14,15,8,9),(9,16,8,11)]
     if side=='SELL':rows=mirror(rows)
@@ -90,7 +127,8 @@ def test_user_level_crossing_or_pivot_wick_is_not_structural_breakout(side):
 @pytest.mark.parametrize('condition,rows',[
     ('fourth_man',[(10,16,8,14),(13,15,7,11)]),
     ('engulfing',[(16,17,11,12),(12,13,8,9),(9,14,8,13)]),
-    ('breakout',[(11,12,10,11),(11,15,10,14),(14,15,10,12),(12,16,9,15)])])
+    ('breakout',[(11,12,10,11),(11,15,10,14),(14,15,10,12),(12,16,9,15)]),
+    ('cisd',[(12,13,11,12),(11,12,8,9),(9,13,8,12.5)])])
 @pytest.mark.parametrize('side',['BUY','SELL'])
 def test_complete_pipeline_candle_close_prefix_invariance_and_gaps(condition,rows,side):
     if side=='SELL':rows=mirror(rows)
@@ -107,8 +145,8 @@ def test_complete_pipeline_candle_close_prefix_invariance_and_gaps(condition,row
     assert A.evaluate(w,h.drop(h.index[-2]),end) is None
 
 
-def test_only_three_confirmation_choices_and_retired_names_rejected():
-    assert A.CONFIRMATIONS=={'breakout','engulfing','fourth_man'}
+def test_four_confirmation_choices_and_retired_names_rejected():
+    assert A.CONFIRMATIONS=={'breakout','engulfing','fourth_man','cisd'}
     assert not (A.VALUES & A.RETIRED)
     for condition in A.RETIRED|{'sweep_and_break'}:
         with pytest.raises(ValueError):A.validate(dict(pair='DVR75',level=10,condition=condition))

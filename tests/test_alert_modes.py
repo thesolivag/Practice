@@ -11,8 +11,8 @@ from slk import user_alerts as A
 
 
 def body(**changes):
-    return dict(kind='confirmation',pair='DVR75',models=['breakout','engulfing','fourth_man'],
-                timeframes=['M5','H1'],scope='anywhere',repeat='each',**changes)
+    return {**dict(kind='confirmation',pair='DVR75',models=['breakout','engulfing','fourth_man'],
+                   timeframes=['M5','H1'],scope='anywhere',repeat='each'),**changes}
 
 
 def row(**changes):
@@ -26,7 +26,7 @@ def test_modes_have_distinct_controls_and_anywhere_is_not_a_fake_level():
     assert not ({r['value'] for r in schema['price_conditions']}&A.CONFIRMATIONS)
     raw=row();public=A.public_watch(raw)
     assert public['kind']=='confirmation' and public['level'] is None
-    assert public['models']==A.MODEL_ORDER and public['scope']=='anywhere'
+    assert public['models']==[model for model in A.MODEL_ORDER if model in body()['models']] and public['scope']=='anywhere'
     assert 'options_json' not in public
     assert all(v['level'] is None for v in A._variants(raw))
     assert len(A._variants(raw))==6
@@ -48,6 +48,15 @@ def test_price_contract_requires_price_and_cannot_select_confirmation():
     assert A.validate({'kind':'price','pair':'DVR75','level':10,'condition':'close_above'},100)
     for changes in ({'level':None},{'condition':'fourth_man'},{'models':['breakout']},{'scope':'anywhere'},{'engulfing':True}):
         with pytest.raises(ValueError):A.validate({'kind':'price','pair':'DVR75','level':10,'condition':'close_above',**changes},100)
+
+
+def test_cisd_alert_contract_can_select_all_four_models_and_requires_a_level():
+    payload={**body(models=['breakout','engulfing','fourth_man','cisd'],scope='level',level=10),'kind':'confirmation'}
+    saved=A.validate(payload,100)
+    assert A.watch_options(saved)['models']==A.MODEL_ORDER
+    assert A.schema()['max_confirmation_models']==4
+    with pytest.raises(ValueError,match='requires a key level'):
+        A.validate({**payload,'scope':'anywhere','level':None},100)
 
 
 def test_anywhere_fourth_man_detects_real_geometry_without_level_touch():

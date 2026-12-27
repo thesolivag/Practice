@@ -29,10 +29,13 @@ CONDITIONS = [
      'description': 'Three consecutive candles: the first two form the open-close key level; the third closes strictly beyond it. BUY closes above the first bearish candle close; SELL is mirrored. Full-body engulfing is not required.'},
     {'value': 'fourth_man', 'label': '4th man confirmation',
      'description': 'BUY: sweep the previous candle low, leave its high standing and close strictly inside its range. SELL is mirrored. Candle colour is unrestricted. The completed pattern identifies a level for a later retest; it is not a retest alert.'},
+    {'value': 'cisd', 'label': 'CISD · LSC close break',
+     'description': 'At your key level, mark an opposite-colour liquidity-seeking candle (LSC): bearish for BUY, bullish for SELL. Confirm only when a later completed candle closes strictly beyond the LSC high (BUY) or low (SELL). A wick through the boundary is not enough. This is a confirmation alert, not an entry signal.'},
 ]
 VALUES = {c['value'] for c in CONDITIONS}
-CONFIRMATIONS = {'breakout', 'engulfing', 'fourth_man'}
+CONFIRMATIONS = {'breakout', 'engulfing', 'fourth_man', 'cisd'}
 RETIRED = {'pinbar_v1', 'cisd_v1'}
+MAX_CONFIRMATION_MODELS = 4
 
 
 MAX_CONFIRMATION_TIMEFRAMES = 6
@@ -41,7 +44,7 @@ MAX_USER_EVENTS = 1000
 MAX_GLOBAL_EVENTS = 10000
 MAX_HISTORY_BYTES = 8 * 1024 * 1024
 EVENT_RETENTION_DAYS = 30
-MODEL_ORDER = ['breakout','engulfing','fourth_man']
+MODEL_ORDER = ['breakout','engulfing','fourth_man','cisd']
 
 
 def watch_options(watch):
@@ -60,10 +63,12 @@ def watch_options(watch):
         raise ValueError('Invalid saved alert timeframes')
     if kind=='confirmation':
         models=options.get('models')
-        if not isinstance(models,list) or not 1<=len(models)<=3 or any(not isinstance(m,str) or m not in CONFIRMATIONS for m in models):
+        if not isinstance(models,list) or not 1<=len(models)<=MAX_CONFIRMATION_MODELS or any(not isinstance(m,str) or m not in CONFIRMATIONS for m in models):
             raise ValueError('Invalid saved confirmation models')
         if options.get('scope') not in ('anywhere','level') or options.get('repeat') not in ('once','each'):
             raise ValueError('Invalid saved confirmation scope or repetition')
+        if 'cisd' in models and options.get('scope')!='level':
+            raise ValueError('CISD watches require a key level')
     else:options={**options,'models':[],'scope':'level','repeat':'once'}
     cursors=options.get('cursors',{})
     if not isinstance(cursors,dict) or any(tf not in tfs or isinstance(n,bool) or not isinstance(n,int) or n<0 for tf,n in cursors.items()):
@@ -126,7 +131,7 @@ def schema():
     return {'conditions': CONDITIONS, 'timeframes': list(TIMEFRAMES), 'max_active': MAX_ACTIVE,
             'price_conditions':[c for c in CONDITIONS if c['value'] not in CONFIRMATIONS],
             'confirmation_models':[c for c in CONDITIONS if c['value'] in CONFIRMATIONS],
-            'confirmation_timeframes':list(TIMEFRAMES), 'max_confirmation_timeframes':MAX_CONFIRMATION_TIMEFRAMES,
+            'confirmation_timeframes':list(TIMEFRAMES), 'max_confirmation_timeframes':MAX_CONFIRMATION_TIMEFRAMES, 'max_confirmation_models':MAX_CONFIRMATION_MODELS,
             'event_retention':{'days':EVENT_RETENTION_DAYS,'per_user':MAX_USER_EVENTS,'global':MAX_GLOBAL_EVENTS,'payload_bytes':MAX_EVENT_BYTES,'global_bytes':MAX_HISTORY_BYTES},
             'lower_timeframes': LOWER, 'max_expiry_hours': 168,
             'engulfing_definition': 'The third consecutive lower-timeframe candle closes beyond the open-close key level formed by the first two, within the confirming parent candle.',
@@ -155,13 +160,14 @@ def validate(body, now=None):
     if kind=='confirmation':
         models=body.get('models');tfs=body.get('timeframes')
         if not isinstance(models,list) or not 1<=len(models)<=3 or any(not isinstance(m,str) or m not in CONFIRMATIONS for m in models):
-            raise ValueError('Choose one or more of Breakout, Engulfing and 4th man')
+            raise ValueError('Choose one or more supported confirmation models')
         if not isinstance(tfs,list) or not 1<=len(tfs)<=MAX_CONFIRMATION_TIMEFRAMES or any(not isinstance(tf,str) or tf not in TIMEFRAMES for tf in tfs):
             raise ValueError('Choose from one to six supported confirmation timeframes')
         models=[model for model in MODEL_ORDER if model in models]
         tfs=[tf for tf in TIMEFRAMES if tf in tfs]
         scope=body.get('scope','anywhere');repeat=body.get('repeat','once')
         if scope not in ('anywhere','level'):raise ValueError('Scope must be anywhere or level')
+        if 'cisd' in models and scope!='level':raise ValueError('CISD requires a key level; choose At a level')
         if repeat not in ('once','each'):raise ValueError('Repeat must be once or each')
         condition,tf=models[0],tfs[0]
     else:
@@ -498,6 +504,33 @@ def confirmation_detail(watch, bars, index, side):
         if boundary is not None:
             return {'reference_level':boundary, 'pattern_level':boundary, 'stage':'confirmation; retest pending'}
         return None
+    if condition == 'cisd':
+        # Source video: price reaches a key level with a liquidity-seeking
+        # candle, then confirms only after a later candle CLOSES through that
+        # candle's far extreme. A wick is not a confirmation. Keep the check
+        # prefix-only and do not reuse an LSC whose boundary closed earlier.
+        if anywhere: return None
+        touched=set(touches)
+        for source_index in range(index-1,lo-1,-1):
+            if source_index not in touched: continue
+            source=bars[source_index]
+            if side=='BUY':
+                if source['close']>=source['open']: continue
+                boundary=float(source['high'])
+                crossed=r['close']>boundary
+                was_crossed=any(bars[j]['close']>boundary for j in range(source_index+1,index))
+            else:
+                if source['close']<=source['open']: continue
+                boundary=float(source['low'])
+                crossed=r['close']<boundary
+                was_crossed=any(bars[j]['close']<boundary for j in range(source_index+1,index))
+            if crossed and not was_crossed:
+                return {'liquidity_seeking_level':boundary,
+                        'source_time':int(source['start'].timestamp()),
+                        'source_high':float(source['high']),
+                        'source_low':float(source['low']),
+                        'stage':'CISD confirmed by a completed close beyond the liquidity-seeking candle'}
+        return None
     # Latest already-confirmed one-bar close-line pivot, never the forming bar.
     kind = 'H' if side == 'BUY' else 'L'
     from .structure import pivots
@@ -608,6 +641,12 @@ def message(watch,event):
     else:lines.append(f"Watched price: {instruments.fmt(watch['pair'],event.get('level',watch['level']))}")
     lines.extend([(f"Broker quote sampled {at:%Y-%m-%d %H:%M:%S} UTC" if model=='crossing' else f"{tf} candle closed {at:%Y-%m-%d %H:%M} UTC"),
         f"{'Sample' if model=='crossing' else 'Close'}: {instruments.fmt(watch['pair'],event['close'])}"])
+    if model=='cisd' and event.get('liquidity_seeking_level') is not None:
+        source_at=datetime.fromtimestamp(event['source_time'],UTC)
+        edge='high' if event['side']=='BUY' else 'low'
+        lines.append(f"CISD confirmed: completed close beyond the LSC {edge} at {instruments.fmt(watch['pair'],event['liquidity_seeking_level'])}.")
+        lines.append(f"Liquidity-seeking candle opened {source_at:%Y-%m-%d %H:%M} UTC; high {instruments.fmt(watch['pair'],event['source_high'])}, low {instruments.fmt(watch['pair'],event['source_low'])}.")
+        lines.append('Confirmation only; wait for your separate entry rules.')
     if event.get('reference_level') is not None:
         lines.append(f"Confirmation reference: {instruments.fmt(watch['pair'],event['reference_level'])}")
         lines.append(f"Candidate level for a later retest: {instruments.fmt(watch['pair'],event['pattern_level'])}; retest not yet confirmed.")
