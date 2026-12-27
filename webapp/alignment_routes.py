@@ -33,6 +33,7 @@ def init_db():
         db.execute(statement)
 
 
+DEFAULT_PAIRS = ("EURUSD", "GBPUSD", "USDJPY")
 AVAILABLE = ['AUDCAD', 'AUDCHF', 'AUDJPY', 'AUDNZD', 'AUDUSD', 'CADCHF', 'CADJPY', 'CHFJPY', 'EURAUD', 'EURCAD', 'EURCHF', 'EURGBP', 'EURJPY', 'EURNZD', 'EURUSD', 'GBPAUD', 'GBPCAD', 'GBPCHF', 'GBPJPY', 'GBPNZD', 'GBPUSD', 'NZDCAD', 'NZDCHF', 'NZDJPY', 'NZDUSD', 'USDCAD', 'USDCHF', 'USDJPY', 'XAGUSD', 'XAUUSD']
 FRAMES = ("W", "D", "H4")
 HELP = """KK alignment
@@ -225,12 +226,21 @@ def handle(users, update):
         if cmd != "/start":
             return uid, "Send /start to subscribe to alignment reports.", None
         s = initial()
-        s["pairs"] = dict.fromkeys(AVAILABLE)
+        s["pairs"] = dict.fromkeys(DEFAULT_PAIRS)
         s["refresh"] = True
         users[key] = s
-        welcome = ("Subscribed to all supported pairs. First report queued. "
+        welcome = ("Started with EURUSD, GBPUSD and USDJPY. Add other pairs from My pairs. First report queued. "
                    "Use My pairs to customize or /stop to unsubscribe.\n\n")
     s = users[key]
+    if (not s.get("watchlist_defaults_v2")
+            and s.get("mode") == "W D H4"
+            and set(s.get("pairs", {})) == set(AVAILABLE)
+            and all(value is None for value in s["pairs"].values())):
+        # The previous onboarding mistakenly selected the full catalog by default.
+        s["pairs"] = dict.fromkeys(DEFAULT_PAIRS)
+        s["last"] = {p: value for p, value in s.get("last", {}).items() if p in DEFAULT_PAIRS}
+        s["refresh"] = not s.get("paused", False)
+    s["watchlist_defaults_v2"] = True
     before = (s["mode"],s["pairs"].copy(),s["paused"])
     if action:
         reply, markup, refresh = panel(s,action)
