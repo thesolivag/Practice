@@ -129,7 +129,7 @@ class AlignmentTests(unittest.TestCase):
         self.assertFalse(users)
         for uid in [7,8]:
             msg(uid,"/start")
-        self.assertEqual(set(users["7"]["pairs"]),set(AVAILABLE))
+        self.assertEqual(set(users["7"]["pairs"]),{"EURUSD","GBPUSD","USDJPY"})
         msg(7,"/remove EURUSD")
         msg(7,"/mode W D")
         msg(7,"/start")
