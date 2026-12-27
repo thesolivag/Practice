@@ -421,7 +421,7 @@
   async function loadNews() {
     const data = await api("/api/news");
     $("#news-list").innerHTML = `<div class="card"><p>Source: <a href="${esc(data.source_url)}" target="_blank" rel="noopener">${esc(data.source)}</a></p>
-      <p>${data.stale ? "Cached calendar: refresh unavailable. " : ""}Updated ${dt(new Date(data.fetched_at * 1000).toISOString())}</p>
+      <p>${data.fetched_at == null ? "Calendar feed is temporarily unavailable; reload to retry. " : `${data.stale ? "Cached calendar: refresh unavailable. " : ""}Updated ${dt(new Date(data.fetched_at * 1000).toISOString())}`}</p>
       <p>Telegram news alerts: ${data.alerts_enabled ? "on" : "off"}. Times ${esc(data.timezone)}. Scheduled times can change.</p></div>` +
       (data.events.length ? data.events.map((e) => `<div class="card"><div class="top"><strong>${esc(e.currency)} · ${esc(e.impact.toUpperCase())}</strong></div>
         <p>${esc(e.title)}</p><p>${dt(e.time)}</p><p>Forecast: ${esc(e.forecast || "—")} · Previous: ${esc(e.previous || "—")}</p></div>`).join("") :
