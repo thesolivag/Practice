@@ -94,8 +94,8 @@ jobs:
               initialize()
               stage="PostgreSQL webhook secret initialization"
               with closing(db.connect()) as conn, conn.cursor() as cur:
-                  cur.execute("CREATE TABLE IF NOT EXISTS kk_alignment_hook_v1 (id INT PRIMARY KEY,digest CHAR(64) NOT NULL,bot_token TEXT NULL)")
-              cur.execute("ALTER TABLE kk_alignment_hook_v1 ADD COLUMN IF NOT EXISTS bot_token TEXT NULL")
+                      cur.execute("CREATE TABLE IF NOT EXISTS kk_alignment_hook_v1 (id INT PRIMARY KEY,digest CHAR(64) NOT NULL,bot_token TEXT NULL)")
+                  cur.execute("ALTER TABLE kk_alignment_hook_v1 ADD COLUMN IF NOT EXISTS bot_token TEXT NULL")
                   cur.execute("SELECT digest FROM kk_alignment_hook_v1 WHERE id=1")
                   old=cur.fetchone()
                   if not old or old["digest"]!=digest:
