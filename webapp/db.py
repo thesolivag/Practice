@@ -94,14 +94,15 @@ def split_sql(text):
 def ensure_schema():
     conn = connect()
     try:
-        from slk.recovery import schema_guard
+                from slk.recovery import schema_guard, DRAKE_SCHEMA
         with schema_guard(conn):
             with conn.cursor() as cur:
                 source = schema_path().read_text()
                 from demo_review import SCHEMA as DEMO_REVIEW_SCHEMA
                 from alignment_routes import SCHEMA as ALIGNMENT_SCHEMA
                 for stmt in (split_sql(source) + tenancy.schema_sql(source)
-                             + split_sql(DEMO_REVIEW_SCHEMA) + list(ALIGNMENT_SCHEMA)):
+                             + split_sql(DEMO_REVIEW_SCHEMA) + list(ALIGNMENT_SCHEMA)
+                             + list(DRAKE_SCHEMA)):
                     cur.execute(stmt)
                 from slk.db import migrate_global_cursor
                 migrate_global_cursor(cur)
