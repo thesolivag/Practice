@@ -56,7 +56,7 @@ jobs:
           python - <<'PY'
           import hashlib,hmac,json,os,time,urllib.request
           from contextlib import closing
-          from slk.alignment_web import tick,initialize,db
+          from slk.alignment_web import tick,initialize,migrate_default_watchlists,db
           target="https://slk-backtest-viewer.onrender.com/telegram/alignment"
           token=os.environ["ALIGNMENT_BOT_TOKEN"].strip()
           if not token or os.environ["SAME"]=="true":
@@ -92,6 +92,9 @@ jobs:
               digest=hashlib.sha256(secret.encode()).hexdigest()
               stage="PostgreSQL subscriber initialization"
               initialize()
+              stage="Legacy watchlist migration"
+              migrated=migrate_default_watchlists()
+              print(f"Migrated {migrated} untouched all-pairs subscription(s)")
               stage="PostgreSQL webhook secret initialization"
               with closing(db.connect()) as conn, conn.cursor() as cur:
                   cur.execute("CREATE TABLE IF NOT EXISTS kk_alignment_hook_v1 (id INT PRIMARY KEY,digest CHAR(64) NOT NULL,bot_token TEXT NULL)")
