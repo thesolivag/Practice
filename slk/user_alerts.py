@@ -159,7 +159,7 @@ def validate(body, now=None):
     scope='level';repeat='once';models=None;tfs=None
     if kind=='confirmation':
         models=body.get('models');tfs=body.get('timeframes')
-        if not isinstance(models,list) or not 1<=len(models)<=3 or any(not isinstance(m,str) or m not in CONFIRMATIONS for m in models):
+        if not isinstance(models,list) or not 1<=len(models)<=MAX_CONFIRMATION_MODELS or any(not isinstance(m,str) or m not in CONFIRMATIONS for m in models):
             raise ValueError('Choose one or more supported confirmation models')
         if not isinstance(tfs,list) or not 1<=len(tfs)<=MAX_CONFIRMATION_TIMEFRAMES or any(not isinstance(tf,str) or tf not in TIMEFRAMES for tf in tfs):
             raise ValueError('Choose from one to six supported confirmation timeframes')
