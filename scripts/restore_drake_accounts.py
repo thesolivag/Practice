@@ -1,5 +1,7 @@
 """Restore a missing Drake account registry using broker label AND saved position evidence."""
 import json,os,sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from datetime import datetime,timedelta,timezone
 from ctrader import tokens
 from ctrader.client import CTraderClient

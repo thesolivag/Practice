@@ -105,8 +105,10 @@ def register_routes(app,require_user,db):
         states=db.query('SELECT account_id,broker_position_id,payload FROM demo_account_review_state WHERE user_id=%s',(user['id'],))
         by_position={(str(r['account_id']),str(r['broker_position_id'])):json.loads(r['payload']) for r in states}
         legacy={str(r['broker_position_id']):json.loads(r['payload']) for r in db.query('SELECT broker_position_id,payload FROM demo_review_state WHERE user_id=%s',(user['id'],))}
-        settings=db.query("SELECT k,v FROM settings WHERE k IN ('demo_execution_enabled','demo_max_open','risk_pct','kill_switch')")
+        settings=db.query("SELECT k,v FROM settings WHERE k IN ('demo_execution_enabled','demo_max_open','risk_pct','kill_switch','demo_strategy_accounts_v1')")
         execution={r['k']:r['v'] for r in settings}
+        routes=json.loads(execution.pop('demo_strategy_accounts_v1','{}') or '{}')
+        execution['strategy_accounts']={name:{'risk_pct':value['risk_pct'],'max_open':value.get('max_open',1)} for name,value in routes.items()}
         trades=[];summary={}
         for r in rows:
             item=json.loads(r['snapshot']);state=by_position.get((str(item.get('account_id','')),str(item['broker_position_id'])))
