@@ -138,6 +138,29 @@ def tick():
     for row in rows:
         s = json.loads(row["prefs"])
         key = str(row["uid"])
+        if (not s.get("watchlist_defaults_v2")
+                and s.get("mode") == "W D H4"
+                and set(s.get("pairs", {})) == set(bot.AVAILABLE)
+                and all(value is None for value in s["pairs"].values())):
+            # Repair subscriptions created by the old all-pairs onboarding even when
+            # no one has clicked the Telegram menu since deployment.
+            with locked(int(row["uid"])) as (current, meta):
+                stored = current.get(key)
+                if (stored and meta["update"] == row["last_update"]
+                        and not stored.get("watchlist_defaults_v2")
+                        and stored.get("mode") == "W D H4"
+                        and set(stored.get("pairs", {})) == set(bot.AVAILABLE)
+                        and all(value is None for value in stored["pairs"].values())):
+                    stored["pairs"] = dict.fromkeys(bot.DEFAULT_PAIRS)
+                    stored["last"] = {p: value for p, value in stored.get("last", {}).items()
+                                      if p in bot.DEFAULT_PAIRS}
+                    stored["refresh"] = not stored.get("paused", False)
+                    stored["watchlist_defaults_v2"] = True
+                    s = stored
+            # This maintenance pass must not advance Telegram's update watermark.
+        else:
+            # New and customized subscriptions carry the migration marker forward.
+            s["watchlist_defaults_v2"] = True
         if s["pairs"] and (not s["paused"] or s.get("refresh")):
             targets[key] = (s,{p:bot.mode(s,p) for p in s["pairs"]},s.get("refresh",False))
             revisions[key] = row["last_update"]
