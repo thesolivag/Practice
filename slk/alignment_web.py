@@ -172,6 +172,10 @@ def tick():
     for row in rows:
         s = json.loads(row["prefs"])
         key = str(row["uid"])
+        requested = bool(s.get("refresh", False))
+        if s.get("pairs") and (requested or not s.get("paused", False)):
+            targets[key] = (s, {p: bot.mode(s, p) for p in s["pairs"]}, requested)
+            revisions[key] = row["last_update"]
     if not targets:
         return
     results = bot.batch(targets)

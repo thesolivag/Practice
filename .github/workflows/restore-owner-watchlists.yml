@@ -1,0 +1,27 @@
+name: Restore owner usual market watchlists
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['slk/restore_owner_pairs.py', '.github/workflows/restore-owner-watchlists.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: {group: restore-owner-watchlists, cancel-in-progress: false}
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas numpy requests websocket-client pymysql 'psycopg[binary]>=3.2,<4' 'protobuf>=3.20' fastapi httpx pytest
+      - name: Verify preset merge, menu persistence and scheduled selection
+        run: python -m pytest -q tests/test_restore_owner_pairs.py tests/test_alignment_bot.py tests/test_alignment_web.py
+      - name: Update owner bias and alignment lists and verify saved values
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '1410229777' }}
+        run: python -m slk.restore_owner_pairs
