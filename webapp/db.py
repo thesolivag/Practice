@@ -94,7 +94,7 @@ def split_sql(text):
 def ensure_schema():
     conn = connect()
     try:
-                from slk.recovery import schema_guard, DRAKE_SCHEMA
+        from slk.recovery import schema_guard, DRAKE_SCHEMA
         with schema_guard(conn):
             with conn.cursor() as cur:
                 source = schema_path().read_text()
