@@ -5,13 +5,24 @@ from pathlib import Path
 
 import pandas as pd
 
-from slk.alignment_bot import breakout, command, evaluate, initial, mode, record, save
+from slk.alignment_bot import breakout, command, evaluate, initial, mode, panel, record, save
 
 
 class AlignmentTests(unittest.TestCase):
     def setUp(self):
         self.s = initial()
         command(self.s, "/add EURUSD, GBPAUD")
+
+    def test_typed_btc_pair_and_catalog_prompt(self):
+        s = initial()
+        command(s, "/add BTC")
+        self.assertIn("BTCUSD", s["pairs"])
+        text, markup, _ = panel(s, "catalog")
+        self.assertIn("/add BTCUSD", text)
+        self.assertTrue(any(button["callback_data"] == "custom"
+                            for row in markup["inline_keyboard"] for button in row))
+        command(s, "/remove BTC")
+        self.assertNotIn("BTCUSD", s["pairs"])
 
     def test_override(self):
         s = self.s
