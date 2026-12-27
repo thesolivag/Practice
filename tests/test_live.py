@@ -247,7 +247,7 @@ def test_decoders():
 
 def test_main_flow_with_fake_db(monkeypatch, capsys, tmp_path):
     """Whole run with an in-memory DB and synthetic candles: writes rows, logs the run, no exceptions."""
-    from slk import db, live
+    from slk import db, live, tenancy
     store, runs, settings, sent = {}, {}, {"pairs": "EURUSD,GBPJPY"}, []
     monkeypatch.setenv("DATABASE_URL", "mysql://u:p@h/db")
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
@@ -268,11 +268,11 @@ def test_main_flow_with_fake_db(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(live, "prepare_candles", lambda pairs, now: {})
     monkeypatch.setattr(live.candles_store, "DIR", str(tmp_path))
     monkeypatch.setattr(db, "count_entries", lambda st: 0)
-    assert live.main([]) == 0
+    assert live.main([], _profile=tenancy.owner_id(), _snapshot=settings, _watch_pairs=["EURUSD","GBPJPY"]) == 0
     assert runs[1]["ok"] and runs[1]["job"] == "live" and "pairs ok 2" in runs[1]["note"]
     assert {k[0] for k in store} == {"EURUSD", "GBPJPY"}
     n, m = len(store), len(sent)
-    assert live.main([]) == 0 and len(store) == n and len(sent) == m   # second run: nothing new, nothing re-alerted
+    assert live.main([], _profile=tenancy.owner_id(), _snapshot=settings, _watch_pairs=["EURUSD","GBPJPY"]) == 0 and len(store) == n and len(sent) == m   # second run: nothing new, nothing re-alerted
 
 
 @pytest.mark.parametrize("date", ["2026-10-19", "2026-01-19"])
