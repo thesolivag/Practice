@@ -2,6 +2,8 @@
 import hashlib
 import hmac
 import json
+import os
+import urllib.request
 from contextlib import closing, contextmanager
 from fastapi import APIRouter, Header, HTTPException
 from slk import db
@@ -19,8 +21,10 @@ SCHEMA = (
     )""",
     """CREATE TABLE IF NOT EXISTS kk_alignment_hook_v1 (
         id INTEGER PRIMARY KEY,
-        digest CHAR(64) NOT NULL
+        digest CHAR(64) NOT NULL,
+        bot_token TEXT NULL
     )""",
+    "ALTER TABLE kk_alignment_hook_v1 ADD COLUMN IF NOT EXISTS bot_token TEXT NULL",
 )
 
 
@@ -278,7 +282,32 @@ def authenticate(value):
 
 @router.get("/telegram/alignment/ready")
 def readiness():
-    return {"handler": "kk-alignment-v1"}
+    with closing(db.connect()) as conn, conn.cursor() as cur:
+        cur.execute("SELECT bot_token FROM kk_alignment_hook_v1 WHERE id=1")
+        row = cur.fetchone()
+    return {"handler": "kk-alignment-v1", "callback_ack_ready": bool(row and row.get("bot_token"))}
+
+
+def answer_callback(callback_id):
+    """Acknowledge button taps so Telegram clears its spinner before the menu edit."""
+    token = os.environ.get("ALIGNMENT_BOT_TOKEN", "").strip()
+    if not token:
+        with closing(db.connect()) as conn, conn.cursor() as cur:
+            cur.execute("SELECT bot_token FROM kk_alignment_hook_v1 WHERE id=1")
+            row = cur.fetchone()
+        token = (row or {}).get("bot_token") or ""
+    if not token:
+        return False
+    request = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/answerCallbackQuery",
+        data=json.dumps({"callback_query_id": callback_id}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return bool(json.load(response).get("ok"))
+    except Exception:
+        return False
 
 
 @router.post("/telegram/alignment")
@@ -305,6 +334,7 @@ def webhook(update: dict, x_telegram_bot_api_secret_token: str = Header(default=
         reply["reply_markup"] = markup
 
     if cb:
+        answer_callback(cb["id"])
         if text == m.get("text") and markup == m.get("reply_markup"):
             return dict(method="answerCallbackQuery",callback_query_id=cb["id"])
         reply.update(method="editMessageText",message_id=m["message_id"])
