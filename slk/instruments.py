@@ -19,6 +19,8 @@ INDICES = {"US500", "US30", "USTEC", "US2000", "UK100", "DE40", "GER40", "DE30",
            "F40", "EUSTX50", "STOXX50", "HK50", "CA60", "CN50", "ES35", "IT40", "NETH25", "SWI20", "SPX500",
            "NAS100", "SPI200"}
 # Dukascopy datafeed names and price scale (prices are int32 * 1/point) of non-FX symbols we can fall back to.
+CRYPTO = {"BTCUSD": (1.0, 2)}
+
 DUKASCOPY = {"XAUUSD": ("XAUUSD", 1e3), "XAGUSD": ("XAGUSD", 1e3),
              "US500": ("USA500IDXUSD", 1e3), "SPX500": ("USA500IDXUSD", 1e3), "US30": ("USA30IDXUSD", 1e3),
              "USTEC": ("USATECHIDXUSD", 1e3), "NAS100": ("USATECHIDXUSD", 1e3), "DE40": ("DEUIDXEUR", 1e3),
@@ -43,6 +45,8 @@ def static(pair):
     for pre, v in METALS.items():
         if p.startswith(pre):
             return v
+    if p in CRYPTO:
+        return CRYPTO[p]
     if p in INDICES:
         return 1.0, 2
     return (JPY_PIP, 3) if p.endswith("JPY") else (FX_PIP, 5)
