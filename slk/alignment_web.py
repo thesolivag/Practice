@@ -140,7 +140,7 @@ def migrate_default_watchlists():
         s = json.loads(row["prefs"])
         if (s.get("watchlist_defaults_v2")
                 or s.get("mode") != "W D H4"
-                or set(s.get("pairs", {})) != set(bot.AVAILABLE)
+                or set(s.get("pairs", {})) != bot.LEGACY_DEFAULT_PAIRS
                 or not all(value is None for value in s["pairs"].values())):
             continue
         key = str(row["uid"])
@@ -149,7 +149,7 @@ def migrate_default_watchlists():
             if (not stored or meta["update"] != row["last_update"]
                     or stored.get("watchlist_defaults_v2")
                     or stored.get("mode") != "W D H4"
-                    or set(stored.get("pairs", {})) != set(bot.AVAILABLE)
+                    or set(stored.get("pairs", {})) != bot.LEGACY_DEFAULT_PAIRS
                     or not all(value is None for value in stored["pairs"].values())):
                 continue
             stored["pairs"] = dict.fromkeys(bot.DEFAULT_PAIRS)
