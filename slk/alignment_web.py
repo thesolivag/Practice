@@ -29,6 +29,7 @@ def initialize():
             uid BIGINT PRIMARY KEY, prefs MEDIUMTEXT NOT NULL,
             last_update BIGINT NOT NULL, updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             ON UPDATE CURRENT_TIMESTAMP)""")
+        cur.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS updated TIMESTAMP NULL")
 
 
 @contextmanager
