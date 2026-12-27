@@ -64,6 +64,27 @@ def capture(db,uid,account,snapshot):
         (uid,str(account['id']),str(snapshot['broker_position_id']),encoded,int(time.time())))
 
 
+
+def classify_demo_outcome(snapshot,state):
+    """Only label broker exits that clearly match the frozen TP or SL.
+
+    Manual closes, partial/mixed exits, and missing deal evidence stay unresolved.
+    Price tolerance is 0.05% to allow small broker execution differences.
+    """
+    if not state or state.get('status')!='CLOSED':return 'OPEN' if state and state.get('status')=='OPEN' else 'UNKNOWN'
+    closes=state.get('close_deals')
+    if not isinstance(closes,list) or not closes:return 'UNKNOWN'
+    prices=[]
+    for close in closes:
+        value=close.get('price') if isinstance(close,dict) else None
+        if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or value<=0:return 'UNKNOWN'
+        prices.append(value)
+    def matches(level):
+        return all(abs(price-level)<=max(abs(level)*0.0005,1e-8) for price in prices)
+    if matches(float(snapshot['target'])):return 'TP'
+    if matches(float(snapshot['stop'])):return 'SL'
+    return 'OTHER'
+
 def register_routes(app,require_user,db):
     router=APIRouter()
     def trade(uid,ident):
@@ -74,15 +95,27 @@ def register_routes(app,require_user,db):
     @router.get('/api/demo-review/trades')
     def listing(user=Depends(require_user)):
         rows=db.query('SELECT id,snapshot,created_at FROM demo_review_trades WHERE user_id=%s ORDER BY id DESC LIMIT 200',(user['id'],))
+        states=db.query('SELECT broker_position_id,payload FROM demo_review_state WHERE user_id=%s',(user['id'],))
+        by_position={str(r['broker_position_id']):json.loads(r['payload']) for r in states}
         settings=db.query("SELECT k,v FROM settings WHERE k IN ('demo_execution_enabled','demo_max_open','risk_pct','kill_switch')")
         execution={r['k']:r['v'] for r in settings}
-        return {'execution':execution,'trades':[{**json.loads(r['snapshot']),'id':r['id'],'recorded_at':r['created_at']} for r in rows],
-                'notice':'Broker execution snapshots only. Empty means no demo executions have been imported. Snapshot status is not live broker status.'}
+        trades=[];summary={}
+        for r in rows:
+            item=json.loads(r['snapshot']);state=by_position.get(str(item['broker_position_id']))
+            outcome=classify_demo_outcome(item,state);model=str(item.get('model') or 'unknown')
+            counts=summary.setdefault(model,{'total':0,'tp':0,'sl':0,'other':0,'open':0,'unknown':0})
+            counts['total']+=1;counts[{'TP':'tp','SL':'sl','OTHER':'other','OPEN':'open'}.get(outcome,'unknown')]+=1
+            if state:item['latest']=state
+            item.update(outcome=outcome,id=r['id'],recorded_at=r['created_at']);trades.append(item)
+        return {'execution':execution,'trades':trades,'by_entry_type':summary,
+                'notice':'One cTrader demo account. TP/SL labels require closed broker deal prices to match the frozen target/stop; manual or unclear exits remain Other/Unknown.'}
     @router.get('/api/demo-review/trades/{ident}')
     def detail(ident:int,user=Depends(require_user)):
         original=trade(user['id'],ident)
         state=db.query('SELECT payload FROM demo_review_state WHERE user_id=%s AND broker_position_id=%s',(user['id'],str(original['broker_position_id'])))
-        if state: original['latest']=json.loads(state[0]['payload'])
+        if state:
+            original['latest']=json.loads(state[0]['payload'])
+            original['outcome']=classify_demo_outcome(original,original['latest'])
         rows=db.query('SELECT id,payload,created_at FROM demo_trade_reviews WHERE user_id=%s AND trade_id=%s ORDER BY id',(user['id'],ident))
         return {'trade':original,'reviews':[{**json.loads(r['payload']),'id':r['id'],'created_at':r['created_at']} for r in rows]}
     @router.post('/api/demo-review/trades/{ident}/reviews')
