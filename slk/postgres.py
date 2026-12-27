@@ -31,6 +31,7 @@ CONFLICTS = {
     'demo_review_state': 'user_id,broker_position_id', 'ai_review_state': 'k',
     'bishop_rr_studies': 'user_id,study_id', 'bishop_app_entries': 'user_id,signal_id',
     'kk_alignment_subscribers_v1': 'uid',
+    'kk_alignment_hook_v1': 'id',
 }
 IDENTITIES = {'bias','entries','orders','runs','manual_alerts','manual_alert_events',
               'trade_journal','replay_requests','demo_review_trades','demo_trade_reviews',
