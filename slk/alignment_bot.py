@@ -328,7 +328,7 @@ def handle(users, update):
     s = users[key]
     if (not s.get("watchlist_defaults_v2")
             and s.get("mode") == "W D H4"
-            and set(s.get("pairs", {})) == set(AVAILABLE)
+            and set(s.get("pairs", {})) == LEGACY_DEFAULT_PAIRS
             and all(value is None for value in s["pairs"].values())):
         # The previous onboarding mistakenly selected the full catalog by default.
         s["pairs"] = dict.fromkeys(DEFAULT_PAIRS)
