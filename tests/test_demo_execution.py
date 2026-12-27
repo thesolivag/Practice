@@ -164,3 +164,10 @@ def test_live_account_in_configuration_prevents_all_registry_writes(monkeypatch)
   with pytest.raises(ValueError,match='Demo account'):m.configure_accounts()
   lock.assert_not_called()
  assert not db.calls
+
+
+def test_demo_activation_rejects_recovery_live_drake_and_general_auto_trade():
+ safe={'recovery_pending':'off','auto_trade':'off','drake_accounts':json.dumps({'demo1':{'env':'demo','live_ok':False}})}
+ m.activation_allowed(safe)
+ for override in ({'recovery_pending':'on'}, {'auto_trade':'on'}, {'drake_accounts':'{}'}, {'drake_accounts':json.dumps({'real':{'env':'live','live_ok':True}})}):
+  with pytest.raises(ValueError):m.activation_allowed({**safe,**override})

@@ -167,6 +167,43 @@ def configure_accounts():
  return routes
 
 
+
+def activation_allowed(values):
+ """Recovery completion and demo-only account configuration are mandatory."""
+ if values.get('recovery_pending')!='off':raise ValueError('Recovery is not complete')
+ if values.get('auto_trade','off')!='off':raise ValueError('General automatic trading must remain off')
+ drake=json.loads(values.get('drake_accounts') or '{}')
+ if not drake or any(a.get('env')!='demo' or a.get('live_ok') for a in drake.values()):
+  raise ValueError('All restored Drake accounts must be demo only')
+
+
+def activate_demo():
+ """Release the migration stop after explicit verified demo configuration. Sends no orders."""
+ from . import recovery
+ from ctrader.tokens import default_settings,_oauth_lock
+ if recovery.active():raise ValueError('Database recovery is active')
+ routes=account_routes()
+ if not routes:raise ValueError('Demo accounts must be configured')
+ for route,config in routes.items():
+  with CTraderClient(env='demo',account_id=config['account_id']) as c:
+   if c.account_is_live is not False or str(c.account_id)!=str(config['account_id']):
+    raise ValueError('Configured demo identity not verified')
+ settings=default_settings(strict=True)
+ with _oauth_lock(settings) as conn:
+  try:
+   conn.begin()
+   with conn.cursor() as cur:
+    cur.execute("SELECT k,v FROM settings WHERE k IN (%s,%s,%s,%s) FOR UPDATE",('recovery_pending','auto_trade','drake_accounts',ROUTE_KEY))
+    values={r['k']:r['v'] for r in cur.fetchall()}
+    activation_allowed(values)
+    if json.loads(values.get(ROUTE_KEY) or '{}')!=routes:raise ValueError('Demo configuration changed during verification')
+    for key,value in (('kill_switch','off'),('demo_execution_enabled','on'),('demo_activation_at',datetime.now(timezone.utc).isoformat())):
+     cur.execute('INSERT INTO settings(k,v) VALUES(%s,%s) ON DUPLICATE KEY UPDATE v=VALUES(v)',(key,value))
+   conn.commit()
+  except Exception:conn.rollback();raise
+ print(json.dumps({'demo_enabled':True,'kill_switch':'off','general_auto_trade':'off','orders_submitted':0}),flush=True)
+
+
 def candidates(route,config,now,uid):
  """Only new, still-pending signals after this account's activation may be submitted."""
  start=datetime.fromisoformat(config['enabled_at']).astimezone(timezone.utc)
@@ -269,6 +306,7 @@ def run(enable=False,check_only=False):
   finally:lock.close()
 
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('--configure',action='store_true');p.add_argument('--enable',action='store_true');p.add_argument('--check-only',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--configure',action='store_true');p.add_argument('--activate',action='store_true');p.add_argument('--enable',action='store_true');p.add_argument('--check-only',action='store_true');a=p.parse_args()
  if a.configure:configure_accounts()
+ elif a.activate:activate_demo()
  else:run(a.enable,check_only=a.check_only)

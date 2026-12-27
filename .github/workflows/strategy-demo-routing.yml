@@ -46,6 +46,7 @@ jobs:
         run: |
           python -m slk.demo_execution --configure
           python scripts/restore_drake_accounts.py
+          python -m slk.demo_execution --activate
           python -m slk.demo_execution --check-only
           python - <<'PY'
           import json
