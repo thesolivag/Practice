@@ -161,11 +161,14 @@ def migrate_default_watchlists():
     return migrated
 
 
-def tick():
+def tick(uid=None):
     initialize()
     migrate_default_watchlists()
     with closing(db.connect()) as conn, conn.cursor() as cur:
-        cur.execute(f"SELECT uid,prefs,last_update FROM {TABLE}")
+        if uid is None:
+            cur.execute(f"SELECT uid,prefs,last_update FROM {TABLE}")
+        else:
+            cur.execute(f"SELECT uid,prefs,last_update FROM {TABLE} WHERE uid=%s",(int(uid),))
         rows = cur.fetchall()
     targets = {}
     revisions = {}
@@ -181,10 +184,15 @@ def tick():
     results = bot.batch(targets)
     for key,(_,config,requested) in targets.items():
         with locked(int(key)) as (users, meta):
-            if key not in users or meta["update"] != revisions[key]:
+            if key not in users:
                 continue
             s = users[key]
-            s["refresh"] = False
+            # Opening a menu changes Telegram's cursor, but does not invalidate
+            # a scan. Deliver() checks current pair membership/modes per result.
+            if s.get("paused") and not targets[key][0].get("paused") and meta["update"]!=revisions[key]:
+                continue
+            current={p:bot.mode(s,p) for p in s["pairs"]}
+            s["refresh"] = current!=config and not s.get("paused",False)
             bot.deliver(users,{key:(s,config,requested)},results,send)
 
 

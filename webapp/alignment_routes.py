@@ -7,6 +7,7 @@ import urllib.request
 from contextlib import closing, contextmanager
 from fastapi import APIRouter, Header, HTTPException
 from slk import db
+from slk.alignment_status import reading_label
 
 router = APIRouter()
 TABLE = "kk_alignment_subscribers_v1"
@@ -78,7 +79,7 @@ def command(s, message):
         row = s["last"].get(p)
         if not row:
             return "Scan pending."
-        return f"{p} {row['status']} as of {row['at']}\n{row['details']}"
+        return f"{p} {reading_label(row)} · checked {row['at']}\n{row['details']}"
     if cmd == "/AVAILABLE":
         return " ".join(AVAILABLE)
     if cmd in ("/PAIRS", "/STATUS", "/SETTINGS"):
@@ -86,7 +87,7 @@ def command(s, message):
         for p in sorted(pairs):
             last = s["last"].get(p, {})
             rows.append(f"{p} {mode(s,p)}{' (custom)' if pairs[p] else ''} | "
-                        + last.get("status", "pending") + " " + last.get("at", ""))
+                        + reading_label(last) + " " + last.get("at", ""))
         return "\n".join(rows) if pairs else rows[0] + "\nEmpty. Try /add EURUSD"
     if cmd in ("/ADD", "/REMOVE") and args:
         unknown = set(args) - set(AVAILABLE if cmd == "/ADD" else pairs)
@@ -306,7 +307,7 @@ def readiness():
     with closing(db.connect()) as conn, conn.cursor() as cur:
         cur.execute("SELECT bot_token FROM kk_alignment_hook_v1 WHERE id=1")
         row = cur.fetchone()
-    return {"handler": "kk-alignment-v1", "callback_ack_ready": bool(row and row.get("bot_token"))}
+    return {"handler": "kk-alignment-v1", "callback_ack_ready": bool(row and row.get("bot_token")), "manual_refresh_dispatch_ready": bool(os.environ.get("GH_DISPATCH_TOKEN"))}
 
 
 def answer_callback(callback_id):
@@ -347,6 +348,10 @@ def webhook(update: dict, x_telegram_bot_api_secret_token: str = Header(default=
             return {}
         result = handle(users, update)
         meta["update"] = update["update_id"]
+        refresh_requested=bool(users.get(str(uid),{}).get("refresh"))
+    if refresh_requested:
+        from webapp.alignment_refresh import queue_refresh
+        queue_refresh()
     if not result:
         return {}
     _, text, markup = result

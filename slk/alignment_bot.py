@@ -11,6 +11,7 @@ import pandas as pd
 
 from . import candles, levels, live, store
 from .backtest import PAIRS
+from .alignment_status import reading_label
 
 FRAMES = ("W", "D", "H4")
 LEGACY_DEFAULT_PAIRS = set(PAIRS) | {"XAUUSD", "XAGUSD"}
@@ -55,7 +56,7 @@ def command(s, message):
         row = s["last"].get(p)
         if not row:
             return "Scan pending."
-        return f"{p} {row['status']} as of {row['at']}\n{row['details']}"
+        return f"{p} {reading_label(row)} · checked {row['at']}\n{row['details']}"
     if cmd == "/AVAILABLE":
         return " ".join(AVAILABLE)
     if cmd in ("/PAIRS", "/STATUS", "/SETTINGS"):
@@ -63,7 +64,7 @@ def command(s, message):
         for p in sorted(pairs):
             last = s["last"].get(p, {})
             rows.append(f"{p} {mode(s,p)}{' (custom)' if pairs[p] else ''} | "
-                        + last.get("status", "pending") + " " + last.get("at", ""))
+                        + reading_label(last) + " " + last.get("at", ""))
         return "\n".join(rows) if pairs else rows[0] + "\nEmpty. Try /add EURUSD"
     if cmd in ("/ADD", "/REMOVE") and args:
         unknown = set(args) - set(AVAILABLE if cmd == "/ADD" else pairs)
@@ -175,23 +176,39 @@ def scan(config):
     errors = live.prepare_candles(list(config), now)
     for pair, frames in config.items():
         try:
-            if pair in errors:
-                raise ValueError("feed")
             h1 = store.recent(pair, live.HISTORY_DAYS, now)
-            if now.floor("h") - pd.Timedelta(hours=1) not in h1.index:
-                raise ValueError("stale")
-            yield pair, evaluate(pair, frames, h1, now)
+            h1 = h1[h1.index + pd.Timedelta(hours=1) <= now]
+            if h1.empty:
+                raise ValueError("no completed candles")
+            latest = h1.index.max() + pd.Timedelta(hours=1)
+            expected = now.floor("h") - pd.Timedelta(hours=1)
+            from . import instruments
+            continuous = instruments.deriv_continuous(pair) or store.is_24_7(pair)
+            if not continuous:
+                # A closed weekend hour is not a missing broker candle.
+                for _ in range(7*24):
+                    if not store.fx_closed(expected):break
+                    expected -= pd.Timedelta(hours=1)
+            fresh = pair not in errors and expected in h1.index
+            at = now if fresh else latest
+            status, details = evaluate(pair, frames, h1, at)
+            yield pair, (status, details, {
+                "fresh": fresh,
+                "data_as_of": latest.strftime("%d %b %Y %H:%M UTC"),
+                "market_closed": False if continuous else store.fx_closed(now),
+            })
         except Exception as exc:
             print(pair, type(exc).__name__, flush=True)
-            yield pair, ("UNAVAILABLE", "Check market hours and feed.")
+            yield pair, ("UNAVAILABLE", "No usable closed candle history. Check market hours and feed.")
 
 
 def record(s, pair, result):
-    status, details = result
+    status, details = result[:2]
+    metadata = result[2] if len(result)>2 else {}
     previous = s["last"].get(pair, {}).get("confirmed")
-    confirmed = previous if status in ("UNKNOWN", "UNAVAILABLE") else status
+    confirmed = previous if status in ("UNKNOWN", "UNAVAILABLE") or metadata.get("fresh") is False else status
     s["last"][pair] = dict(status=status, confirmed=confirmed, details=details,
-                           at=time.strftime("%m-%d %H:%M UTC", time.gmtime()))
+                           at=time.strftime("%m-%d %H:%M UTC", time.gmtime()), **metadata)
     if confirmed == previous or confirmed is None:
         return
     if confirmed == "MIXED" and previous is None:
