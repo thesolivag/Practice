@@ -36,7 +36,8 @@ def init_db():
 
 
 DEFAULT_PAIRS = ("EURUSD", "GBPUSD", "USDJPY")
-AVAILABLE = ['AUDCAD', 'AUDCHF', 'AUDJPY', 'AUDNZD', 'AUDUSD', 'CADCHF', 'CADJPY', 'CHFJPY', 'EURAUD', 'EURCAD', 'EURCHF', 'EURGBP', 'EURJPY', 'EURNZD', 'EURUSD', 'GBPAUD', 'GBPCAD', 'GBPCHF', 'GBPJPY', 'GBPNZD', 'GBPUSD', 'NZDCAD', 'NZDCHF', 'NZDJPY', 'NZDUSD', 'USDCAD', 'USDCHF', 'USDJPY', 'XAGUSD', 'XAUUSD']
+LEGACY_DEFAULT_PAIRS = {'AUDCAD', 'AUDCHF', 'AUDJPY', 'AUDNZD', 'AUDUSD', 'CADCHF', 'CADJPY', 'CHFJPY', 'EURAUD', 'EURCAD', 'EURCHF', 'EURGBP', 'EURJPY', 'EURNZD', 'EURUSD', 'GBPAUD', 'GBPCAD', 'GBPCHF', 'GBPJPY', 'GBPNZD', 'GBPUSD', 'NZDCAD', 'NZDCHF', 'NZDJPY', 'NZDUSD', 'USDCAD', 'USDCHF', 'USDJPY', 'XAGUSD', 'XAUUSD'}
+AVAILABLE = sorted(LEGACY_DEFAULT_PAIRS | {"BTCUSD"})
 FRAMES = ("W", "D", "H4")
 HELP = """KK alignment
 /pairs — watchlist and latest scan (UTC)
@@ -51,6 +52,7 @@ HELP = """KK alignment
 /pause and /resume — automatic alerts
 /scan — refresh now, including while paused"""
 ALIASES = {"W1":"W", "WEEKLY":"W", "D1":"D", "DAILY":"D", "4H":"H4"}
+SYMBOL_ALIASES = {"BTC": "BTCUSD"}
 
 
 def initial():
@@ -66,6 +68,8 @@ def command(s, message):
     if not words:
         return HELP
     cmd, args = words[0].split("@")[0], words[1:]
+    if cmd in ("/ADD", "/REMOVE"):
+        args = [SYMBOL_ALIASES.get(arg, arg) for arg in args]
     pairs = s["pairs"]
     if cmd == "/CHECK" and len(args) == 1:
         p = args[0]
@@ -164,10 +168,13 @@ def panel(s, action="home"):
     if op in ("catalog", "pairs"):
         adding = op == "catalog"
         names = [p for p in AVAILABLE if p not in pairs] if adding else sorted(pairs)
-        text = ("Select a pair to add" if names else "All available pairs added") if adding else command(s, "/pairs")
+        text = ("Choose a preset pair, or type /add BTCUSD (BTC also works)." if adding and names
+                else "All available pairs added" if adding else command(s, "/pairs"))
         for i in range(0, len(names), 3):
             row(*[(p, ("add " if adding else "pair ") + p) for p in names[i:i+3]])
-        if not adding:
+        if adding:
+            row(("⌨ Type a symbol", "custom"))
+        else:
             row(("＋ Add pairs", "catalog"))
     elif op == "pair" and arg in pairs:
         text = (arg + " · " + MODES[mode(s,arg)] +
@@ -188,6 +195,8 @@ def panel(s, action="home"):
     elif op == "leave":
         text = "Stop alerts and delete your preferences?"
         row(("Unsubscribe", "stop"), ("Cancel", "home"))
+    elif op == "custom":
+        text = "Type /add BTCUSD in the message box. BTC is accepted as a shortcut. The symbol must be supported by the IC Markets cTrader feed."
     elif op == "help":
         text = HELP
     else:
@@ -236,7 +245,7 @@ def handle(users, update):
     s = users[key]
     if (not s.get("watchlist_defaults_v2")
             and s.get("mode") == "W D H4"
-            and set(s.get("pairs", {})) == set(AVAILABLE)
+            and set(s.get("pairs", {})) == LEGACY_DEFAULT_PAIRS
             and all(value is None for value in s["pairs"].values())):
         # The previous onboarding mistakenly selected the full catalog by default.
         s["pairs"] = dict.fromkeys(DEFAULT_PAIRS)
