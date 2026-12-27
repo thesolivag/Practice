@@ -17,8 +17,9 @@ class AlignmentTests(unittest.TestCase):
         s = initial()
         command(s, "/add BTC")
         self.assertIn("BTCUSD", s["pairs"])
+        before = dict(s["pairs"])
         command(s, "/add ETHUSD")
-        self.assertIn("ETHUSD", s["pairs"])
+        self.assertEqual(s["pairs"], before)
         text, markup, _ = panel(s, "catalog")
         self.assertIn("/add BTCUSD", text)
         self.assertTrue(any(button["callback_data"] == "custom"
