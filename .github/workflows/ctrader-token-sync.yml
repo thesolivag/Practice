@@ -1,0 +1,34 @@
+name: Install verified cTrader tokens
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: [".github/scripts/ctrader_token_sync.py", ".github/workflows/ctrader-token-sync.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: {group: ctrader-token-install, cancel-in-progress: false}
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_KK_ACCOUNT_ID: ${{ secrets.CTRADER_KK_ACCOUNT_ID }}
+      CTRADER_BISHOP_STANDALONE_ACCOUNT_ID: ${{ secrets.CTRADER_BISHOP_STANDALONE_ACCOUNT_ID }}
+      CTRADER_BISHOP_ALIGNED_ACCOUNT_ID: ${{ secrets.CTRADER_BISHOP_ALIGNED_ACCOUNT_ID }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q "protobuf>=3.20" pandas requests pymysql "psycopg[binary]>=3.2,<4"
+      - name: Validate demo authorization and save token pair
+        run: python .github/scripts/ctrader_token_sync.py
+      - name: Verify stored tokens and accounts independently
+        run: python .github/scripts/ctrader_auth_audit.py
