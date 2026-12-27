@@ -38,6 +38,8 @@ from . import standing
 from .story import DEFAULT, STORIES, tf_trend, current_tap, find_stories, mw_conflict, pip
 
 JOB = "live"
+WEEKEND_MARKETS = ("DVCRYBTCUSD", "DVCRYETHUSD", "DVR75", "DVR25")
+WEEKEND_MARKET_SEED = "continuous_markets_seed_v1"
 HISTORY_DAYS = 3 * 365 + 30       # enough months for M/W stories
 ALERT_WINDOW = timedelta(hours=36)  # a story first seen by the bot is announced only if this fresh
 ACTIVE = ("TAPPED", "CONFIRMED")
@@ -1303,6 +1305,20 @@ def weekend_paused(now):
     return candles_store.fx_closed(now) and not (ny.dayofweek==4 and ny.hour<20)
 
 
+def seed_owner_continuous_markets(db):
+    """Add 24/7 crypto and synthetic markets to the owner's saved list once."""
+    if db.get_setting(WEEKEND_MARKET_SEED) == "done":
+        return False
+    raw = db.get_setting("pairs", "") or ""
+    selected = [p.strip().upper() for p in raw.split(",") if p.strip()]
+    if not selected:
+        selected = list(PAIRS)
+    merged = list(dict.fromkeys([*selected, *WEEKEND_MARKETS]))
+    db.set_setting("pairs", ",".join(merged))
+    db.set_setting(WEEKEND_MARKET_SEED, "done")
+    return True
+
+
 def run_user_watchlists(argv, args, started):
     """Fetch the union once; reconcile and notify in independent user scopes.
 
@@ -1311,6 +1327,7 @@ def run_user_watchlists(argv, args, started):
     """
     from . import db, tenancy
     db.apply_schema()
+    seed_owner_continuous_markets(db)
     owner = tenancy.owner_id()
     clock_start = time.monotonic()
     others = sorted({int(r["user_id"]) for r in db.query("SELECT user_id FROM app_users")} - {owner})
