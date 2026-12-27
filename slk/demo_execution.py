@@ -106,7 +106,7 @@ def reconcile_deals(c,uid,now,registry):
   except Exception:pass
   capture(db,uid,{'id':c.account_id,'is_live':False},dict(pair=plan['pair'],side=plan['side'],entry=fill,stop=plan['stop'],target=plan['target'],opened_at=datetime.fromtimestamp(min(d.executionTimestamp for d in opens)/1000,timezone.utc).isoformat(),model=plan['model'],model_version=plan['model_version'],timeframe=plan['timeframe'],broker_position_id=str(pid),candles=charts,source_entry_id=plan['entry_id'],stop_reason=plan['stop_reason']))
   gross=sum(d.closePositionDetail.grossProfit/(10**digits(d.closePositionDetail)) for d in closes)
-  state=dict(status='CLOSED',checked_at=int(now.timestamp()),gross_pnl=gross,closed_at=max(d.executionTimestamp for d in closes)//1000,candles=charts,deals=[{'id':d.dealId,'price':d.executionPrice,'volume':d.filledVolume,'commission':d.commission/(10**digits(d))} for d in opens+closes])
+  state=dict(status='CLOSED',checked_at=int(now.timestamp()),gross_pnl=gross,closed_at=max(d.executionTimestamp for d in closes)//1000,candles=charts,\n             close_deals=[{'id':d.dealId,'price':d.executionPrice,'volume':d.closePositionDetail.closedVolume,'commission':d.commission/(10**digits(d))} for d in closes],\n             deals=[{'id':d.dealId,'price':d.executionPrice,'volume':d.filledVolume,'commission':d.commission/(10**digits(d))} for d in opens+closes])
   db.execute('INSERT INTO demo_review_state (user_id,broker_position_id,payload,updated_at) VALUES (%s,%s,%s,%s) ON DUPLICATE KEY UPDATE payload=VALUES(payload),updated_at=VALUES(updated_at)',(uid,str(pid),json.dumps(state),int(now.timestamp())))
   db.execute('UPDATE demo_execution_orders SET state=%s,updated_at=%s WHERE client_id=%s',('CLOSED',int(now.timestamp()),record['client_id']))
 
