@@ -130,24 +130,56 @@ def web_bias_gate(biases, proofs):
     return gate
 
 def compute(payload):
-    """Pure engine + frozen-order replay. Used only in a time-bounded child."""
+    """Independent standalone and KK-aligned streams over one primary feed."""
+    feed=feed_from_store(payload['pair'],payload['now'])
+    entries=[];notes=[]
+    for mode in ('standalone','aligned'):
+        own={**payload,'existing':[r for r in payload.get('existing',[]) if notification_mode(r)==mode]}
+        if mode=='standalone':own['since']=payload.get('standalone_since',payload['since'])
+        result=_compute_mode(own,mode,feed)
+        entries.extend(result['entries']);notes.append(mode+': '+result['status']+(' (KK gate)' if mode=='aligned' else ' (independent)'))
+    return {'entries':entries,'note':'; '.join(notes)+'; 35-day context; H1/H2/H3/H4 only; zero-cost paper'}
+
+
+def standalone_order_ids(result):
+    """Keep independent simulations distinct without changing any price or clock."""
+    import copy
+    from bishop.v2.types import stable_id
+    result=copy.deepcopy(result)
+    mapping={o['id']:stable_id('bishop_standalone',o['id']) for o in result['orders']}
+    for order in result['orders']:order['id']=mapping[order['id']]
+    for observation in result['observations']:
+        if observation['id'] in mapping:observation['id']=mapping[observation['id']]
+    for action in result.get('actions',[]):
+        if action.get('order_id') in mapping:
+            action['order_id']=mapping[action['order_id']]
+            if action.get('id'):action['id']=stable_id('bishop_standalone_action',action['id'])
+    for event in result['execution_events']:
+        if event.get('reference_id') in mapping:
+            event['reference_id']=mapping[event['reference_id']]
+            if event.get('id'):event['id']=stable_id('bishop_standalone_event',event['id'])
+    return result
+
+
+def _compute_mode(payload,mode,feed):
+    """Original Bishop engine; only aligned admission depends on a KK bias."""
     from bishop.v2.engine import run
     from bishop.v2.types import StrategyPolicy,Instrument,jsonable,utc
     from bishop.v2.simulation import simulate,Costs
-    feed=feed_from_store(payload['pair'],payload['now'])
     policy=StrategyPolicy(source_profile='bishop_confirmation',entry_tfs=ENTRY_TFS)
     costs=Costs()  # explicit zero-cost hypothesis, shown on every paper result
     detection={**feed,'bars':tuple(b for b in feed['bars'] if b.start>=utc(payload['now'])-timedelta(days=35))}
     proofs={}
     result=run(detection,as_of=payload['now'],scan_start=payload['since'],policy=policy,costs=costs,compact_story_diagnostics=True,
-               entry_gate=web_bias_gate(payload.get('confirmed_biases',[]),proofs))
+               entry_gate=web_bias_gate(payload.get('confirmed_biases',[]),proofs) if mode=='aligned' else None)
+    if mode=='standalone':result=standalone_order_ids(result)
     setups={s['id']:s for s in result['setups']}
     observations={o['id']:o for o in result['observations']}
     events=result['execution_events']
     incoming={o['id']:dict(order=o,setup=setups[o['setup_id']],observation=observations[o['id']],
                   actions=[a for a in result['actions'] if a['order_id']==o['id']],
                   instrument=result['instrument'],costs=result['costs'],calendar=feed['manifest']['calendar'],
-                  policy_id=policy.id,source_status=result['status'],target_revision=TARGET_REVISION,web_bias=proofs[o['setup_id']]) for o in result['orders'] if o['setup_id'] in proofs}
+                  policy_id=policy.id,source_status=result['status'],target_revision=TARGET_REVISION,web_bias=proofs.get(o['setup_id'],{})) for o in result['orders'] if mode=='standalone' or o['setup_id'] in proofs}
     # Geometry and policy for already published entries are immutable. A rolling
     # context losing a setup is not a cancellation and must not replace its plan.
     if not payload.get('new_entries',True):incoming={}
@@ -164,7 +196,7 @@ def compute(payload):
         else:
             actions={encode(a):a for a in saved.get('actions',[])}
             parent=saved.get('web_bias',{}).get('bias')
-            if not parent or not any(b['id']==parent['id'] and b['side']==parent['side'] for b in payload.get('confirmed_biases',[])):
+            if mode=='aligned' and (not parent or not any(b['id']==parent['id'] and b['side']==parent['side'] for b in payload.get('confirmed_biases',[]))):
                 a=dict(order_id=order.id,kind='CANCEL',available_at=payload['now'],reason='WEB_BIAS_NO_LONGER_ELIGIBLE')
                 actions[encode(a)]=a
 
@@ -185,7 +217,7 @@ def compute(payload):
         ident=row['order']['id'];own=[e for e in events if e['reference_id']==ident]
         row['filled_at']=next((e['clock']['available_at'] for e in own if e['kind']=='ORDER_FILLED'),row.get('filled_at'))
         row['closed_at']=next((e['clock']['available_at'] for e in reversed(own) if e['kind'].startswith('POSITION_') and row['observation']['outcome'] in TERMINAL),row.get('closed_at'))
-    return {'entries':list(incoming.values()),'note':result['status']+('; confirmed web bias gate' if payload.get('confirmed_biases') else '; no eligible confirmed web bias: new entries blocked')+'; 35-day context; H1/H2/H3/H4 only; zero-cost paper'}
+    return {'entries':list(incoming.values()),'status':result['status'],'note':result['status']+('; independent Bishop confirmation' if mode=='standalone' else '; confirmed web bias gate' if payload.get('confirmed_biases') else '; no eligible confirmed web bias: aligned entries blocked')+'; 35-day context; H1/H2/H3/H4 only; zero-cost paper'}
 
 
 def display_status(row):
@@ -219,7 +251,7 @@ def public_entry(row):
                 stop=price(order['stop_ticks']),tp1=None,tp2=price(order['target_ticks']),status=display_status(row),
                 result_r=float(obs['net_r']) if obs.get('net_r') is not None else None,result_r_tp2=None,
                 created_at=order['clock']['available_at'],filled_at=row.get('filled_at'),closed_at=row.get('closed_at'),
-                bias_id=row.get('web_bias',{}).get('bias',{}).get('id'),bias_alignment='Confirmed web bias → H4' if row.get('web_bias') else 'Legacy: web bias alignment not verified',paper_only=True,cost_note='Zero-cost paper estimate',
+                bias_id=row.get('web_bias',{}).get('bias',{}).get('id'),bias_alignment='Confirmed web bias → H4' if row.get('web_bias') else 'Independent Bishop confirmation; no KK bias filter',paper_only=True,cost_note='Zero-cost paper estimate',
                 note=row.get('tracking_suspended') or obs.get('censor_reason') or 'Bishop confirmation profile · H4/H3/H2/H1',
                 evaluated_at=row.get('evaluated_at'),policy_id=row['policy_id'],source=row['instrument']['source_id'])
 
@@ -273,8 +305,8 @@ class Repository:
                             raise ValueError('Published Bishop geometry/source/costs cannot change')
                         if found['status'] in TERMINAL:continue
                     else:
-                        cur.execute("SELECT COUNT(*) AS n FROM bishop_app_entries WHERE user_id=%s AND pair=%s AND status IN ('PENDING','TRIGGERED','UNKNOWN','SUSPENDED')",(int(uid),pair))
-                        if int(cur.fetchone()['n'])>=10:continue
+                        cur.execute("SELECT payload FROM bishop_app_entries WHERE user_id=%s AND pair=%s AND status IN ('PENDING','TRIGGERED','UNKNOWN','SUSPENDED')",(int(uid),pair))
+                        if sum(notification_mode(json.loads(r['payload']))==notification_mode(row) for r in cur.fetchall())>=10:continue
                     created=int(datetime.fromisoformat(row['order']['clock']['available_at']).timestamp())
                     cur.execute('INSERT INTO bishop_app_entries(user_id,signal_id,pair,status,created_at,updated_at,payload) VALUES(%s,%s,%s,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE status=VALUES(status),updated_at=VALUES(updated_at),payload=VALUES(payload)',(int(uid),ident,pair,status,created,stamp,encode(row)))
                     if (alerts(row) if callable(alerts) else alerts) and (not found or found['status']!=status):
@@ -308,7 +340,7 @@ class Repository:
         finally:conn.close()
 
 
-def scan(*,budget=360,timeout=15,now=None,worker=None):
+def scan(*,budget=360,timeout=30,now=None,worker=None):
     from slk import db,tenancy,settings
     from slk.live import send_telegram,weekend_paused
     clock=now or datetime.now(UTC);stamp=int(clock.timestamp());deadline=time.monotonic()+budget
@@ -325,6 +357,10 @@ def scan(*,budget=360,timeout=15,now=None,worker=None):
             if not stored.get('bishop_web_bias_v1_since') or not vals['bishop_paper_entries']:
                 revision_since=stamp
                 db.set_setting('bishop_web_bias_v1_since',str(stamp))
+            standalone_since=int(stored.get('bishop_standalone_v1_since') or stamp)
+            if not stored.get('bishop_standalone_v1_since') or not vals['bishop_paper_entries']:
+                standalone_since=stamp
+                db.set_setting('bishop_standalone_v1_since',str(stamp))
         pairs=vals['pairs'] or (settings.PAIRS if uid==tenancy.owner_id() else tenancy.STARTER['pairs'].split(','))
         preference_selected=set(pairs)
         if weekend_paused(clock) and os.environ.get('GITHUB_EVENT_NAME')=='schedule':
@@ -354,7 +390,7 @@ def scan(*,budget=360,timeout=15,now=None,worker=None):
             with tenancy.scope(uid):
                 bias_rows=db.query('SELECT * FROM bias WHERE pair=%s ORDER BY COALESCE(confirm_time,tap_time) DESC, id DESC',(pair,))
             biases=confirmed_web_biases(bias_rows,vals,clock)
-            payload={'confirmed_biases':biases,'pair':pair,'now':iso(stamp),'since':iso(since),'existing':existing,'new_entries':vals['bishop_paper_entries']}
+            payload={'standalone_since':iso(max(int(states[pair]['activated_at']),standalone_since,stamp-7*86400)),'confirmed_biases':biases,'pair':pair,'now':iso(stamp),'since':iso(since),'existing':existing,'new_entries':vals['bishop_paper_entries']}
             try:
                 if worker:result=worker(payload)
                 else:

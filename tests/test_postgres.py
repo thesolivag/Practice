@@ -164,3 +164,23 @@ def test_demo_account_position_state_cannot_collide_across_accounts(pg):
     rows=pg.query('SELECT account_id,payload FROM demo_account_review_state WHERE user_id=%s AND broker_position_id=%s',(7,position))
     assert {row['account_id']:json.loads(row['payload']) for row in rows}=={
         'account-a':{'status':'CLOSED','outcome':'TP'},'account-b':{'status':'CLOSED'}}
+
+
+def test_bishop_modes_have_independent_durable_ids_and_capacity(pg):
+    from slk import bishop_paper as B
+    from tests.test_bishop_paper import saved
+    import copy
+    repo=B.Repository(pg);repo.apply_schema()
+    uid=int(time.time_ns()//1000);stamp=int(time.time())
+    # A full standalone book must not occupy aligned paper admission slots.
+    for index in range(10):
+        row=copy.deepcopy(saved());row['order']['id']='standalone-'+str(index)
+        repo.persist(uid,'EURUSD',[row],stamp,alerts=False)
+    blocked=copy.deepcopy(saved());blocked['order']['id']='standalone-eleven'
+    repo.persist(uid,'EURUSD',[blocked],stamp,alerts=False)
+    aligned=copy.deepcopy(saved());aligned['order']['id']='aligned-one';aligned['web_bias']={'bias':{'id':7}}
+    repo.persist(uid,'EURUSD',[aligned],stamp,alerts=False)
+    rows=repo.rows(uid,'EURUSD')
+    assert len(rows)==11
+    assert sum(B.notification_mode(r)=='aligned' for r in rows)==1
+    assert sum(B.notification_mode(r)=='standalone' for r in rows)==10

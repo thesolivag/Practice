@@ -216,14 +216,14 @@ def test_public_trade_target_and_larger_objective_stay_separate():
     assert 'H4 key level' in text and 'Larger story objective (W): 1.01' in text
 
 
-def test_legacy_pending_is_cancelled_without_rewriting_filled_trade(monkeypatch):
+def test_standalone_pending_survives_absent_kk_bias(monkeypatch):
     from bishop.v2 import engine
     monkeypatch.setattr(engine,'run',lambda *a,**kw:empty_result())
     monkeypatch.setattr(B,'feed_from_store',lambda *a:feed([(100100,100110,100090,100100)]*3))
     row=B.compute({'pair':'EURUSD','now':(T+timedelta(hours=3)).isoformat(),'since':T.isoformat(),'existing':[saved()],'confirmed_biases':[]})['entries'][0]
-    assert row['observation']['outcome']=='CANCELLED'
+    assert row['observation']['outcome']=='OPEN'
     assert row['order']==saved()['order']
-    assert B.public_entry(row)['bias_alignment'].startswith('Legacy:')
+    assert B.public_entry(row)['bias_alignment'].startswith('Independent Bishop')
 
 
 def test_independent_notification_switches_and_master():
@@ -236,3 +236,82 @@ def test_independent_notification_switches_and_master():
     assert B.public_entry(aligned)['strategy_label']=='Bishop + KK · Paper'
     assert B.notification_modes(settings.load({'alert_bishop_aligned':'off','alert_bishop_standalone':'on'}))=={'standalone'}
     assert B.notification_modes(settings.load({'alert_entry':'off','alert_bishop_standalone':'on'}))==set()
+
+
+def test_aligned_pending_is_still_cancelled_when_its_parent_bias_ends(monkeypatch):
+    from bishop.v2 import engine
+    monkeypatch.setattr(engine,'run',lambda *a,**kw:empty_result())
+    monkeypatch.setattr(B,'feed_from_store',lambda *a:feed([(100100,100110,100090,100100)]*3))
+    row=saved();row['web_bias']={'bias':{'id':7,'side':'BUY'}}
+    result=B.compute({'pair':'EURUSD','now':(T+timedelta(hours=3)).isoformat(),'since':T.isoformat(),'existing':[row],'confirmed_biases':[]})
+    assert result['entries'][0]['observation']['outcome']=='CANCELLED'
+    assert result['entries'][0]['order']==row['order']
+
+
+def engine_with_one_setup(monkeypatch):
+    from types import SimpleNamespace as NS
+    from bishop.v2 import engine
+    from bishop.v2.types import Event
+    calls=[]
+    def run(*args,**kw):
+        calls.append(kw)
+        raw=saved();order=raw['order']
+        at=T+timedelta(hours=2)
+        order['clock']=jsonable(Clock(at,at,at))
+        setup=NS(id=order['setup_id'],instrument='EURUSD',side='BUY',available_at=at,evidence_ids=('h4-sponsor',))
+        sponsor=Event(id='h4-sponsor',kind='BOS',instrument='EURUSD',tf='H4',side='BUY',clock=Clock(T+timedelta(hours=1),T+timedelta(hours=1),T+timedelta(hours=1)))
+        gate=kw.get('entry_gate')
+        if gate is not None and gate(setup,{'H4':NS(events=(sponsor,))}):return empty_result()
+        result=empty_result()
+        result.update(setups=[{'id':setup.id}],orders=[order],observations=[raw['observation']],actions=[],
+                      execution_events=[{'id':'exec-event','kind':'ORDER_CREATED','reference_id':order['id'],'clock':order['clock']}])
+        return result
+    monkeypatch.setattr(engine,'run',run)
+    monkeypatch.setattr(B,'feed_from_store',lambda *a:feed())
+    return calls
+
+
+def test_standalone_generates_without_any_confirmed_kk_bias(monkeypatch):
+    calls=engine_with_one_setup(monkeypatch)
+    result=B.compute({'pair':'EURUSD','now':(T+timedelta(hours=3)).isoformat(),'since':T.isoformat(),'existing':[],'confirmed_biases':[]})
+    assert len(result['entries'])==1
+    row=result['entries'][0]
+    assert B.notification_mode(row)=='standalone'
+    assert B.public_entry(row)['bias_id'] is None
+    assert row['order']['entry_ticks']==100000 and row['order']['stop_ticks']==99900
+    assert calls[0]['entry_gate'] is None and calls[1]['entry_gate'] is not None
+
+
+def test_dual_streams_keep_independent_ids_and_unchanged_prices(monkeypatch):
+    calls=engine_with_one_setup(monkeypatch)
+    parent={'id':7,'pair':'EURUSD','timeframe':'D','side':'BUY','confirmed_at':T.isoformat()}
+    payload={'pair':'EURUSD','now':(T+timedelta(hours=3)).isoformat(),'since':T.isoformat(),
+             'standalone_since':(T+timedelta(hours=1)).isoformat(),'existing':[],'confirmed_biases':[parent]}
+    rows=B.compute(payload)['entries']
+    by_mode={B.notification_mode(r):r for r in rows}
+    assert set(by_mode)=={'standalone','aligned'}
+    assert len({r['order']['id'] for r in rows})==2
+    assert by_mode['aligned']['order']['id']=='order-test' # keep the published aligned ID scheme
+    for row in rows:
+        assert row['observation']['id']==row['order']['id']
+        assert row['order']['entry_ticks']==100000 and row['order']['stop_ticks']==99900 and row['order']['target_ticks']==100200
+    assert calls[0]['scan_start']==payload['standalone_since'] and calls[1]['scan_start']==payload['since']
+    assert [r['order']['id'] for r in B.compute(payload)['entries']]==[r['order']['id'] for r in rows]
+
+
+def test_contrary_kk_bias_filters_aligned_only(monkeypatch):
+    engine_with_one_setup(monkeypatch)
+    parent={'id':7,'pair':'EURUSD','timeframe':'D','side':'SELL','confirmed_at':T.isoformat()}
+    rows=B.compute({'pair':'EURUSD','now':(T+timedelta(hours=3)).isoformat(),'since':T.isoformat(),'existing':[],'confirmed_biases':[parent]})['entries']
+    assert [B.notification_mode(r) for r in rows]==['standalone']
+
+
+def test_namespace_does_not_modify_source_engine_objects_or_management_references():
+    original=empty_result()
+    original.update(orders=[saved()['order']],observations=[saved()['observation']],
+                    actions=[{'id':'action','order_id':'order-test','kind':'CANCEL'}],
+                    execution_events=[{'id':'event','reference_id':'order-test'}])
+    result=B.standalone_order_ids(original)
+    ident=result['orders'][0]['id']
+    assert original['orders'][0]['id']=='order-test'
+    assert result['observations'][0]['id']==result['actions'][0]['order_id']==result['execution_events'][0]['reference_id']==ident
