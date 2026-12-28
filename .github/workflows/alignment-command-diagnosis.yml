@@ -1,0 +1,66 @@
+name: Diagnose alignment command delivery
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/alignment-command-diagnosis.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      ALIGNMENT_BOT_TOKEN: ${{ secrets.ALIGNMENT_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '1410229777' }}
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas requests pymysql 'psycopg[binary]>=3.2,<4'
+      - name: Inspect webhook queue and saved subscription without changing preferences
+        run: |
+          python - <<'PY'
+          import json,os,time,hmac
+          from urllib.parse import urlsplit
+          import requests
+          from slk import db,tenancy
+          def emit(**d):print(json.dumps(d,default=str),flush=True)
+          uid=tenancy.owner_id()
+          hook=db.query("SELECT digest,bot_token FROM kk_alignment_hook_v1 WHERE id=1")
+          configured=os.environ.get("ALIGNMENT_BOT_TOKEN","").strip()
+          stored=hook[0].get("bot_token") if hook else None
+          token=configured or stored
+          emit(stage="database",connected=True,hook_present=bool(hook),
+               configured_token_matches=bool(configured and stored and hmac.compare_digest(configured,stored)))
+          rows=db.query("SELECT prefs,last_update,updated FROM kk_alignment_subscribers_v1 WHERE uid=%s",(uid,))
+          if rows:
+              row=rows[0];state=json.loads(row["prefs"])
+              emit(stage="subscription",pairs=len(state.get("pairs",{})),paused=state.get("paused"),
+                   refresh=state.get("refresh"),last_update=row["last_update"],updated=row["updated"],
+                   reading_count=len(state.get("last",{})),reading_times=sorted({r.get("at","") for r in state.get("last",{}).values()}))
+          for method in ("getMe","getWebhookInfo"):
+              try:
+                  response=requests.post("https://api.telegram.org/bot"+token+"/"+method,json={},timeout=20)
+                  body=response.json()
+                  if not body.get("ok"):emit(stage=method,error_code=body.get("error_code"));continue
+                  result=body["result"]
+                  if method=="getMe":emit(stage=method,username=result.get("username"))
+                  else:
+                      target=urlsplit(result.get("url",""))
+                      emit(stage=method,host=target.hostname,path=target.path,
+                           pending=result.get("pending_update_count"),last_error=result.get("last_error_message"),
+                           last_error_date=result.get("last_error_date"),allowed_updates=result.get("allowed_updates"))
+              except Exception as exc:emit(stage=method,error=type(exc).__name__)
+          target="https://slk-backtest-viewer.onrender.com"
+          for path in ("/telegram/alignment/ready","/healthz"):
+              try:
+                  response=requests.get(target+path,timeout=40)
+                  emit(stage="render",path=path,status=response.status_code,
+                       data=response.json() if response.headers.get("content-type","").startswith("application/json") else None)
+              except Exception as exc:emit(stage="render",path=path,error=type(exc).__name__)
+          emit(stage="done",orders_submitted=0,webhook_changes=0)
+          PY
