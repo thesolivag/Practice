@@ -11,7 +11,7 @@ import pandas as pd
 
 from . import candles, levels, live, store
 from .backtest import PAIRS
-from .alignment_status import reading_label
+from .alignment_status import reading_label, scan_summary
 
 FRAMES = ("W", "D", "H4")
 LEGACY_DEFAULT_PAIRS = set(PAIRS) | {"XAUUSD", "XAGUSD"}
@@ -391,7 +391,7 @@ def deliver(users, targets, results, send):
                 alerts.append(msg)
         try:
             if requested:
-                send(int(key),command(s,"/pairs"))
+                send(int(key),scan_summary(s))
             elif alerts:
                 send(int(key),"\n\n".join(alerts))
         except Exception as exc:

@@ -2,7 +2,7 @@
 import hmac,json,os,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from slk import db,tenancy,alignment_web as web,restore_owner_pairs
+from slk import db,tenancy,alignment_web as web
 
 
 def main():
@@ -21,8 +21,6 @@ def main():
     print(json.dumps({'stage':'saved_watchlist','pair_count':len(state['pairs']),
         'pairs':list(state['pairs']),'refresh_queued':bool(state.get('refresh')),
         'paused':state.get('paused',False)}),flush=True)
-    # The owner asked to restore the usual preset; keep extras and overrides.
-    if not set(restore_owner_pairs.PRESET).issubset(state['pairs']):restore_owner_pairs.restore()
     with web.locked(uid) as (users,meta):users[str(uid)]['refresh']=True
     web.tick(uid=uid)
     saved=json.loads(db.query('SELECT prefs FROM kk_alignment_subscribers_v1 WHERE uid=%s',(uid,))[0]['prefs'])
