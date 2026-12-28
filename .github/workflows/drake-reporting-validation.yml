@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: {ref: '6948e1d72a09826bc0417ef43e76c9f0f960fd96', path: drake-source}
+        with: {ref: '6308350362a79e370b34c622c7de53db16584ca0', path: drake-source}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q pytest pandas numpy matplotlib requests pymysql websocket-client 'protobuf>=3.20' 'psycopg[binary]>=3.2,<4'
