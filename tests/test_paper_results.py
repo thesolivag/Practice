@@ -294,8 +294,12 @@ def test_api_entries_summary(monkeypatch):
             {"status": "SL_HIT", "model": "qmr", "result_r": -1.0, "result_r_tp2": -1.0},
             {"status": "EXPIRED", "model": "continuation", "result_r": 0.25, "result_r_tp2": 0.25},
             {"status": "TRIGGERED", "model": "continuation", "result_r": None}]
+    for entry_id, row in enumerate(rows, 1):row['id']=entry_id
     calls = []
-    monkeypatch.setattr(webapp.db, "query", lambda sql, args=None: calls.append((sql, args)) or rows)
+    def query(sql, args=None):
+        calls.append((sql, args))
+        return rows if "FROM entries" in sql else []
+    monkeypatch.setattr(webapp.db, "query", query)
     with TestClient(webapp.app) as c:
         assert c.get("/api/entries/summary").status_code == 403
         assert c.get("/api/entries/summary", headers=hdr(make_init_data(user_id=42, token="wrong-token"))).status_code == 403

@@ -183,7 +183,9 @@ def report(db,uid):
     if since:sql+=' AND created_at>=%s'
     rows=db.query(sql,(int(uid),since) if since else (int(uid),))
     compact=[{'id':r['study_id'],'status':r['study_status'],'stop_proof':{'status':r['stop_status']},'variants':json.loads(r['compact'])} for r in rows]
-    latest=[json.loads(r['payload']) for r in db.query('SELECT payload FROM bishop_rr_studies WHERE user_id=%s AND created_at>=%s ORDER BY created_at DESC LIMIT 50',(int(uid),since))]
+    latest_sql='SELECT payload FROM bishop_rr_studies WHERE user_id=%s'
+    if since:latest_sql+=' AND created_at>=%s'
+    latest=[json.loads(r['payload']) for r in db.query(latest_sql+' ORDER BY created_at DESC LIMIT 50',(int(uid),since) if since else (int(uid),))]
     return summary(compact),latest
 
 def scan(budget=90,timeout=12):

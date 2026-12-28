@@ -40,7 +40,9 @@ def test_entry_strategy_filters_and_bishop_summary_are_separate(client,monkeypat
 def test_rr_endpoint_is_private_and_user_scoped(client,monkeypatch):
     calls=[]
     def query(sql,args=None):
-        calls.append((sql,args));assert 'bishop_rr_studies' in sql and args==(OWNER,)
+        calls.append((sql,args))
+        if 'FROM settings' in sql:return []
+        assert 'bishop_rr_studies' in sql and args==(OWNER,)
         return []
     monkeypatch.setattr(app.db,'query',query)
     assert client.get('/api/bishop/rr-study').status_code==403
