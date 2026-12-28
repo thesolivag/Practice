@@ -212,6 +212,13 @@
     }
   }
 
+  function demoOrdersCard(broker) {
+    if(!broker?.available)return '';
+    const orders=broker.orders.filter(o=>o.order_id);
+    const names={kk:'Kevin Kings',bishop_standalone:'Bishop Standalone',bishop_aligned:'Bishop + KK'};
+    return `<div class="card"><strong>cTrader demo orders</strong><p>${broker.session_started_at?'Tracking since '+esc(dt(broker.session_started_at))+'. ':''}Only broker-confirmed orders appear here. Paper results are shown separately in Entries.</p>${orders.length?orders.map(o=>`<p><b>${esc(names[o.route] || o.route)} · ${esc(o.pair)} ${esc(o.side)}</b> · ${esc(o.status)}<br>Order #${esc(o.order_id)} · checked ${esc(dt(o.checked_at))}<br>Entry ${esc(num(o.entry))} · Stop ${esc(num(o.stop))} · Target ${esc(num(o.target))}</p>`).join(''):'<p>No broker-confirmed orders in this session. Orders appear here after cTrader accepts them.</p>'}${broker.orders.filter(o=>o.status==='REJECTED'||o.status==='SUBMITTING').map(o=>`<p>${esc(names[o.route] || o.route)} · ${esc(o.pair)}: ${esc(o.status)}${o.rejection?' · '+esc(o.rejection):''}</p>`).join('')}</div>`;
+  }
+
   let entriesGeneration=0;
   async function loadEntries() {
     const generation=++entriesGeneration;
@@ -227,7 +234,7 @@
       $("#bishop-status").innerHTML=`<strong>Bishop · Paper</strong><p>${esc(bishopStatus.note || '')}</p><details><summary>${markets.length} markets registered · scan details</summary>${markets.length ? markets.map(r=>`<p>${esc(marketLabel(r.pair))}: ${esc(r.note || 'Waiting for the next scan')}</p>`).join('') : '<p>Activates on the next hourly scan when enabled in Settings → Entry rules.</p>'}</details>`;
     } else $("#bishop-status").textContent='Bishop paper scan status is temporarily unavailable.';
     if (summary) renderSummary(summary); else $("#entries-summary").innerHTML = "";
-    if(broker?.available){const orders=broker.orders.filter(o=>o.order_id);$("#entries-summary").insertAdjacentHTML('afterbegin',`<div class="card"><strong>cTrader demo orders</strong><p>${broker.session_started_at?'Tracking since '+esc(dt(broker.session_started_at))+'. ':''}Only broker-confirmed orders appear here. Paper results are shown separately below.</p>${orders.length?orders.map(o=>`<p><b>${esc(o.route)} · ${esc(o.pair)} ${esc(o.side)}</b> · ${esc(o.status)}<br>Order #${esc(o.order_id)} · checked ${esc(dt(o.checked_at))}</p>`).join(''):'<p>No strategy orders submitted in this session. Waiting for a new eligible IC Markets setup.</p>'}${broker.orders.filter(o=>o.status==='REJECTED'||o.status==='SUBMITTING').map(o=>`<p>${esc(o.route)} · ${esc(o.pair)}: ${esc(o.status)}${o.rejection?' · '+esc(o.rejection):''}</p>`).join('')}</div>`);}
+    $("#entries-summary").insertAdjacentHTML('afterbegin',demoOrdersCard(broker));
     if (study?.available && study.summary) {
       const z=study.summary;
       $("#entries-summary").innerHTML+=`<div class="card"><strong>Bishop study · 1R / 2R / 3R</strong><p>${esc(z.cohort)} enrolled (full history) · ${esc(z.stop_unresolved)} stops unresolved · ${esc(z.paired_closed)} fully resolved across all three exits</p><div style="overflow:auto"><table><thead><tr><th>Exit</th><th>Wins / losses</th><th>Open / unknown</th><th>Total R</th><th>Paired R</th><th>Closed drawdown</th></tr></thead><tbody>${Object.entries(z.variants).map(([k,v])=>`<tr><td>${esc(k)}R</td><td>${esc(v.wins)} / ${esc(v.losses)}</td><td>${esc(v.open)} / ${esc(v.unknown)}</td><td>${esc(v.total_r)}</td><td>${esc(v.paired_total_r)}</td><td>${esc(v.closed_drawdown_r)}R</td></tr>`).join("")}</tbody></table></div><p class="muted">Same entry and study stop; three independent full exits, no partial exits. Paired R compares only entries resolved at all three targets. Closed drawdown excludes floating losses. ${esc(z.note)}</p><details><summary>Latest 50 study entries and logical stops</summary>${study.entries.map(r=>`<p><b>${esc(r.pair)} ${esc(r.tf)} ${esc(r.side)}</b> · ${esc(dt(r.created_at))}<br>Entry ${esc(num(r.entry))} · Study SL ${esc(num(r.stop))}<br>${Object.entries(r.variants).map(([k,v])=>`${esc(k)}R TP ${esc(num(v.target))}: ${esc(v.outcome)}`).join(" · ")}${r.reason?`<br>${esc(r.reason)}`:""}</p>`).join("") || "Waiting for new entries after activation."}</details></div>`;
@@ -282,8 +289,8 @@
 
   // ---------------- Orders
   async function loadOrders() {
-    const rows = await api("/api/orders");
-    $("#orders-list").innerHTML = rows.length ? rows.map((r) => {
+    const [rows,broker] = await Promise.all([api("/api/orders"),api('/api/demo-review/orders').catch(()=>null)]);
+    $("#orders-list").innerHTML = demoOrdersCard(broker)+(rows.length ? rows.map((r) => {
       const pnl = r.pnl === null || r.pnl === undefined ? "–" : Number(r.pnl).toFixed(2);
       return `<div class="card">
         <div class="top"><span class="title">#${esc(r.id)} · entry ${esc(r.entry_id)}</span><span class="tag">${esc(r.status)}</span></div>
@@ -293,7 +300,7 @@
           <div><span>PnL</span><b class="${r.pnl > 0 ? "good" : r.pnl < 0 ? "bad" : ""}">${esc(pnl)}</b></div>
           ${field("Client id", r.client_order_id)}
         </div></div>`;
-    }).join("") : empty("No orders");
+    }).join("") : broker?.available ? '' : empty("No orders"));
   }
 
   // ---------------- Settings (form built from /api/settings/schema = slk/settings.py)
