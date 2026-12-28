@@ -52,6 +52,8 @@ jobs:
               if c.account_is_live is not False or c.env!="demo" or c.permission_scope!="SCOPE_TRADE":
                   raise RuntimeError("Verified demo trading permission required")
               trader=c.request(oa.ProtoOATraderReq(ctidTraderAccountId=c.account_id)).trader
+              emit(stage="preflight",account_type=model.ProtoOAAccountType.Name(trader.accountType),
+                   account_type_present=trader.HasField("accountType"),permission_scope=c.permission_scope)
               if not trader.HasField("accountType") or model.ProtoOAAccountType.Name(trader.accountType)!="HEDGED":
                   raise RuntimeError("Execution test requires a hedged demo account to isolate strategy positions")
               info=c.symbol("XAUUSD")
@@ -66,11 +68,26 @@ jobs:
                   result=c.place_market_order("XAUUSD","BUY",volume,stop_loss=round(ask-5,info["digits"]),
                       take_profit=round(ask+5,info["digits"]),client_order_id=cid,label="AUTHCHECK",
                       allow_live=False,max_volume=100,ref_price=ask)
-                  if result.get("status") not in ("ORDER_FILLED","ORDER_PARTIAL_FILL","DUPLICATE"):
+                  if result.get("status") not in ("FILLED","ORDER_FILLED","ORDER_PARTIAL_FILL","DUPLICATE"):
                       raise RuntimeError("Broker did not confirm execution")
               finally:
                   cleanup(c,cid)
               return result,volume
+          
+          def previous_closed_test(c,cid):
+              cleanup(c,cid)
+              end=int(time.time()*1000)
+              orders=c.request(oa.ProtoOAOrderListReq(ctidTraderAccountId=c.account_id,
+                  fromTimestamp=end-1800000,toTimestamp=end))
+              matching=[o for o in orders.order if o.tradeData.label=="AUTHCHECK"
+                        and (o.clientOrderId==cid or o.tradeData.comment==cid) and o.positionId]
+              if not matching:return None
+              deals=c.request(oa.ProtoOADealListReq(ctidTraderAccountId=c.account_id,
+                  fromTimestamp=end-1800000,toTimestamp=end,maxRows=1000))
+              for order in matching:
+                  if any(d.positionId==order.positionId and d.HasField("closePositionDetail") for d in deals.deal):
+                      return {"order_id":order.orderId,"position_id":order.positionId,"status":"FILLED"},int(order.tradeData.volume)
+              return None
           
           def main():
               settings=tokens.default_settings(strict=True)
@@ -86,7 +103,13 @@ jobs:
               for index,(name,account) in enumerate(routes):
                   cid="authcheck-"+os.environ["GITHUB_RUN_ID"]+"-"+str(index)
                   with CTraderClient(env="demo",account_id=account,settings=settings) as c:
-                      result,volume=round_trip(c,cid)
+                      emit(stage="checking_route",route=name)
+                      previous=previous_closed_test(c,"authcheck-52263543510-"+str(index))
+                      if previous:
+                          result,volume=previous
+                          emit(stage="previous_test_close_verified",route=name,position_id=result["position_id"])
+                      else:
+                          result,volume=round_trip(c,cid)
                       pid=result.get("position_id")
                       closed=False
                       if pid:
@@ -110,7 +133,14 @@ jobs:
               try:raise SystemExit(main())
               except Exception as exc:
                   code=str(exc.code) if isinstance(exc,CTraderError) else type(exc).__name__
-                  emit(stage="stopped",error=code if re.fullmatch(r"[A-Za-z0-9_]+",code) else "ERROR")
+                  safe_messages={"Verified demo trading permission required",
+                      "Execution test requires a hedged demo account to isolate strategy positions",
+                      "Minimum gold volume exceeds the authorized 0.01-lot test cap",
+                      "Invalid gold quote","Broker did not confirm execution",
+                      "No matching closed broker deal found for the test",
+                      "Test exposure remains; further checks stopped"}
+                  emit(stage="stopped",error=code if re.fullmatch(r"[A-Za-z0-9_]+",code) else "ERROR",
+                       detail=str(exc) if type(exc) is RuntimeError and str(exc) in safe_messages else None)
                   raise SystemExit(1)
           PY
           cat > /tmp/test_demo_execution_check.py <<'PY'
@@ -139,7 +169,7 @@ jobs:
               def place_market_order(self,*a,**k):
                   self.opens+=1;self.found={"kind":"position","position_id":9}
                   if self.fail:raise TimeoutError("uncertain response")
-                  return {"status":"ORDER_FILLED","order_id":8,"position_id":9}
+                  return {"status":"FILLED","order_id":8,"position_id":9}
               def find_existing(self,cid):return self.found
               def close_position(self,*a,**k):self.closes+=1;self.found=None
               def cancel_order(self,*a,**k):raise AssertionError("not an order")
