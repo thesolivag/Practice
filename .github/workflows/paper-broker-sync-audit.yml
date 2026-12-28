@@ -1,0 +1,65 @@
+name: Audit paper signals against strategy demo accounts
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/paper-broker-sync-audit.yml']
+permissions: {contents: read}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas requests pymysql 'protobuf>=3.20' 'psycopg[binary]>=3.2,<4'
+      - name: Read current signals, submission claims and broker history
+        run: |
+          python - <<'PY'
+          import json,time,collections
+          from datetime import datetime,timedelta,timezone
+          from slk import db,tenancy,bishop_paper,demo_execution as de
+          from ctrader.client import CTraderClient
+          from ctrader.framing import oa
+          def emit(**d):print(json.dumps(d,default=str),flush=True)
+          now=datetime.now(timezone.utc);uid=tenancy.owner_id()
+          emit(stage="settings",values={k:db.get_setting(k) for k in ("kill_switch","recovery_pending","demo_execution_enabled","demo_policy_ready_at","demo_activation_at","bishop_standalone_v1_since")})
+          for table,timecol in (("entries","created_at"),("bishop_app_entries","created_at")):
+              rows=db.query("SELECT status,COUNT(*) AS n,MIN("+timecol+") AS first_at,MAX("+timecol+") AS last_at FROM "+table+" GROUP BY status")
+              emit(stage="paper_counts",table=table,counts=rows)
+          registry=db.query("SELECT client_id,entry_id,pair,state,plan,updated_at FROM demo_execution_orders ORDER BY updated_at DESC LIMIT 100")
+          emit(stage="execution_registry",counts=dict(collections.Counter(r["state"] for r in registry)))
+          bishop=db.query("SELECT signal_id,status,created_at,payload FROM bishop_app_entries WHERE user_id=%s ORDER BY created_at DESC LIMIT 8",(uid,))
+          for r in bishop:
+              e=bishop_paper.public_entry(json.loads(r["payload"]))
+              emit(stage="bishop_sample",id=r["signal_id"],status=r["status"],created_at=r["created_at"],
+                   source=e["source"],mode=e["bishop_mode"],pair=e["pair"],entry=e["entry"],stop=e["stop"],target=e["tp2"])
+          for route,config in de.account_routes().items():
+              candidates=list(de.candidates(route,config,now,uid))
+              emit(stage="route_candidates",route=route,enabled_at=config["enabled_at"],count=len(candidates),
+                   candidates=[{k:r.get(k) for k in ("source_id","pair","created_at","status","entry","stop","tp2")} for r in candidates[:8]])
+              with CTraderClient(env="demo",account_id=config["account_id"]) as c:
+                  if c.account_is_live is not False:raise RuntimeError("Demo only")
+                  start=int((now-timedelta(days=2)).timestamp()*1000);end=int(now.timestamp()*1000)
+                  orders=c.request(oa.ProtoOAOrderListReq(ctidTraderAccountId=c.account_id,fromTimestamp=start,toTimestamp=end))
+                  deals=c.request(oa.ProtoOADealListReq(ctidTraderAccountId=c.account_id,fromTimestamp=start,toTimestamp=end,maxRows=1000))
+                  emit(stage="broker_account",route=route,scope=c.permission_scope,positions=len(c.get_positions()),
+                       pending=len(c.get_orders()),history_orders=len(orders.order),deals=len(deals.deal),
+                       more_orders=getattr(orders,"hasMore",False),more_deals=getattr(deals,"hasMore",False),
+                       labels=dict(collections.Counter(o.tradeData.label for o in orders.order)))
+                  for record in registry:
+                      plan=json.loads(record["plan"])
+                      if str(plan.get("account_id"))!=str(c.account_id):continue
+                      matching=[o for o in orders.order if record["client_id"] in (o.clientOrderId,o.tradeData.comment)]
+                      emit(stage="submission_evidence",route=route,client_id=record["client_id"],state=record["state"],
+                           pair=record["pair"],updated_at=record["updated_at"],plan=plan,
+                           matching_orders=[{"id":o.orderId,"status":o.orderStatus,"position_id":o.positionId} for o in matching])
+          emit(stage="done",orders_submitted=0,records_reset=0)
+          PY
