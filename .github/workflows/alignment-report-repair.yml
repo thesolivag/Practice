@@ -1,8 +1,5 @@
 name: Alignment manual refresh repair
 on:
-  push:
-    branches: [claude-kevin-king]
-    paths: ['slk/alignment_bot.py','slk/alignment_commands.py','slk/alignment_web.py','slk/alignment_status.py','webapp/alignment_routes.py','webapp/alignment_refresh.py','scripts/repair_alignment_report.py','scripts/verify_alignment_commands.py','tests/test_alignment_commands.py','tests/test_alignment_summary.py','.github/workflows/alignment-report-repair.yml']
   workflow_dispatch:
 permissions:
   contents: read

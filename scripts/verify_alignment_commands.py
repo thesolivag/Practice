@@ -1,10 +1,10 @@
-"""Verify the deployed alignment handler and menu; apply the owner's requested SOLUSD addition."""
+"""Verify the deployed alignment handler, command menu and saved watchlist without changing it."""
 import json,os,sys,time,urllib.request
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from slk import db,tenancy,alignment_web as web
-from slk.alignment_commands import COMMANDS,command
+from slk.alignment_commands import COMMANDS
 from ctrader.client import CTraderClient
 
 
@@ -41,16 +41,12 @@ def main():
         web.telegram('setMyCommands',scope=scope,commands=commands)
         registered=web.telegram('getMyCommands',scope=scope)
         if {x['command'] for x in registered}!=set(COMMANDS):raise RuntimeError('Telegram command menu verification failed')
-    with web.locked(uid) as (users,meta):
-        current=users.get(str(uid))
-        if current is None:raise RuntimeError('Owner alignment subscription is missing')
-        before=set(current['pairs'])
-        command(current,'/add SOLUSD')
-        if set(current['pairs'])!=before|{'SOLUSD'}:raise RuntimeError('SOLUSD watchlist update failed')
-        current['refresh']=True
-        print(json.dumps({'owner_watchlist_count':len(current['pairs']),'requested_symbol_added':'SOLUSD',
-                         'previous_pairs_preserved':True,'paused':current['paused'],'registered_commands':list(COMMANDS),
-                         'orders_submitted':0,'live_handler_verified':True}),flush=True)
+    rows=db.query('SELECT prefs FROM kk_alignment_subscribers_v1 WHERE uid=%s',(uid,))
+    if not rows:raise RuntimeError('Owner alignment subscription is missing')
+    current=json.loads(rows[0]['prefs'])
+    print(json.dumps({'owner_watchlist_count':len(current['pairs']),'sol_watched':'SOLUSD' in current['pairs'],
+                     'watchlist_changed':False,'paused':current['paused'],'registered_commands':list(COMMANDS),
+                     'orders_submitted':0,'live_handler_verified':True}),flush=True)
 
 
 if __name__=='__main__':
