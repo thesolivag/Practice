@@ -1,0 +1,172 @@
+name: Verify restored cTrader demo execution
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/verify-restored-demo-execution.yml']
+permissions:
+  contents: read
+concurrency: {group: ctrader-demo-execution-verification, cancel-in-progress: false}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_KK_ACCOUNT_ID: ${{ secrets.CTRADER_KK_ACCOUNT_ID }}
+      CTRADER_BISHOP_STANDALONE_ACCOUNT_ID: ${{ secrets.CTRADER_BISHOP_STANDALONE_ACCOUNT_ID }}
+      CTRADER_BISHOP_ALIGNED_ACCOUNT_ID: ${{ secrets.CTRADER_BISHOP_ALIGNED_ACCOUNT_ID }}
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas requests pymysql 'protobuf>=3.20' 'psycopg[binary]>=3.2,<4'
+      - name: Prepare isolated minimum-volume execution check
+        run: |
+          cat > /tmp/verify_demo_execution.py <<'PY'
+          """Explicitly authorized minimum-size demo execution checks; never touches live accounts."""
+          import json,os,re,time
+          from ctrader import tokens
+          from ctrader.client import CTraderClient,CTraderError
+          from ctrader.framing import oa,model
+          
+          def emit(**data): print(json.dumps(data),flush=True)
+          
+          def cleanup(c,cid):
+              for _ in range(4):
+                  found=c.find_existing(cid)
+                  if found is None:return
+                  if found["kind"]=="position":
+                      c.close_position(found["position_id"],allow_live=False)
+                  else:
+                      c.cancel_order(found["order_id"],allow_live=False)
+                  time.sleep(.25)
+              if c.find_existing(cid) is not None:
+                  raise RuntimeError("Test exposure remains; further checks stopped")
+          
+          def round_trip(c,cid):
+              if c.account_is_live is not False or c.env!="demo" or c.permission_scope!="SCOPE_TRADE":
+                  raise RuntimeError("Verified demo trading permission required")
+              trader=c.request(oa.ProtoOATraderReq(ctidTraderAccountId=c.account_id)).trader
+              if not trader.HasField("accountType") or model.ProtoOAAccountType.Name(trader.accountType)!="HEDGED":
+                  raise RuntimeError("Execution test requires a hedged demo account to isolate strategy positions")
+              info=c.symbol("XAUUSD")
+              volume=int(info["min_volume"])
+              if volume<=0 or volume>100 or info["lot_size"]!=10000:
+                  raise RuntimeError("Minimum gold volume exceeds the authorized 0.01-lot test cap")
+              c.check_can_trade()
+              bid,ask=c.get_spot("XAUUSD",timeout=15)
+              if not (ask>5 and ask>=bid>0):raise RuntimeError("Invalid gold quote")
+              result=None
+              try:
+                  result=c.place_market_order("XAUUSD","BUY",volume,stop_loss=round(ask-5,info["digits"]),
+                      take_profit=round(ask+5,info["digits"]),client_order_id=cid,label="AUTHCHECK",
+                      allow_live=False,max_volume=100,ref_price=ask)
+                  if result.get("status") not in ("ORDER_FILLED","ORDER_PARTIAL_FILL","DUPLICATE"):
+                      raise RuntimeError("Broker did not confirm execution")
+              finally:
+                  cleanup(c,cid)
+              return result,volume
+          
+          def main():
+              settings=tokens.default_settings(strict=True)
+              routes=[(name,os.environ.get(key,"").strip()) for name,key in (
+                  ("Kevin King","CTRADER_KK_ACCOUNT_ID"),
+                  ("Bishop standalone","CTRADER_BISHOP_STANDALONE_ACCOUNT_ID"),
+                  ("Bishop aligned","CTRADER_BISHOP_ALIGNED_ACCOUNT_ID"))]
+              for name,a in json.loads(settings.get("drake_accounts") or "{}").items():
+                  if a.get("env")!="demo":raise RuntimeError("Non-demo Drake account present; test refused")
+                  routes.append(("Drake "+name,str(a["login"])))
+              if len(routes)<4 or not all(account for _,account in routes):
+                  raise RuntimeError("All four configured demo accounts are required")
+              for index,(name,account) in enumerate(routes):
+                  cid="authcheck-"+os.environ["GITHUB_RUN_ID"]+"-"+str(index)
+                  with CTraderClient(env="demo",account_id=account,settings=settings) as c:
+                      result,volume=round_trip(c,cid)
+                      pid=result.get("position_id")
+                      closed=False
+                      if pid:
+                          for _ in range(4):
+                              end=int(time.time()*1000)
+                              deals=c.request(oa.ProtoOADealListReq(ctidTraderAccountId=c.account_id,
+                                  fromTimestamp=end-300000,toTimestamp=end,maxRows=1000))
+                              closed=any(d.positionId==pid and d.HasField("closePositionDetail") for d in deals.deal)
+                              if closed:break
+                              time.sleep(1)
+                      if not closed:raise RuntimeError("No matching closed broker deal found for the test")
+                      emit(stage="demo_execution_verified",route=name,permission_scope=c.permission_scope,
+                           volume=volume,lots=volume/10000,order_id=result.get("order_id"),position_id=pid,
+                           broker_close_confirmed=closed,remaining_test_exposure=c.find_existing(cid) is not None,
+                           strategy_positions=sum(p["label"]!="AUTHCHECK" for p in c.get_positions()),
+                           strategy_pending=sum(o["label"]!="AUTHCHECK" for o in c.get_orders()))
+              emit(stage="complete",demo_accounts_verified=len(routes),live_orders_submitted=0)
+              return 0
+          
+          if __name__=="__main__":
+              try:raise SystemExit(main())
+              except Exception as exc:
+                  code=str(exc.code) if isinstance(exc,CTraderError) else type(exc).__name__
+                  emit(stage="stopped",error=code if re.fullmatch(r"[A-Za-z0-9_]+",code) else "ERROR")
+                  raise SystemExit(1)
+          PY
+          cat > /tmp/test_demo_execution_check.py <<'PY'
+          import importlib.util
+          from pathlib import Path
+          from types import SimpleNamespace
+          from unittest.mock import patch
+          import unittest
+          import sys
+          sys.path.insert(0,".")
+          spec=importlib.util.spec_from_file_location("demo_check",Path("/tmp/verify_demo_execution.py"))
+          M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)
+          
+          class FakeClient:
+              account_is_live=False
+              env="demo"
+              permission_scope="SCOPE_TRADE"
+              account_id=7
+              def __init__(self,fail=False):
+                  self.found=None;self.opens=0;self.closes=0;self.fail=fail
+              def request(self,r):
+                  return SimpleNamespace(trader=SimpleNamespace(HasField=lambda k:True,accountType=M.model.HEDGED))
+              def symbol(self,s):return {"min_volume":100,"lot_size":10000,"digits":2}
+              def check_can_trade(self):pass
+              def get_spot(self,*a,**k):return (3600.,3600.2)
+              def place_market_order(self,*a,**k):
+                  self.opens+=1;self.found={"kind":"position","position_id":9}
+                  if self.fail:raise TimeoutError("uncertain response")
+                  return {"status":"ORDER_FILLED","order_id":8,"position_id":9}
+              def find_existing(self,cid):return self.found
+              def close_position(self,*a,**k):self.closes+=1;self.found=None
+              def cancel_order(self,*a,**k):raise AssertionError("not an order")
+          
+          class Checks(unittest.TestCase):
+              def test_roundtrip_closes_only_test_position(self):
+                  c=FakeClient()
+                  with patch.object(M.time,"sleep",return_value=None):result,volume=M.round_trip(c,"test")
+                  self.assertEqual((c.opens,c.closes,volume),(1,1,100))
+                  self.assertIsNone(c.found)
+              def test_uncertain_response_still_cleans_up(self):
+                  c=FakeClient(fail=True)
+                  with patch.object(M.time,"sleep",return_value=None),self.assertRaises(TimeoutError):
+                      M.round_trip(c,"test")
+                  self.assertEqual(c.closes,1);self.assertIsNone(c.found)
+              def test_live_and_readonly_refused_before_open(self):
+                  for key,value in [("account_is_live",True),("permission_scope","SCOPE_VIEW")]:
+                      c=FakeClient();setattr(c,key,value)
+                      with self.assertRaises(RuntimeError):M.round_trip(c,"test")
+                      self.assertEqual(c.opens,0)
+              def test_above_minimum_cap_refused(self):
+                  c=FakeClient();c.symbol=lambda s:{"min_volume":200,"lot_size":10000,"digits":2}
+                  with self.assertRaises(RuntimeError):M.round_trip(c,"test")
+                  self.assertEqual(c.opens,0)
+          if __name__=="__main__":unittest.main()
+          PY
+      - name: Test cleanup and demo-only exposure guards
+        run: python /tmp/test_demo_execution_check.py
+      - name: Open and immediately close a minimum-size gold demo trade on each configured account
+        run: python /tmp/verify_demo_execution.py
