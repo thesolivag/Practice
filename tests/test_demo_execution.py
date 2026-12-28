@@ -166,6 +166,19 @@ def test_live_account_in_configuration_prevents_all_registry_writes(monkeypatch)
  assert not db.calls
 
 
+def test_explicit_permission_rejection_is_recorded_and_does_not_block_account():
+ from ctrader.client import CTraderError
+ db=DB();b=Broker(db)
+ def reject(*a,**k):raise CTraderError('UNKNOWN_ERROR','TRADE permission required')
+ b.place_limit_order=reject
+ with patch.object(m,'db',db),patch.object(m,'candidates',return_value=iter([entry()])):
+  m.submit_candidates(b,'kk',routes()['kk'],[],[],NOW,7)
+ record=next(iter(db.registry.values()))
+ assert record['state']=='REJECTED'
+ assert json.loads(record['plan'])['rejection']=='TRADE_PERMISSION_REQUIRED'
+ assert not db.query("SELECT plan FROM demo_execution_orders WHERE state='SUBMITTING'")
+
+
 def test_demo_activation_rejects_recovery_live_drake_and_general_auto_trade():
  safe={'recovery_pending':'off','auto_trade':'off','drake_accounts':json.dumps({'demo1':{'env':'demo','live_ok':False}})}
  m.activation_allowed(safe)

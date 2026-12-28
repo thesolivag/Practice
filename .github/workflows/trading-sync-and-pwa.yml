@@ -1,0 +1,65 @@
+name: Verify PWA and synchronize trading session
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/trading-sync-and-pwa.yml']
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: slk-live, cancel-in-progress: false}
+jobs:
+  verify-backup-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '1410229777' }}
+      DB_BACKUP_PASSPHRASE: ${{ secrets.DB_BACKUP_PASSPHRASE }}
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas==2.2.3 requests pymysql fastapi httpx pytest pillow websocket-client 'protobuf>=3.20' 'psycopg[binary]>=3.2,<4'
+      - name: Verify execution guards, session isolation, backup encryption and PWA assets
+        env: {DATABASE_URL: '', DATABASE_PASSWORD: '', DATABASE_CA: ''}
+        run: python -m pytest -q tests/test_demo_execution.py tests/test_trading_session.py tests/test_webapp.py tests/test_bishop_paper.py tests/test_bishop_rr.py tests/test_postgres_backup.py tests/test_pwa.py
+      - name: Install PostgreSQL backup tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client gnupg
+          pg_dump --version
+      - name: Create and verify complete encrypted database backup
+        run: python scripts/backup_before_trading_reset.py
+      - name: Save verified encrypted backup before changing tracking
+        uses: actions/upload-artifact@v4
+        with:
+          name: slk-before-trading-sync-${{ github.run_id }}
+          path: backup-output/*
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+      - name: Archive old owner tracking and begin broker-synchronized session
+        run: python scripts/reset_trading_session.py
+      - name: Confirm broker account state without placing orders
+        run: python -m slk.demo_execution --check-only
+      - name: Verify fresh session views
+        run: |
+          python - <<'PY'
+          import json
+          from slk import db,tenancy,trading_session
+          from webapp.demo_review import execution_orders
+          epoch=trading_session.started_at(db)
+          if not epoch:raise SystemExit("Session cutoff missing")
+          current=trading_session.current(db.query("SELECT * FROM entries"),epoch)
+          orders=execution_orders(db,tenancy.owner_id())
+          print(json.dumps({"session_started_at":epoch,"current_paper_entries":len(current),
+               "current_broker_orders":len(orders["orders"]),"account_count":len(orders["accounts"]),
+               "archive_id":db.get_setting("trading_session_archive_id"),
+               "risk_pct":[a["risk_pct"] for a in orders["accounts"]]},default=str),flush=True)
+          PY
+

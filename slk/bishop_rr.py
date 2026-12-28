@@ -172,15 +172,18 @@ def summary(rows):
 
 
 def report(db,uid):
+    from .trading_session import started_at
+    since=started_at(db)
     # Full-history statistics read only compact outcome fields, not large proofs.
     parts=[]
     for rr in ('1','2','3'):
         path='$.variants."'+rr+'"'
         parts.append("'"+rr+"',JSON_OBJECT('observation',JSON_OBJECT('outcome',JSON_EXTRACT(payload,'"+path+".observation.outcome'),'net_r',JSON_EXTRACT(payload,'"+path+".observation.net_r')),'closed_at',JSON_EXTRACT(payload,'"+path+".closed_at'))")
     sql="SELECT study_id,JSON_UNQUOTE(JSON_EXTRACT(payload,'$.status')) AS study_status,JSON_UNQUOTE(JSON_EXTRACT(payload,'$.stop_proof.status')) AS stop_status,JSON_OBJECT("+','.join(parts)+") AS compact FROM bishop_rr_studies WHERE user_id=%s"
-    rows=db.query(sql,(int(uid),))
+    if since:sql+=' AND created_at>=%s'
+    rows=db.query(sql,(int(uid),since) if since else (int(uid),))
     compact=[{'id':r['study_id'],'status':r['study_status'],'stop_proof':{'status':r['stop_status']},'variants':json.loads(r['compact'])} for r in rows]
-    latest=[json.loads(r['payload']) for r in db.query('SELECT payload FROM bishop_rr_studies WHERE user_id=%s ORDER BY created_at DESC LIMIT 50',(int(uid),))]
+    latest=[json.loads(r['payload']) for r in db.query('SELECT payload FROM bishop_rr_studies WHERE user_id=%s AND created_at>=%s ORDER BY created_at DESC LIMIT 50',(int(uid),since))]
     return summary(compact),latest
 
 def scan(budget=90,timeout=12):

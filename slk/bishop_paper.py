@@ -278,6 +278,9 @@ class Repository:
             if stmt.strip():self.db.execute(stmt)
     def rows(self,uid,pair=None,active=False):
         sql='SELECT payload FROM bishop_app_entries WHERE user_id=%s';args=[int(uid)]
+        from .trading_session import started_at
+        since=started_at(self.db)
+        if since:sql+=' AND created_at>=%s';args.append(since)
         if pair:sql+=' AND pair=%s';args.append(pair)
         if active:sql+=" AND status NOT IN ('WIN','LOSS','BREAK_EVEN','EXPIRED','CANCELLED','REPLACED')"
         sql+=' ORDER BY created_at DESC LIMIT 500'
@@ -305,7 +308,9 @@ class Repository:
                             raise ValueError('Published Bishop geometry/source/costs cannot change')
                         if found['status'] in TERMINAL:continue
                     else:
-                        cur.execute("SELECT payload FROM bishop_app_entries WHERE user_id=%s AND pair=%s AND status IN ('PENDING','TRIGGERED','UNKNOWN','SUSPENDED')",(int(uid),pair))
+                        from .trading_session import started_at
+                        since=started_at(self.db)
+                        cur.execute("SELECT payload FROM bishop_app_entries WHERE user_id=%s AND pair=%s AND status IN ('PENDING','TRIGGERED','UNKNOWN','SUSPENDED') AND created_at>=%s",(int(uid),pair,since))
                         if sum(notification_mode(json.loads(r['payload']))==notification_mode(row) for r in cur.fetchall())>=10:continue
                     created=int(datetime.fromisoformat(row['order']['clock']['available_at']).timestamp())
                     cur.execute('INSERT INTO bishop_app_entries(user_id,signal_id,pair,status,created_at,updated_at,payload) VALUES(%s,%s,%s,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE status=VALUES(status),updated_at=VALUES(updated_at),payload=VALUES(payload)',(int(uid),ident,pair,status,created,stamp,encode(row)))

@@ -58,6 +58,7 @@
  menuAction('Bar replay',()=>replay.click(),'replay');
  menuAction('Latest candles',()=>openLatest(),'latest');
  menuAction('Light / dark theme',()=>themeButton.click(),'moon');
+ const installApp=button('Install app',()=>window.SolivagInstall?.open(),'Install Solivag Charts');installApp.dataset.installApp='';moreMenu.append(installApp);
  menuAction('Close menu',()=>{},'×');document.body.append(moreMenu);
  for(const el of [moreMenu])el.addEventListener('click',event=>{if(event.target===el){const r=el.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)el.close();}});
  const sideRail=node('nav','charts-side-rail');sideRail.setAttribute('aria-label','Workspace panels');

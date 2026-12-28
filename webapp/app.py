@@ -132,6 +132,9 @@ async def private_responses(request, call_next):
 
 import alignment_routes
 app.include_router(alignment_routes.router)
+
+import pwa
+pwa.register_routes(app)
 B.register_routes(app, validate_init_data)
 app.include_router(alert_routes.router(require_user))
 journal_replay.register_routes(app, require_user, db)
@@ -169,8 +172,8 @@ def standalone_charts():
     page = page.replace('<title>SLK Bias</title>', '<title>Solivag Charts · IC Markets</title>')
     page = page.replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>', '')
     page = page.replace('<body>', '<body data-standalone="charts">')
-    page = page.replace('</head>', '<link rel="stylesheet" href="/static/standalone_charts.css?v=fast-alerts14"></head>')
-    page = page.replace('</body>', '<script src="/static/standalone_charts.js?v=fast-alerts14"></script></body>')
+    page = page.replace('</head>', pwa.HEAD + '<link rel="stylesheet" href="/static/standalone_charts.css?v=pwa15"></head>')
+    page = page.replace('</body>', '<script src="/static/standalone_charts.js?v=pwa15"></script><script src="/static/pwa/install.js?v=1"></script></body>')
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 
@@ -420,7 +423,11 @@ def entries_summary_of(rows):
 def entries_summary(user=Depends(require_user)):
     # SELECT * (not the result columns by name): works before the live job's db.migrate() added them
     rows = _db(db.query, "SELECT * FROM entries WHERE status IN (%s, %s, %s, %s, %s)", ["TRIGGERED", *PAPER_CLOSED])
+    from slk.trading_session import current,started_at
+    since=started_at(db)
+    rows=current(rows,since)
     result=entries_summary_of(rows)
+    result['session_started_at']=since or None
     bishop_rows=_bishop_rows(user['id'])
     resolved=[r for r in bishop_rows if r['status'] in ('WIN','LOSS','BREAK_EVEN') and r.get('result_r') is not None]
     result['bishop']={'closed':len(resolved),'wins':sum(r['status']=='WIN' for r in resolved),
@@ -433,7 +440,9 @@ def entries_summary(user=Depends(require_user)):
 
 def _bishop_rows(uid):
     from slk.bishop_paper import public_entry
-    rows=_db(db.query,'SELECT payload FROM bishop_app_entries WHERE user_id=%s ORDER BY created_at DESC LIMIT 500',(int(uid),))
+    from slk.trading_session import started_at
+    since=started_at(db)
+    rows=_db(db.query,'SELECT payload FROM bishop_app_entries WHERE user_id=%s AND created_at>=%s ORDER BY created_at DESC LIMIT 500',(int(uid),since))
     return [public_entry(json.loads(r['payload'])) for r in rows if isinstance(r.get('payload'),str)]
 
 
@@ -486,12 +495,15 @@ def entries(status: str = "", limit: int = 100, strategy: str = "", user=Depends
         args.append(status.upper())
     sql += " ORDER BY created_at DESC LIMIT %s"
     kk=[] if strategy=='bishop' else _db(db.query, sql, args + [_clamp(limit)])
+    from slk.trading_session import current,started_at
+    kk=current(kk,started_at(db))
     for row in kk:row.update(strategy='kk',strategy_label='KK · Paper',paper_only=True,backdated=row.get('status')=='BACKDATED' or backdated(row))
     bishop=[] if strategy=='kk' else _bishop_rows(user['id'])
     if status.lower()=='closed':bishop=[r for r in bishop if r['status'] in ('WIN','LOSS','BREAK_EVEN','EXPIRED','CANCELLED','REPLACED')]
     elif status:bishop=[r for r in bishop if r['status']==status.upper()]
     def sort_key(row):return str(row.get('created_at') or '')[:19].replace('T',' ')
-    return sorted([*kk,*bishop],key=sort_key,reverse=True)[:_clamp(limit)]
+    from demo_review import attach_execution
+    return attach_execution(db,user['id'],sorted([*kk,*bishop],key=sort_key,reverse=True)[:_clamp(limit)])
 
 
 @app.get("/api/orders")

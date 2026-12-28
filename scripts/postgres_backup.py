@@ -27,14 +27,14 @@ def connection_environment(source: dict[str, str], temp_dir: Path) -> tuple[dict
 
     query = parse_qs(uri.query)
     env = os.environ.copy()
-    for secret_name in ("DATABASE_URL", "DATABASE_CA", "DB_BACKUP_PASSPHRASE"):
+    for secret_name in ("DATABASE_URL", "DATABASE_PASSWORD", "DATABASE_CA", "DB_BACKUP_PASSPHRASE"):
         env.pop(secret_name, None)
     env.update({
         "PGHOST": uri.hostname,
         "PGPORT": str(uri.port or 5432),
         "PGDATABASE": unquote(uri.path.lstrip("/")),
         "PGUSER": unquote(uri.username or ""),
-        "PGPASSWORD": unquote(uri.password or ""),
+        "PGPASSWORD": source.get("DATABASE_PASSWORD") or unquote(uri.password or ""),
         "PGAPPNAME": "slk-weekly-postgres-backup",
         "PGCONNECT_TIMEOUT": "20",
     })

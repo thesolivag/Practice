@@ -26,6 +26,43 @@ CREATE TABLE IF NOT EXISTS demo_review_state (user_id BIGINT NOT NULL, broker_po
 
 SCHEMA += '''CREATE TABLE IF NOT EXISTS demo_account_review_state (user_id BIGINT NOT NULL, account_id VARCHAR(64) NOT NULL, broker_position_id VARCHAR(64) NOT NULL, payload LONGTEXT NOT NULL, updated_at BIGINT NOT NULL, PRIMARY KEY(user_id,account_id,broker_position_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;'''
 
+
+def execution_orders(db, uid):
+    from slk import tenancy
+    from slk.trading_session import started_at,setting
+    if int(uid) != tenancy.owner_id():
+        return {'available': False, 'orders': [], 'accounts': [], 'session_started_at': None}
+    since=started_at(db)
+    routes=json.loads(setting(db,'demo_strategy_accounts_v1','{}') or '{}')
+    rows=db.query('SELECT client_id,pair,state,plan,updated_at FROM demo_execution_orders ORDER BY updated_at DESC LIMIT 200')
+    orders=[]
+    for row in rows:
+        if not isinstance(row.get('plan'),str):continue
+        plan=json.loads(row['plan'])
+        if row['updated_at']<since or plan.get('session_reset_at'):continue
+        orders.append(dict(client_id=row['client_id'],pair=row['pair'],status=row['state'],
+            route=plan.get('route'),source_id=plan.get('source_id'),order_id=plan.get('broker_order_id'),
+            side=plan.get('side'),entry=plan.get('entry'),stop=plan.get('stop'),target=plan.get('target'),
+            rejection=plan.get('rejection'),checked_at=row['updated_at']))
+    return {'available':True,'orders':orders,'session_started_at':since or None,
+        'accounts':[{'route':k,'login':v.get('login'),'risk_pct':v.get('risk_pct')} for k,v in routes.items()]}
+
+
+def attach_execution(db,uid,rows):
+    orders=execution_orders(db,uid)['orders']
+    by_source={(o['route'],o['source_id']):o for o in orders}
+    for row in rows:
+        route='kk' if row.get('strategy')!='bishop' else 'bishop_'+row.get('bishop_mode','aligned')
+        source='kk:'+str(row['id']) if route=='kk' else row['id']
+        proof=by_source.get((route,source))
+        row['broker_status']=proof['status'] if proof else 'NOT_SUBMITTED'
+        row['broker_order_id']=proof.get('order_id') if proof else None
+        row['broker_checked_at']=proof.get('checked_at') if proof else None
+        row['broker_note']=('Deriv simulation · cannot execute on IC Markets' if row.get('source','').startswith('deriv:')
+                            else 'cTrader order #'+str(proof['order_id']) if proof and proof.get('order_id')
+                            else 'No cTrader order submitted')
+    return rows
+
 def clean_review(body):
     allowed={'notes','verdict','proposed_entry','proposed_stop','proposed_target'}
     if set(body)-allowed: raise HTTPException(422,'Unknown review field')
@@ -94,6 +131,9 @@ def classify_demo_outcome(snapshot,state):
 
 def register_routes(app,require_user,db):
     router=APIRouter()
+    @router.get('/api/demo-review/orders')
+    def order_listing(user=Depends(require_user)):
+        return execution_orders(db,user['id'])
     def trade(uid,ident):
         rows=db.query('SELECT id,snapshot,created_at FROM demo_review_trades WHERE user_id=%s AND id=%s',(uid,ident))
         if not rows: raise HTTPException(404,'Demo trade not found')

@@ -6,9 +6,9 @@ are never retried automatically. Broker demo identity is checked on every run.
 import argparse,hashlib,json,math,os,time
 from datetime import datetime,timedelta,timezone
 from slk import db,tenancy,kk_paper
-from ctrader.client import CTraderClient
+from ctrader.client import CTraderClient,CTraderError,TradingRefused
 from ctrader import sizing
-from ctrader.framing import oa
+from ctrader.framing import oa,model
 from webapp.demo_review import SCHEMA,capture
 
 REGISTRY='''CREATE TABLE IF NOT EXISTS demo_execution_orders (
@@ -56,6 +56,7 @@ def reconcile(c,uid,now):
  c.get_symbols()
  positions=c.get_positions();orders=c.get_orders()
  registry={r['client_id']:r for r in db.query('SELECT * FROM demo_execution_orders') if str(json.loads(r['plan']).get('account_id'))==str(c.account_id)}
+ reconcile_order_history(c,registry,positions,orders,now)
  for p in positions:
   key=p.get('comment') or p.get('label');r=registry.get(key)
   if not r:continue
@@ -83,6 +84,43 @@ def reconcile(c,uid,now):
    plan=json.loads(registry[key]['plan']);plan['broker_order_id']=order['order_id']
    db.execute('UPDATE demo_execution_orders SET state=%s,plan=%s,updated_at=%s WHERE client_id=%s',('PENDING',json.dumps(plan),int(now.timestamp()),key))
  return positions,orders
+
+
+def reconcile_order_history(c,registry,positions,orders,now):
+ """Broker history proves terminal states; an absent response stays uncertain."""
+ tracked={k:r for k,r in registry.items() if json.loads(r['plan']).get('source_id')}
+ if not tracked:return
+ for order in list(orders):
+  key=order.get('client_order_id');record=tracked.get(key)
+  if not record:continue
+  plan=json.loads(record['plan'])
+  if plan.get('route')=='kk':
+   source=db.query('SELECT status FROM entries WHERE id=%s',(plan['entry_id'],))
+  else:
+   source=db.query('SELECT status FROM bishop_app_entries WHERE user_id=%s AND signal_id=%s',
+                   (tenancy.owner_id(),plan['entry_id']))
+  if not source or source[0]['status'] not in ('PENDING','TRIGGERED'):
+   result=c.cancel_order(order['order_id'],allow_live=False)
+   if result.get('status')=='ORDER_CANCELLED':
+    db.execute('UPDATE demo_execution_orders SET state=%s,plan=%s,updated_at=%s WHERE client_id=%s',
+               ('CANCELLED',record['plan'],int(now.timestamp()),key))
+    orders.remove(order)
+ history=c.request(oa.ProtoOAOrderListReq(ctidTraderAccountId=c.account_id,
+      fromTimestamp=int((now-timedelta(days=7)).timestamp()*1000),toTimestamp=int(now.timestamp()*1000)))
+ if getattr(history,'hasMore',False):return
+ terminal={'ORDER_STATUS_FILLED':'FILLED','ORDER_STATUS_CANCELLED':'CANCELLED',
+           'ORDER_STATUS_EXPIRED':'EXPIRED','ORDER_STATUS_REJECTED':'REJECTED'}
+ for order in history.order:
+  key=order.clientOrderId or order.tradeData.comment
+  if key not in tracked:continue
+  state=terminal.get(model.ProtoOAOrderStatus.Name(order.orderStatus))
+  if not state:continue
+  record=tracked[key]
+  if record['state']=='CLOSED':continue
+  plan=json.loads(record['plan']);plan['broker_order_id']=order.orderId
+  encoded=json.dumps(plan);record.update(plan=encoded,state=state)
+  db.execute('UPDATE demo_execution_orders SET state=%s,plan=%s,updated_at=%s WHERE client_id=%s',
+             (state,encoded,int(now.timestamp()),key))
 
 def reconcile_deals(c,uid,now,registry):
  # Bounded history. A truncated broker response is not treated as complete proof.
@@ -207,7 +245,6 @@ def activate_demo():
 def candidates(route,config,now,uid):
  """Only new, still-pending signals after this account's activation may be submitted."""
  start=datetime.fromisoformat(config['enabled_at']).astimezone(timezone.utc)
- start=max(start,now-timedelta(hours=2))
  if route=='kk':
   rows=db.query("SELECT * FROM entries WHERE status='PENDING' AND created_at>=%s ORDER BY created_at,id LIMIT 100",(start.replace(tzinfo=None),))
   for row in rows:
@@ -262,13 +299,35 @@ def submit_candidates(c,route,config,positions,orders,now,uid):
   # Persist before send. Any ambiguous result remains blocked until reconciled.
   db.execute('INSERT INTO demo_execution_orders (client_id,entry_id,pair,state,plan,updated_at) VALUES (%s,%s,%s,%s,%s,%s)',(key,row['source_entry_id'] if route=='kk' else 0,row['pair'],'SUBMITTING',json.dumps(plan),int(now.timestamp())))
   try:
-   result=c.place_limit_order(row['pair'],side,volume,entry,stop_loss=stop,take_profit=target,client_order_id=key,label='SLK '+route,allow_live=False,expiry=now+timedelta(hours=2))
+   result=c.place_limit_order(row['pair'],side,volume,entry,stop_loss=stop,take_profit=target,client_order_id=key,label='SLK '+route,allow_live=False)
    plan['broker_order_id']=result.get('order_id')
    db.execute('UPDATE demo_execution_orders SET state=%s,plan=%s,updated_at=%s WHERE client_id=%s',(result['status'],json.dumps(plan),int(time.time()),key))
    print(route+': broker acknowledged '+result['status'],flush=True)
   except Exception as exc:
-   print(route+': submission uncertain; automatic retry blocked ('+type(exc).__name__+')',flush=True)
+   if definite_rejection(exc):
+    plan['rejection']=rejection_code(exc)
+    db.execute('UPDATE demo_execution_orders SET state=%s,plan=%s,updated_at=%s WHERE client_id=%s',('REJECTED',json.dumps(plan),int(time.time()),key))
+    print(route+': broker submission rejected ('+plan['rejection']+')',flush=True)
+   else:
+    print(route+': submission uncertain; automatic retry blocked ('+type(exc).__name__+')',flush=True)
   break
+
+
+def rejection_code(exc):
+ if isinstance(exc,TradingRefused):return 'LOCAL_TRADING_GUARD'
+ if 'TRADE permission required' in str(exc):return 'TRADE_PERMISSION_REQUIRED'
+ return str(getattr(exc,'code','ORDER_REJECTED'))
+
+
+def definite_rejection(exc):
+ """An explicit refusal is different from losing the response after submitting."""
+ if isinstance(exc,TradingRefused):return True
+ if not isinstance(exc,CTraderError):return False
+ if 'TRADE permission required' in str(exc):return True
+ return str(exc.code) in {'ORDER_REJECTED','TRADING_BAD_VOLUME','TRADING_BAD_STOPS',
+     'TRADING_BAD_PRICES','TRADING_BAD_EXPIRATION_DATE','TRADING_DISABLED',
+     'TRADING_NOT_ALLOWED','NOT_ENOUGH_MONEY','MAX_EXPOSURE_REACHED',
+     'CH_ACCESS_TOKEN_INVALID','ACCOUNT_NOT_AUTHORIZED','OA_AUTH_TOKEN_EXPIRED'}
 
 
 def run(enable=False,check_only=False):
