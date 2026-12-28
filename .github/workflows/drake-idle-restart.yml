@@ -9,7 +9,7 @@ permissions:
 jobs:
   restart:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -35,10 +35,13 @@ jobs:
           session.headers.update({"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
           def get(path):
               r=session.get(base+path,timeout=20);r.raise_for_status();return r.json()
-          validation=get("runs/52256284406")
-          if validation["conclusion"]!="success" or validation["head_sha"]!="4efed3c94c07762c7d5a99455a817d1884a51b32":
+          for attempt in range(36):
+              validation=get("runs/52256985798")
+              if validation["status"]=="completed":break
+              time.sleep(5)
+          if validation["conclusion"]!="success" or validation["head_sha"]!="7c64a8cfbf21c43e5448e45f8e67f7c89458c16e":
               raise SystemExit("Chart and execution regression checks have not passed; restart refused")
-          target=52241387956
+          target=52255374664
           runs=get("workflows/drake-gold-paper.yml/runs?per_page=20")["workflow_runs"]
           active=[r for r in runs if r["status"]=="in_progress"]
           if len(active)!=1 or active[0]["id"]!=target:
