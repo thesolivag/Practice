@@ -24,7 +24,7 @@ jobs:
       - name: Inspect webhook queue and saved subscription without changing preferences
         run: |
           python - <<'PY'
-          import json,os,time,hmac
+          import json,os,time,hmac,hashlib
           from urllib.parse import urlsplit
           import requests
           from slk import db,tenancy
@@ -62,5 +62,14 @@ jobs:
                   emit(stage="render",path=path,status=response.status_code,
                        data=response.json() if response.headers.get("content-type","").startswith("application/json") else None)
               except Exception as exc:emit(stage="render",path=path,error=type(exc).__name__)
+          secret=hmac.new(token.encode(),b"kk-alignment-telegram-webhook-v1",hashlib.sha256).hexdigest()
+          emit(stage="webhook_secret",matches_database=hmac.compare_digest(hashlib.sha256(secret.encode()).hexdigest(),hook[0]["digest"]))
+          try:
+              response=requests.post(target+"/telegram/alignment",json={"alignment_probe":True},
+                  headers={"X-Telegram-Bot-Api-Secret-Token":secret},timeout=40)
+              emit(stage="signed_probe",status=response.status_code,
+                   data=response.json() if response.headers.get("content-type","").startswith("application/json") else response.text[:350],
+                   headers={k:v for k,v in response.headers.items() if k.lower() in ("server","retry-after","ratelimit-limit","ratelimit-reset","x-ratelimit-limit","x-ratelimit-remaining")})
+          except Exception as exc:emit(stage="signed_probe",error=type(exc).__name__)
           emit(stage="done",orders_submitted=0,webhook_changes=0)
           PY
