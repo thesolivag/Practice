@@ -1,5 +1,6 @@
 """Validate all configured demo accounts before installing the supplied OAuth pair."""
 import os
+import json
 import sys
 from ctrader import tokens
 from ctrader.client import CTraderClient, CTraderError
@@ -23,6 +24,14 @@ def main():
     try:
         c.connect()
         c.app_auth()
+        c.get_accounts(access)
+        if c.permission_scope != "SCOPE_TRADE":
+            print("Authorization does not include TRADE permission. Reauthorize with scope=trading. Database tokens unchanged.", flush=True)
+            return 1
+        drake = json.loads(settings.get("drake_accounts") or "{}")
+        for account in drake.values():
+            if account.get("env") == "demo" and str(account["login"]) not in accounts:
+                accounts.append(str(account["login"]))
         for index, account in enumerate(accounts, 1):
             c.account_id_cfg = account
             c._account_auth(access)
