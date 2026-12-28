@@ -2,7 +2,7 @@ name: Alignment manual refresh repair
 on:
   push:
     branches: [claude-kevin-king]
-    paths: ['slk/alignment_bot.py','slk/alignment_web.py','slk/alignment_status.py','webapp/alignment_refresh.py','scripts/repair_alignment_report.py','tests/test_alignment_summary.py','.github/workflows/alignment-report-repair.yml']
+    paths: ['slk/alignment_bot.py','slk/alignment_commands.py','slk/alignment_web.py','slk/alignment_status.py','webapp/alignment_routes.py','webapp/alignment_refresh.py','scripts/repair_alignment_report.py','scripts/verify_alignment_commands.py','tests/test_alignment_commands.py','tests/test_alignment_summary.py','.github/workflows/alignment-report-repair.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install -q pandas==2.2.3 numpy 'protobuf>=3.20' requests pymysql 'psycopg[binary]>=3.2,<4' fastapi httpx pytest websocket-client
       - name: Verify watchlists, dated readings, alerts and manual dispatch
-        run: python -m pytest -q tests/test_alignment_bot.py tests/test_alignment_web.py tests/test_restore_owner_pairs.py tests/test_alignment_refresh.py tests/test_alignment_summary.py
+        run: python -m pytest -q tests/test_alignment_commands.py tests/test_alignment_bot.py tests/test_alignment_web.py tests/test_restore_owner_pairs.py tests/test_alignment_refresh.py tests/test_alignment_summary.py
       - uses: actions/cache@v4
         with:
           path: data/alignment-store
@@ -38,4 +38,6 @@ jobs:
           CTRADER_ENV: demo
           SLK_SOURCE: ctrader
           SLK_STORE: data/alignment-store
-        run: python scripts/repair_alignment_report.py
+        run: |
+          python scripts/verify_alignment_commands.py
+          python scripts/repair_alignment_report.py

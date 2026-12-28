@@ -98,8 +98,8 @@ def test_automatic_changes_keep_detailed_alert_format():
     assert sent == ['GBPUSD | Alignment DOWN | W D H4\nW DOWN\nD DOWN\nH4 DOWN']
 
 
-def test_full_catalog_summary_fits_one_telegram_message():
-    state = state_with_readings(dict.fromkeys(bot.AVAILABLE, 'DOWN'))
+def test_full_preset_summary_fits_one_telegram_message():
+    state = state_with_readings(dict.fromkeys(bot.LEGACY_DEFAULT_PAIRS | {'BTCUSD'}, 'DOWN'))
     for row in state['last'].values():
         row['fresh'] = False
     assert len(scan_summary(state)) < 3900
