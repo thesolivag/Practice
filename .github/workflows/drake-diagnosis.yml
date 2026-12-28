@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
       CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
       CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -40,6 +42,15 @@ jobs:
           settings=tokens.default_settings(strict=True)
           emit(stage="settings",kill_switch=settings.get("kill_switch","off"),
                recovery_pending=settings.get("recovery_pending","off"))
+          for source,access in [("PostgreSQL",tokens.load_tokens(settings)["access_token"]),("GitHub",os.environ.get("CTRADER_ACCESS_TOKEN"))]:
+              if not access:continue
+              probe=CTraderClient(env="demo",settings=settings)
+              try:
+                  probe.connect();probe.app_auth()
+                  response=probe.request(oa.ProtoOAGetAccountListByAccessTokenReq(accessToken=access))
+                  emit(stage="permission_scope",source=source,scope=model.ProtoOAClientPermissionScope.Name(response.permissionScope))
+              except Exception as e:emit(stage="permission_scope_error",source=source,error=type(e).__name__)
+              finally:probe.close()
           acc=json.loads(settings.get("drake_accounts") or "{}")
           rows=db.query("SELECT payload FROM drake_paper_state WHERE id=1")
           st=json.loads(rows[0]["payload"]) if rows else {}
