@@ -35,7 +35,10 @@ jobs:
           session.headers.update({"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
           def get(path):
               r=session.get(base+path,timeout=20);r.raise_for_status();return r.json()
-          target=52211414193
+          validation=get("runs/52256284406")
+          if validation["conclusion"]!="success" or validation["head_sha"]!="4efed3c94c07762c7d5a99455a817d1884a51b32":
+              raise SystemExit("Chart and execution regression checks have not passed; restart refused")
+          target=52241387956
           runs=get("workflows/drake-gold-paper.yml/runs?per_page=20")["workflow_runs"]
           active=[r for r in runs if r["status"]=="in_progress"]
           if len(active)!=1 or active[0]["id"]!=target:
