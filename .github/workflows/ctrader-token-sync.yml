@@ -1,5 +1,8 @@
 name: Install verified cTrader tokens
 on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/ctrader-token-sync.yml']
   workflow_dispatch:
 permissions:
   contents: read
