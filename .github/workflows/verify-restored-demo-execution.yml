@@ -1,8 +1,6 @@
 name: Verify restored cTrader demo execution
 on:
-  push:
-    branches: [claude-kevin-king]
-    paths: ['.github/workflows/verify-restored-demo-execution.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency: {group: ctrader-demo-execution-verification, cancel-in-progress: false}
@@ -104,7 +102,7 @@ jobs:
                   cid="authcheck-"+os.environ["GITHUB_RUN_ID"]+"-"+str(index)
                   with CTraderClient(env="demo",account_id=account,settings=settings) as c:
                       emit(stage="checking_route",route=name)
-                      previous=previous_closed_test(c,"authcheck-52263543510-"+str(index))
+                      previous=previous_closed_test(c,cid)
                       if previous:
                           result,volume=previous
                           emit(stage="previous_test_close_verified",route=name,position_id=result["position_id"])
