@@ -171,3 +171,23 @@ def test_trade_closed_between_polls_recovers_chart_levels_from_broker_orders(mon
     h=ex._history(broker,0,3000)[900]
     assert h['sl']==3606.06 and h['tp']==3598.14 and h['closed']
     assert h['net']==pytest.approx(101.14)
+
+
+def test_broker_execution_does_not_wait_for_paper_chart_upload(monkeypatch):
+    from datetime import datetime,timezone
+    calls=[];clock=iter([datetime(2026,12,28,8,0,tzinfo=timezone.utc),datetime(2026,12,28,12,25,tzinfo=timezone.utc)])
+    class Clock:
+        @staticmethod
+        def now(tz):return next(clock)
+    frame=pd.DataFrame({'time':pd.to_datetime(['2026-12-28T07:59']), 'close':[3600.]})
+    ex=SimpleNamespace(bind=lambda s:None,step=lambda *a,**k:calls.append(('broker',k['entries_allowed'])),close_all=lambda:None)
+    monkeypatch.setattr(G,'EXEC',ex);monkeypatch.setattr(G,'datetime',Clock)
+    monkeypatch.setattr(G,'start_exec',lambda:None);monkeypatch.setattr(G,'load_state',lambda:{'sent':[]})
+    monkeypatch.setattr(G,'save_state',lambda *a:None);monkeypatch.setattr(G,'poll_commands',lambda st:False)
+    monkeypatch.setattr(G,'LiveFeed',lambda:SimpleNamespace(refresh=lambda:frame,ic=True))
+    monkeypatch.setattr(G,'build',lambda df:object());monkeypatch.setattr(G,'now_chart_min',lambda:29974140)
+    monkeypatch.setattr(G,'events',lambda *a:[('paper-event','text')])
+    monkeypatch.setattr(G,'send_event',lambda *a:calls.append(('paper',True)) or True)
+    monkeypatch.setattr(G.time,'sleep',lambda s:None)
+    G.live('12:25',False)
+    assert calls==[('broker',True),('paper',True)]

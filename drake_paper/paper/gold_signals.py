@@ -777,15 +777,6 @@ def live(until_utc, push):
             D = build(df[df.time >= df.time.max() - pd.Timedelta(days=HIST_DAYS)])
             nt = now_chart_min()
             d = nt // 1440
-            memo = st.setdefault("setups", {})
-            for k in [k for k in memo if k < RP.tstr((d - 3) * 1440)[:10]]:
-                memo.pop(k)
-            new = [(i, t) for i, t in events(D, d, nt, memo) if i not in st["sent"]]
-            for i, t in new:
-                if send_event(D, d, nt, memo, i, t):
-                    st["sent"].append(i)
-            if new:
-                save_state(st, push)
             if EXEC is not None:
                 before = json.dumps(st.get("exec_seen", {}), sort_keys=True)
                 EXEC.bind(st.setdefault("exec_seen", {}))
@@ -795,6 +786,15 @@ def live(until_utc, push):
                           entries_allowed=feed.ic and fresh)
                 if json.dumps(st["exec_seen"], sort_keys=True) != before:
                     save_state(st, push)
+            memo = st.setdefault("setups", {})
+            for k in [k for k in memo if k < RP.tstr((d - 3) * 1440)[:10]]:
+                memo.pop(k)
+            new = [(i, t) for i, t in events(D, d, nt, memo) if i not in st["sent"]]
+            for i, t in new:
+                if send_event(D, d, nt, memo, i, t):
+                    st["sent"].append(i)
+            if new:
+                save_state(st, push)
         except Exception as e:
             print(f"loop error: {type(e).__name__}: {e}", flush=True)
         time.sleep(max(5, 65 - time.time() % 60))  # ~5 s after each minute closes
