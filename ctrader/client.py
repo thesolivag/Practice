@@ -125,6 +125,7 @@ class CTraderClient:
         self.timeout, self.connect_timeout = timeout, connect_timeout
         self.account_id = None  # ctidTraderAccountId after account_auth
         self.account_is_live = None
+        self.permission_scope = None
         self._sock = None
         self._send_lock = threading.Lock()
         self._cond = threading.Condition()
@@ -280,6 +281,8 @@ class CTraderClient:
         """Accounts the token can trade: [{ctid, is_live, login}]."""
         tok = access_token or tokens.load_tokens(self.settings)["access_token"]
         r = self.request(oa.ProtoOAGetAccountListByAccessTokenReq(accessToken=tok))
+        self.permission_scope = (model.ProtoOAClientPermissionScope.Name(r.permissionScope)
+                                 if r.HasField("permissionScope") else None)
         return [{"ctid": a.ctidTraderAccountId, "is_live": a.isLive, "login": a.traderLogin}
                 for a in r.ctidTraderAccount]
 
@@ -508,6 +511,8 @@ class CTraderClient:
     # ---------------------------------------------------------------- safety
     def check_can_trade(self, allow_live=False, opening=True):
         if opening:
+            if getattr(self, "permission_scope", None) == "SCOPE_VIEW":
+                raise TradingRefused("cTrader authorization is read-only; reauthorize with scope=trading")
             ks = str(self.settings.get("kill_switch", "off") or "off").strip().lower()
             if ks in ("on", "1", "true", "yes"):
                 raise TradingRefused("kill_switch is on")

@@ -1,0 +1,63 @@
+name: Drake chart and broker reporting validation
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['ctrader/client.py','.github/workflows/drake-reporting-validation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: {group: drake-reporting-validation, cancel-in-progress: false}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: '6948e1d72a09826bc0417ef43e76c9f0f960fd96', path: drake-source}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pytest pandas numpy matplotlib requests pymysql websocket-client 'protobuf>=3.20' 'psycopg[binary]>=3.2,<4'
+      - name: Exercise broker permission failures, order lifecycle charts and paper reporting
+        run: python -m pytest -q tests/test_ctrader.py tests/test_token_concurrency.py drake-source/tests/test_drake_reporting.py
+      - name: Verify real IC candles and deliver recovered paper setup chart to owner
+        env:
+          CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+          CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.DRAKE_TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.DRAKE_TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID || '1410229777' }}
+        run: |
+          python - <<'PY'
+          import os,sys,json
+          import pandas as pd
+          sys.path.insert(0,os.path.abspath("drake-source/drake_paper/paper"))
+          import gold_signals as g,ic_trader
+          if not os.environ.get("TELEGRAM_BOT_TOKEN") or not os.environ.get("TELEGRAM_CHAT_ID"):
+              raise SystemExit("Telegram delivery credentials missing")
+          ex=ic_trader.Executor(lambda t:True)
+          g.EXEC=ex;g.FEED_NAME="IC Markets"
+          try:
+              feed=g.ICFeed()
+              cut=pd.Timestamp("2026-12-28T07:13")
+              frame=feed.df[feed.df.time<cut]
+              D=g.build(frame);nt=int(cut.timestamp()//60)+g.OFF;day=nt//1440
+              plans=g.setups_now(D,day,nt,first=True)
+              sell=next(p for p in plans if p["side"]==-1)
+              if abs(sell["entry"]-3602.10)>.02:
+                  raise SystemExit("Recovered setup does not match today's source candles")
+              ds=g.RP.tstr(day*1440)[:10]
+              row=dict(sell,t=nt,n=1)
+              text=("Recovered PAPER setup • 28 Dec 2026, 07:13 UTC\\n"
+                    f"SELL LIMIT XAUUSD {sell['entry']:.2f} | SL {sell['sl']:.2f} | TP {sell['tp']:.2f}\\n"
+                    "Chart delivery check. This setup was simulated; cTrader placed no order for it.")
+              if not g.send_event(D,day,nt,{ds:{"-1":row}},ds+"-S-1-1",text):
+                  raise SystemExit("Chart delivery failed")
+              print(json.dumps({"stage":"verified_chart_delivery","setup":"2026-12-28 07:13 UTC",
+                                "entry":sell["entry"],"orders_submitted":0,"source":"IC Markets"}),flush=True)
+          finally:ex.close_all()
+          PY
