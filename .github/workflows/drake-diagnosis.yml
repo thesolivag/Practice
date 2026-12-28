@@ -1,0 +1,92 @@
+name: Drake broker and chart diagnosis
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/drake-diagnosis.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: {group: drake-read-only-diagnosis, cancel-in-progress: false}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.DRAKE_TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.DRAKE_TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID || '1410229777' }}
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: 'claude/adoring-planck-pxd372', path: drake-source}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas numpy websocket-client "protobuf>=3.20" requests pymysql matplotlib "psycopg[binary]>=3.2,<4"
+      - name: Read broker history, saved state and image dependencies without trading
+        run: |
+          python - <<'PY'
+          import json,sys,time,os
+          from datetime import datetime,timedelta,timezone
+          from ctrader import tokens
+          from ctrader.client import CTraderClient,CTraderError
+          from ctrader.framing import oa,model
+          from slk import db
+          def emit(**v): print(json.dumps(v,default=str),flush=True)
+          settings=tokens.default_settings(strict=True)
+          emit(stage="settings",kill_switch=settings.get("kill_switch","off"),
+               recovery_pending=settings.get("recovery_pending","off"))
+          acc=json.loads(settings.get("drake_accounts") or "{}")
+          rows=db.query("SELECT payload FROM drake_paper_state WHERE id=1")
+          st=json.loads(rows[0]["payload"]) if rows else {}
+          emit(stage="paper_state",risk_usd=st.get("risk_usd"),
+               today_ids=[x for x in st.get("sent",[]) if datetime.now(timezone.utc).strftime("%Y-%m-%d") in x],
+               execution_seen={n:{"positions":len(s.get("pos",[])),"closed":len(s.get("closed",[])),
+                    "pending_sides":list(s.get("orders",{}))} for n,s in st.get("exec_seen",{}).items()})
+          sys.path.insert(0,os.path.abspath("drake-source/drake_paper/paper"))
+          import ic_trader
+          ex=ic_trader.Executor(lambda t:None,settings=settings)
+          now=datetime.now(timezone.utc)
+          midnight=(now+timedelta(hours=1)).replace(hour=0,minute=0,second=0,microsecond=0)-timedelta(hours=1)
+          start=int(midnight.timestamp()*1000);end=int(now.timestamp()*1000)
+          for name,a in acc.items():
+              emit(stage="account_config",name=name,environment=a.get("env"),enabled=a.get("on"),
+                   risk=a.get("risk") or st.get("risk_usd"),maxlot=a.get("maxlot"),daylimit=a.get("daylimit"))
+              if a.get("env")!="demo": emit(stage="skipped_live_account",name=name);continue
+              c=CTraderClient(env="demo",account_id=str(a["login"]),settings=settings)
+              try:
+                  c.connect();c.app_auth();c._account_auth(tokens.load_tokens(settings)["access_token"])
+                  emit(stage="authenticated",name=name,demo=not c.account_is_live)
+                  c.check_can_trade()
+                  hist=ex._history(c,start,end)
+                  orders=c.request(oa.ProtoOAOrderListReq(ctidTraderAccountId=c.account_id,fromTimestamp=start,toTimestamp=end))
+                  ds=c.request(oa.ProtoOADealListReq(ctidTraderAccountId=c.account_id,fromTimestamp=start,toTimestamp=end,maxRows=1000))
+                  emit(stage="today_history",name=name,start_utc=midnight.isoformat(),end_utc=now.isoformat(),
+                       all_orders=len(orders.order),drake_orders=sum(o.tradeData.label=="DRAKE" for o in orders.order),
+                       all_deals=len(ds.deal),has_more_orders=getattr(orders,"hasMore",False),
+                       has_more_deals=getattr(ds,"hasMore",False),
+                       drake_positions=len(hist),closed=sum(h["closed"] for h in hist.values()),
+                       wins=sum(h["closed"] and h["net"]>0 for h in hist.values()),
+                       open_positions=len(c.get_positions()),pending_orders=len(c.get_orders()))
+                  info=c.symbol("XAUUSD")
+                  emit(stage="symbol",name=name,digits=info["digits"],min_volume=info["min_volume"],
+                       step_volume=info["step_volume"],lot_size=info["lot_size"])
+                  candles=c.trendbar_rows("XAUUSD","M1",int(time.time())-7*86400,int(time.time()))
+                  emit(stage="market_feed",name=name,bars=len(candles),
+                       latest_utc=datetime.fromtimestamp(candles[-1][0],timezone.utc).isoformat() if candles else None)
+                  for p,h in hist.items():
+                      emit(stage="drake_deal",name=name,position_id=p,closed=h["closed"],net=h["net"],
+                           open_utc=datetime.fromtimestamp(h["open_t"]/1000,timezone.utc).isoformat(),
+                           close_utc=datetime.fromtimestamp(h["close_t"]/1000,timezone.utc).isoformat() if h["close_t"] else None)
+              except Exception as e:
+                  emit(stage="account_error",name=name,error=type(e).__name__,
+                       broker_code=str(e.code) if isinstance(e,CTraderError) else None)
+              finally: c.close()
+          import chart
+          emit(stage="chart_dependency",module=chart.__file__.split("/")[-1])
+          emit(stage="done",orders_submitted=0,tokens_refreshed=0)
+          PY
