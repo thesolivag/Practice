@@ -1,0 +1,67 @@
+name: Restart verified idle Drake session
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/drake-idle-restart.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  restart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas "protobuf>=3.20" requests pymysql "psycopg[binary]>=3.2,<4"
+      - name: Verify demo has no exposure and successor exists before restarting stuck session
+        run: |
+          python - <<'PY'
+          import os,json,requests,time
+          from ctrader import tokens
+          from ctrader.client import CTraderClient
+          base="https://api.github.com/repos/"+os.environ["GH_REPO"]+"/actions/"
+          session=requests.Session()
+          session.headers.update({"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          def get(path):
+              r=session.get(base+path,timeout=20);r.raise_for_status();return r.json()
+          target=52211414193
+          runs=get("workflows/drake-gold-paper.yml/runs?per_page=20")["workflow_runs"]
+          active=[r for r in runs if r["status"]=="in_progress"]
+          if len(active)!=1 or active[0]["id"]!=target:
+              raise SystemExit("Target no longer the sole running session; restart skipped")
+          successors=[r for r in runs if r["id"]!=target and r["status"] in ("pending","queued","waiting","requested")]
+          if not successors:raise SystemExit("No queued successor; refusing to stop the running session")
+          settings=tokens.default_settings(strict=True)
+          accounts=json.loads(settings.get("drake_accounts") or "{}")
+          if not accounts:raise SystemExit("Drake account registry empty")
+          for name,a in accounts.items():
+              if a.get("env")!="demo":raise SystemExit("Non-demo account present; idle restart refused")
+              with CTraderClient(env="demo",account_id=str(a["login"]),settings=settings) as c:
+                  if c.account_is_live:raise SystemExit("Broker account is live; refused")
+                  if any(p["label"]=="DRAKE" for p in c.get_positions()+c.get_orders()):
+                      raise SystemExit("Drake has active broker exposure; idle restart refused")
+          r=session.post(base+"runs/"+str(target)+"/cancel",timeout=20);r.raise_for_status()
+          print("Requested restart of verified idle Drake session",target,"successor",successors[0]["id"],flush=True)
+          for attempt in range(24):
+              current=get("runs/"+str(target))
+              if current["status"]=="completed":break
+              time.sleep(5)
+          else:raise SystemExit("Runner has not completed cancellation")
+          for attempt in range(24):
+              successor=get("runs/"+str(successors[0]["id"]))
+              if successor["status"]=="in_progress":
+                  print("Successor is running",successor["id"],flush=True);break
+              time.sleep(5)
+          else:raise SystemExit("Successor has not started")
+          PY
