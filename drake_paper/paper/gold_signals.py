@@ -58,6 +58,7 @@ FILT = dict(RP.REPLICA, max_att=1, bias="mss07")
 BRANCH = os.environ.get("PAPER_BRANCH", "main")  # branch the state/ledger commits go to
 STATE = os.path.join(HERE, "state.json")
 LEDGER = os.path.join(HERE, "ledger.csv")
+FEED_NAME = "not connected"
 HIST_DAYS = 25
 DAY_END = HIS["day_end"]  # 17:00 chart
 
@@ -275,6 +276,88 @@ class ICFeed:
         return self.df
 
 
+class LiveFeed:
+    """Retry a temporarily unavailable IC connection without ever trading Deriv candles."""
+    def __init__(self):
+        self.feed = None
+        self.ic = False
+        self.next_retry = 0.0
+        self.reported_failure = False
+
+    def refresh(self):
+        enabled = EXEC is not None and any(a.get("on") for a in EXEC.accounts().values())
+        if enabled and not self.ic and time.monotonic() >= self.next_retry:
+            self.next_retry = time.monotonic() + 60
+            try:
+                self.feed = ICFeed()
+                self.ic = True
+                if self.reported_failure:
+                    send("IC Markets price feed restored. Broker execution checks have resumed; paper results remain separate.")
+                self.reported_failure = False
+            except Exception as exc:
+                print(f"IC feed unavailable: {type(exc).__name__}; retrying within 60 seconds", flush=True)
+                if not self.reported_failure:
+                    send("IC Markets price feed unavailable. New broker entries are paused while reconnection is retried. "
+                         "Any Deriv alerts are PAPER simulations, not cTrader fills.")
+                    self.reported_failure = True
+        if self.feed is None:
+            self.feed = Feed()
+        try:
+            return self.feed.refresh()
+        except Exception:
+            if self.ic:
+                self.ic = False
+                self.feed = None
+                self.next_retry = 0.0
+            raise
+
+
+def send_event(D, d, now_t, memo, event_id, text):
+    """Paper charts are independent of broker order acceptance; all captions say PAPER."""
+    import re
+    ds = RP.tstr(d * 1440)[:10]
+    spec, pending_chart, close = None, False, False
+    match = re.fullmatch(re.escape(ds) + r"-S(-?1)-[0-9]+", event_id)
+    if match:
+        row = memo.get(ds, {}).get(match[1])
+        if row:
+            spec = dict(row, side=int(match[1]))
+            pending_chart = True
+    else:
+        match = re.fullmatch(re.escape(ds) + r"-H-([0-9]+)-(entry|exit)", event_id)
+        if match:
+            trades = live_trades(D, d, HIS, now_t)
+            spec = next((t for t in trades if t["att"] == int(match[1])), None)
+            close = match[2] == "exit"
+        elif event_id == ds + "-F-entry" or event_id.startswith(ds + "-F-exit-"):
+            params = dict(FILT, tp_r=2.0) if event_id.endswith("1:2") else FILT
+            trades = live_trades(D, d, params, now_t)
+            spec = trades[0] if trades else None
+            close = "-exit-" in event_id
+    if spec is not None:
+        caption = text + "\nPAPER simulation; not a confirmed cTrader order or result."
+        try:
+            import chart
+            exit_px = None
+            if close:
+                if spec.get("why") in ("tp", "sl"):
+                    exit_px = spec[spec["why"]]
+                elif spec.get("t_exit") is not None:
+                    index = min(max(int(np.searchsorted(D.t, spec["t_exit"] - 1)), 0), len(D.c) - 1)
+                    exit_px = float(D.c[index])
+            png = chart.trade_png(D, spec["side"], spec["entry"], spec["sl"], spec["tp"],
+                                  spec.get("t", now_t), spec.get("t_exit") if close else None,
+                                  exit_px,
+                                  title="XAUUSD 3m | PAPER | " + ("SETUP" if pending_chart else "EXIT" if close else "FILL"),
+                                  subtitle=f"{FEED_NAME} candles | Chart clock UTC+1 | Simulation only", pending=pending_chart)
+            if png is not None and send_photo(png, caption):
+                return True
+        except Exception as exc:
+            print(f"paper chart failed: {type(exc).__name__}", flush=True)
+        return send(caption)
+    return send(text)
+
+
 # ------------------------------------------------------------------ feed
 def deriv_m1(start, end):
     """Closed M1 candles of frxXAUUSD for UTC epoch seconds [start, end). Same public
@@ -462,7 +545,7 @@ def setup_events(D, d, now_t, h, f1, memo):
                 if not filled:
                     n = last["n"]
                     ev.append((f"{ds}-S{k}-{n}-cancel", (
-                        f"CANCEL {side_s(side)} LIMIT {last['entry']:.2f} (setup {n})\n"
+                        f"CANCEL (PAPER) {side_s(side)} LIMIT {last['entry']:.2f} (setup {n})\n"
                         f"Not filled and no longer valid ({hm(now_t)}). Delete the order.")))
             continue
         trk = ("H" if side in hp else "") + ("F" if side in fp else "")
@@ -506,7 +589,7 @@ def events(D, d, now_t, memo=None):
             f"07:00 H1 structure break (filter): {read}\n"
             f"Asian range {row['asia_w']:.1f} pt, ATR14 {row['atr']:.1f} pt\n"
             f"Entries 08:00-12:00 chart (UTC+1); his re-entries until 17:00.\n"
-            f"Paper only. Prices: Deriv feed, your broker may differ by a few tenths.")))
+            f"Simulation only. Prices: {FEED_NAME}. Broker fills and results are reported separately.")))
     mm = (memo or {}).get(ds, {})
 
     def differs(tr):
@@ -531,7 +614,7 @@ def events(D, d, now_t, memo=None):
             if x["status"] == "closed":
                 res = {"tp": "TARGET HIT", "sl": "STOPPED", "time": "closed at 17:00"}[x["why"]]
                 ev.append((f"{ds}-F-exit-{tag}", (
-                    f"FILTER {tag} | {res} {x['r']:+.2f}R (after costs)\n{side_s(x['side'])} from {x['entry']:.2f}, "
+                    f"FILTER {tag} (PAPER) | {res} {x['r']:+.2f}R (after costs)\n{side_s(x['side'])} from {x['entry']:.2f}, "
                     f"exit candle {hm(x['t_exit'] - 1)}")))
     # ---- his method
     h = live_trades(D, d, HIS, now_t)
@@ -546,7 +629,7 @@ def events(D, d, now_t, memo=None):
         if tr["status"] == "closed":
             res = {"tp": "WIN", "sl": "LOSS", "time": "closed at 17:00"}[tr["why"]]
             ev.append((f"{ds}-H-{a}-exit", (
-                f"HIS attempt {a} | {res} {tr['r']:+.2f}R x {s:.2f}u = {tr['r'] * s:+.2f} units\n"
+                f"HIS attempt {a} (PAPER) | {res} {tr['r']:+.2f}R x {s:.2f}u = {tr['r'] * s:+.2f} units\n"
                 f"exit candle {hm(tr['t_exit'] - 1)}" + ("\nRe-entry allowed on the next setup." if tr["r"] <= 0 and a < 4 else ""))))
     if memo is not None:
         ev += setup_events(D, d, now_t, h, f1, memo)
@@ -679,17 +762,8 @@ def live(until_utc, push):
     start_exec()
     if poll_commands(st):
         save_state(st, push)
-    feed, ic = None, False
-    if EXEC is not None and any(a.get("on") for a in EXEC.accounts().values()):
-        try:
-            feed, ic = ICFeed(), True
-        except Exception as e:
-            print(f"IC feed failed ({type(e).__name__}: {e}); using Deriv, NO trading this session", flush=True)
-            send(f"Trading paused this session: IC price feed failed ({type(e).__name__}). Alerts continue on Deriv prices.")
-    if feed is None:
-        feed = Feed()
-    print(f"history ({'IC Markets' if ic else 'Deriv'}): {len(feed.df)} M1 bars {feed.df.time.min()} .. {feed.df.time.max()}",
-          flush=True)
+    global FEED_NAME
+    feed = LiveFeed()
     while True:
         now = datetime.now(timezone.utc)
         if (now.hour, now.minute) >= (hh, mm):
@@ -697,7 +771,9 @@ def live(until_utc, push):
         try:
             if poll_commands(st):
                 save_state(st, push)
+            start_exec()  # reconnect after a transient settings/credential failure
             df = feed.refresh()
+            FEED_NAME = "IC Markets" if feed.ic else "Deriv"
             D = build(df[df.time >= df.time.max() - pd.Timedelta(days=HIST_DAYS)])
             nt = now_chart_min()
             d = nt // 1440
@@ -706,14 +782,17 @@ def live(until_utc, push):
                 memo.pop(k)
             new = [(i, t) for i, t in events(D, d, nt, memo) if i not in st["sent"]]
             for i, t in new:
-                if send(t):
+                if send_event(D, d, nt, memo, i, t):
                     st["sent"].append(i)
             if new:
                 save_state(st, push)
-            if ic and EXEC is not None:
+            if EXEC is not None:
                 before = json.dumps(st.get("exec_seen", {}), sort_keys=True)
                 EXEC.bind(st.setdefault("exec_seen", {}))
-                EXEC.step(D, d, nt, setups_now, st.get("risk_usd"), OFF)
+                latest = pd.Timestamp(df.time.max())
+                fresh = latest >= pd.Timestamp(now).tz_localize(None).floor("min") - pd.Timedelta(minutes=2)
+                EXEC.step(D if feed.ic else None, d, nt, setups_now, st.get("risk_usd"), OFF,
+                          entries_allowed=feed.ic and fresh)
                 if json.dumps(st["exec_seen"], sort_keys=True) != before:
                     save_state(st, push)
         except Exception as e:
@@ -826,3 +905,4 @@ if __name__ == "__main__":
         selftest()
     else:
         live(a.until, a.push)
+

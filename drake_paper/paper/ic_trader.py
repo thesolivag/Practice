@@ -199,6 +199,12 @@ class Executor:
         orders = c.request(oa.ProtoOAOrderListReq(ctidTraderAccountId=c.account_id, fromTimestamp=start_ms,
                                                   toTimestamp=end_ms)).order
         ours = {o.positionId for o in orders if o.tradeData.label == LABEL and o.positionId}
+        protection = {}
+        for order in orders:
+            if order.tradeData.label == LABEL and order.positionId:
+                previous = protection.get(order.positionId, (None, None))
+                protection[order.positionId] = (order.stopLoss if order.HasField("stopLoss") else previous[0],
+                                                order.takeProfit if order.HasField("takeProfit") else previous[1])
         if not ours:
             return {}
         deals = c.request(oa.ProtoOADealListReq(ctidTraderAccountId=c.account_id, fromTimestamp=start_ms,
@@ -209,7 +215,9 @@ class Executor:
                 continue
             md = 10 ** (dl.moneyDigits or 2)
             p = out.setdefault(dl.positionId, dict(side=model.ProtoOATradeSide.Name(dl.tradeSide), open_t=dl.executionTimestamp,
-                                                   net=0.0, closed=False, close_t=None, entry=dl.executionPrice))
+                                                   net=0.0, closed=False, close_t=None, entry=dl.executionPrice,
+                                                   sl=protection.get(dl.positionId, (None, None))[0],
+                                                   tp=protection.get(dl.positionId, (None, None))[1]))
             p["net"] += dl.commission / md
             if dl.HasField("closePositionDetail"):
                 cd = dl.closePositionDetail
@@ -229,7 +237,13 @@ class Executor:
                                       + (" Dashed = pending limit order." if pending else ""))
             except Exception as e:
                 print(f"chart failed: {type(e).__name__}: {e}", flush=True)
-        if png is None or not self.photo(png, txt):
+        delivered = False
+        if png is not None:
+            try:
+                delivered = bool(self.photo(png, txt))
+            except Exception as exc:
+                print(f"broker chart delivery failed: {type(exc).__name__}", flush=True)
+        if not delivered:
             self.send(txt)
 
     def test_order(self, name, a):
@@ -252,16 +266,29 @@ class Executor:
         self.seen = store
 
     # ------------------------------------------------------------ the minute step
-    def step(self, D, d, now_t, setups_fn, default_risk, chart_off):
+    def step(self, D, d, now_t, setups_fn, default_risk, chart_off, entries_allowed=True):
         """setups_fn(D, d, now_t, first: bool) -> list of dict(side, entry, sl, tp) (nearest per side)."""
         for name, a in self.accounts().items():
             try:
-                self._step_one(name, a, D, d, now_t, setups_fn, default_risk, chart_off)
+                self._step_one(name, a, D, d, now_t, setups_fn, default_risk, chart_off, entries_allowed)
             except Exception as e:
-                print(f"[{name}] step error: {type(e).__name__}: {e}", flush=True)
+                permission = "TRADE permission required" in str(e) or "read-only" in str(e)
+                code = "TRADE_PERMISSION_REQUIRED" if permission else type(e).__name__
+                print(f"[{name}] step error: {code}", flush=True)
+                mem = self.seen.setdefault(name, {})
+                previous = mem.get("execution_error", {})
+                now = time.time()
+                if previous.get("code") != code or now - previous.get("at", 0) >= 1800:
+                    text = (f"{name} | cTrader execution blocked: {code}.\n"
+                            "PAPER alerts and wins are simulations; they do not confirm a broker trade.")
+                    if permission:
+                        text += "\nReauthorize the cTrader application with trading permission (scope=trading). " \
+                                "Refreshing a read-only token cannot grant trading permission."
+                    if self.send(text) is not False:
+                        mem["execution_error"] = {"code": code, "at": now}
                 self.drop(name)
 
-    def _step_one(self, name, a, D, d, now_t, setups_fn, default_risk, chart_off):
+    def _step_one(self, name, a, D, d, now_t, setups_fn, default_risk, chart_off, entries_allowed=True):
         allow_live = bool(a["env"] == "live" and a.get("live_ok"))
         if a["env"] == "live" and not allow_live:
             return
@@ -293,7 +320,8 @@ class Executor:
                 mem["orders"] = {}
                 sltp[str(p["position_id"])] = [p["stop_loss"], p["take_profit"], p["volume"] / 10000, attempts]
                 txt = (f"{tag} | FILLED {p['side']} {p['volume'] / 10000:.2f} lot at {p['price']:.2f}\n"
-                       f"SL {p['stop_loss'] or 0:.2f}  TP {p['take_profit'] or 0:.2f}  (attempt {attempts})")
+                       f"SL {p['stop_loss'] or 0:.2f}  TP {p['take_profit'] or 0:.2f}  (attempt {attempts})\n"
+                       f"cTrader position {p['position_id']}")
                 self._report(txt, D, 1 if p["side"] == "BUY" else -1, p["price"], p["stop_loss"], p["take_profit"],
                              cm(p["open_time"]), None, None,
                              f"XAUUSD 3m | {tag} | {p['side']} {p['volume'] / 10000:.2f} lot | attempt {attempts} | FILLED")
@@ -302,9 +330,9 @@ class Executor:
                 mem["closed"].append(pid)
                 txt = (f"{tag} | CLOSED {h['side']} from {h['entry']:.2f} at {h.get('exit', 0):.2f}: "
                        f"{'WIN' if h['net'] > 0 else 'LOSS'} ${h['net']:+.2f}\n"
-                       f"Today: {len(closed)} closed, ${sum(x['net'] for x in closed):+.2f}"
+                       f"cTrader position {pid}\nToday: {len(closed)} closed, ${sum(x['net'] for x in closed):+.2f}"
                        + ("  -> done for the day (first win)." if h["net"] > 0 else ""))
-                sl_, tp_, lots_, att_ = (sltp.get(str(pid)) or [None, None, None, None])
+                sl_, tp_, lots_, att_ = (sltp.get(str(pid)) or [h.get("sl"), h.get("tp"), None, None])
                 self._report(txt, D, 1 if h["side"] == "BUY" else -1, h["entry"], sl_, tp_, cm(h["open_t"]),
                              cm(h["close_t"]), h.get("exit"),
                              f"XAUUSD 3m | {tag} | {h['side']}" + (f" {lots_:.2f} lot" if lots_ else "")
@@ -325,6 +353,8 @@ class Executor:
             stop_reason = f"daily loss limit ${a['daylimit']:g} reached"
         elif not unit:
             stop_reason = "no risk set (/risk N)"
+        elif not entries_allowed:
+            stop_reason = "IC feed unavailable or stale"
 
         if day_over:
             for p in pos:
@@ -356,13 +386,14 @@ class Executor:
             r = c.place_limit_order(SYMBOL, side, int(round(w["lots"] * 10000)), w["entry"], stop_loss=w["sl"],
                                     take_profit=w["tp"], client_order_id=cid, label=LABEL, allow_live=allow_live,
                                     max_volume=int(round(a.get("maxlot", 1.0) * 10000)), expiry=exp)
+            mem.pop("execution_error", None)
             moved = mem["orders"].get(side)
             mem["orders"][side] = w["entry"]
             if moved and abs(moved - w["entry"]) < 0.5:
                 mem["orders"][side] = moved  # small shift: order moved silently, no Telegram spam
                 continue
             txt = (f"{tag} | {'MOVED' if moved else 'PLACED'} {side} LIMIT {w['lots']:.2f} lot at {w['entry']:.2f}\n"
-                   f"SL {w['sl']:.2f}  TP {w['tp']:.2f}  attempt {attempts + 1}/4"
+                   f"SL {w['sl']:.2f}  TP {w['tp']:.2f}  attempt {attempts + 1}/4\ncTrader order {r.get('order_id')}"
                    + (f"  (recovering ${loss:.2f})" if loss else "") + (f"\n{w['note']}" if w["note"] else "")
                    + (f"\nstatus {r.get('status')}" if r.get("status") not in ("PENDING",) else ""))
             if moved:
@@ -375,3 +406,4 @@ class Executor:
 
 def RPday(base_min):
     return datetime.fromtimestamp(base_min * 60, timezone.utc).strftime("%m%d")
+
