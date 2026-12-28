@@ -76,8 +76,22 @@ jobs:
                   emit(stage="symbol",name=name,digits=info["digits"],min_volume=info["min_volume"],
                        step_volume=info["step_volume"],lot_size=info["lot_size"])
                   candles=c.trendbar_rows("XAUUSD","M1",int(time.time())-7*86400,int(time.time()))
-                  emit(stage="market_feed",name=name,bars=len(candles),
+                  emit(stage="market_feed",name=name,last_close=candles[-1][4] if candles else None,bars=len(candles),
                        latest_utc=datetime.fromtimestamp(candles[-1][0],timezone.utc).isoformat() if candles else None)
+                  full=c.trendbar_rows("XAUUSD","M1",int(time.time())-25*86400,int(time.time()))
+                  import pandas as pd, gold_signals as g
+                  frame=pd.DataFrame([r[:5] for r in full],columns=["t","open","high","low","close"])
+                  frame["time"]=pd.to_datetime(frame.t,unit="s")
+                  D=g.build(frame)
+                  for hour,minute in [(7,10),(7,12),(7,13),(8,15)]:
+                      cut=now.replace(hour=hour,minute=minute,second=0,microsecond=0)
+                      cutframe=frame[frame.time<pd.Timestamp(cut).tz_localize(None)]
+                      DD=g.build(cutframe)
+                      nt=int(cut.timestamp()//60)+g.OFF
+                      plans=g.setups_now(DD,nt//1440,nt,first=True)
+                      emit(stage="ic_signal_replay",at=cut.isoformat(),setups=plans,
+                           closed_m1_rows=len(cutframe),last_close=float(cutframe.close.iloc[-1]))
+                  emit(stage="full_history_ready",bars=len(full),latest_close=float(frame.close.iloc[-1]))
                   for p,h in hist.items():
                       emit(stage="drake_deal",name=name,position_id=p,closed=h["closed"],net=h["net"],
                            open_utc=datetime.fromtimestamp(h["open_t"]/1000,timezone.utc).isoformat(),
