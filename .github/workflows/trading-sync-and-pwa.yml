@@ -1,8 +1,5 @@
 name: Verify PWA and synchronize trading session
 on:
-  push:
-    branches: [claude-kevin-king]
-    paths: ['.github/workflows/trading-sync-and-pwa.yml']
   workflow_dispatch:
 permissions: {contents: read}
 concurrency: {group: slk-live, cancel-in-progress: false}
