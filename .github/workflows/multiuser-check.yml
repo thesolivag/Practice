@@ -41,3 +41,19 @@ jobs:
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
         run: npm test --prefix tests/ui
+
+  safari_charts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: tests/ui/package-lock.json}
+      - run: npm ci --prefix tests/ui --ignore-scripts
+      - name: Install Safari browser engine
+        working-directory: tests/ui
+        run: npx playwright install --with-deps webkit
+      - name: Installed mobile layout, favourite tools and price-focus actions
+        working-directory: tests/ui
+        env: {WEBKIT: '1'}
+        run: node standalone.cjs

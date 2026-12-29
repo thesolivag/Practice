@@ -16,7 +16,7 @@ const root=path.resolve(__dirname,'../../webapp/static');
   if(u.pathname==='/charts'){
    let html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('<body>','<body data-standalone="charts">').replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>','').replace('</head>','<link rel="stylesheet" href="/static/standalone_charts.css"></head>').replace('</body>','<script src="/static/standalone_charts.js"></script></body>');return route.fulfill({contentType:'text/html',body:html});
   }
-  if(u.pathname.startsWith('/static/')){const f=path.join(root,u.pathname.slice(8));return route.fulfill({contentType:f.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(f)});}
+  if(u.pathname.startsWith('/static/')){const f=path.join(root,u.pathname.slice(8));return route.fulfill({contentType:f.endsWith('.css')?'text/css':f.endsWith('.png')?'image/png':'text/javascript',body:fs.readFileSync(f)});}
   if(u.pathname==='/api/auth/session')return send(authenticated?{user:{id:7},csrf:'csrf-test',auth_method:'browser'}:{detail:'Connect'},authenticated?200:401);
   if(u.pathname==='/api/auth/redeem'){authenticated=true;return send({ok:true});}
   if(u.pathname==='/api/settings/schema'){await new Promise(r=>setTimeout(r,1200));return process.env.FAIL_STARTUP ? send({detail:'Settings temporarily unavailable'},503) : send(schema);}
@@ -41,7 +41,30 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.locator('body.charts-ready').waitFor();if(process.env.CANDLE_RETRY){await page.getByRole('heading',{name:'EURUSD candles unavailable',exact:true}).waitFor();assert((await page.locator('.charts-candle-state').innerText()).includes('Broker history is temporarily unavailable.'));await page.getByRole('button',{name:'Retry candles',exact:true}).click();}
  await page.locator('#replay-panel:not([hidden]) canvas').first().waitFor();
  await page.waitForFunction(()=>document.querySelector('#charts-status').textContent.includes('source bars through'));
+ let cdp=null;
+ const safeInsets=async insets=>{
+  if(!process.env.WEBKIT){
+   cdp ||= await page.context().newCDPSession(page);
+   try{await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets});return;}catch(e){if(!/not found|wasn't found/.test(e.message))throw e;}
+  }
+  await page.evaluate(insets=>{for(const side of ['top','bottom','left','right'])document.body.style.setProperty('--charts-safe-'+side,(insets[side]||0)+'px');},insets);
+ };
+ if(width<500){
+  await safeInsets({top:47,bottom:34,left:0,right:0});
+  await page.waitForFunction(()=>document.querySelector('#replay-panel').getBoundingClientRect().top>=47);
+  const bounds=await page.evaluate(()=>{const r=id=>document.querySelector(id).getBoundingClientRect().toJSON();return {tools:r('#workspace-favourites'),chart:r('#replay-chart-stage'),toolbar:r('.charts-mobile-toolbar'),status:r('.charts-statusbar')};});
+  assert(bounds.tools.y>=47+7&&bounds.tools.y+bounds.tools.height<=bounds.chart.bottom,JSON.stringify(bounds));
+  assert(bounds.chart.bottom<=bounds.status.y+1&&bounds.status.bottom<=bounds.toolbar.y+1,JSON.stringify(bounds));
+  const controls=await page.locator('.charts-mobile-toolbar button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().bottom));
+  assert(Math.max(...controls)<=844-34,JSON.stringify(controls));
+ }
  assert.equal(await page.locator('#charts-market').innerText(),'EURUSD');
+ assert.equal(await page.locator('#replay-chart a[href*="tradingview.com"]').count(),0);
+ assert(await page.locator('.charts-brand-mark').isVisible());
+ await page.waitForFunction(()=>document.querySelector('.charts-brand-mark img').naturalWidth>0);
+ await page.locator('.charts-brand-mark').click();
+ assert(await page.getByRole('dialog',{name:'About Solivag Charts',exact:true}).getByRole('link',{name:'TradingView',exact:true}).isVisible());
+ await page.getByRole('button',{name:'Close about',exact:true}).click();
  const beforeCache=latestCount;await page.evaluate(()=>window.SLKCharts.latest('EURUSD','H1'));await page.evaluate(()=>window.SLKCharts.latest('EURUSD','H1'));assert.equal(latestCount,beforeCache,'Recent chart revisits must not fetch candles again');
  // Use actual chart pointer coordinates. The menu's displayed price, rather
  // than a synthetic event value, is the contract when moving onto its + button.
@@ -54,6 +77,26 @@ const root=path.resolve(__dirname,'../../webapp/static');
   await plus.click();
   await page.getByRole('dialog',{name:'Price actions',exact:true}).waitFor({state:'visible'});
  };
+ const plus=page.getByRole('button',{name:'Actions at selected price',exact:true});
+ const focusPrice=async()=>{
+  const area=await page.locator('#replay-chart-stage').boundingBox();
+  await page.mouse.move(area.x+180,area.y+220);await page.mouse.move(area.x+140,area.y+260);
+  await plus.waitFor({state:'visible'});return area;
+ };
+ await focusPrice();
+ const outside=await page.locator(width<500?'.charts-mobile-toolbar':'.charts-header').boundingBox();
+ await page.mouse.move(outside.x+20,outside.y+20);await plus.waitFor({state:'hidden'});
+ await focusPrice();await page.keyboard.press('Escape');await plus.waitFor({state:'hidden'});
+ await focusPrice();await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await plus.waitFor({state:'hidden'});
+ await focusPrice();await page.evaluate(()=>{const s=document.querySelector('#chart-tool');s.value='ray';s.dispatchEvent(new Event('change'));});await plus.waitFor({state:'hidden'});await page.evaluate(()=>{const s=document.querySelector('#chart-tool');s.value='cursor';s.dispatchEvent(new Event('change'));});
+ if(width<500&&!process.env.WEBKIT){
+  const area=await page.locator('#replay-chart-stage').boundingBox();
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:area.x+130,y:area.y+260}]});
+  await page.waitForTimeout(400);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await plus.waitFor({state:'visible'});
+  await page.touchscreen.tap(area.x+150,area.y+280);await plus.waitFor({state:'hidden'});
+ }
  await openPriceMenu();
  const addAtPrice=page.getByRole('button',{name:/^Add alert on EURUSD at /});
  const alertLabel=await addAtPrice.innerText();
@@ -107,6 +150,16 @@ const root=path.resolve(__dirname,'../../webapp/static');
  await page.getByRole('button',{name:'Line chart',exact:true}).click();assert.equal(await page.locator('#workspace-chart-style').inputValue(),'line');assert.equal(await page.getByRole('button',{name:'Line chart',exact:true}).getAttribute('aria-pressed'),'true');
  await page.getByRole('button',{name:'Candlestick chart',exact:true}).click();assert.equal(await page.locator('#workspace-chart-style').inputValue(),'candles');
  const toolbar=await page.locator('.charts-mobile-toolbar').evaluate(el=>({scroll:el.scrollWidth,width:el.clientWidth}));assert(toolbar.scroll<=toolbar.width);
+ await page.setViewportSize({width:844,height:390});await safeInsets({top:0,bottom:21,left:47,right:47});
+ await page.waitForFunction(()=>document.querySelector('#replay-chart-stage').getBoundingClientRect().left>=47);
+ const landscape=await page.locator('#workspace-favourites').boundingBox(),landscapeChart=await page.locator('#replay-chart-stage').boundingBox();
+ assert(landscape.x>=47&&landscape.x+landscape.width<=844-47,JSON.stringify(landscape));
+ assert(landscape.y>=landscapeChart.y&&landscape.y+landscape.height<=landscapeChart.y+landscapeChart.height,JSON.stringify(landscape));
+ assert(!await page.locator('#workspace-favourites').evaluate(el=>el.classList.contains('vertical')));
+ await page.setViewportSize({width:390,height:844});await safeInsets({top:47,bottom:34,left:0,right:0});
+ await page.waitForFunction(()=>document.querySelector('#replay-chart-stage').getBoundingClientRect().top>=47);
+ const portrait=await page.locator('#workspace-favourites').boundingBox();assert(portrait.y>=47&&portrait.x+portrait.width<=390);
+ const artifactDir=path.resolve(__dirname,'../../test-artifacts');fs.mkdirSync(artifactDir,{recursive:true});await page.screenshot({path:path.join(artifactDir,'installed-chart-safe-area.png')});
  }
 
  assert.equal(await page.locator('.charts-header').isVisible(),width>=500);assert.equal(await page.locator('.charts-mobile-toolbar').isVisible(),width<500);

@@ -136,3 +136,22 @@ body[data-standalone=charts] #replay-panel #workspace-favourites .favourites-dra
 .charts-candle-state:not([hidden]){position:fixed;z-index:35;top:42%;left:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 40px));box-sizing:border-box;padding:20px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px #0003}.charts-candle-state h2{font-size:18px;margin:0 0 12px}.charts-candle-state p{font-size:14px;line-height:1.5;overflow-wrap:anywhere}.charts-candle-state button{display:block;width:100%;min-height:44px;margin-top:10px}
 
 .chart-alert-levels{position:absolute;inset:0;pointer-events:none;z-index:11}.chart-alert-level{position:absolute;left:0;border-top:1px dashed #f0a638;height:0;pointer-events:none}.chart-alert-level button{position:absolute;right:42px;top:-14px;pointer-events:auto;touch-action:none;cursor:ns-resize;min-height:28px;padding:3px 7px;font-size:12px;color:var(--ink);background:var(--surface);border:1px solid #f0a638;border-radius:5px}.chart-alert-feedback:not([hidden]){position:fixed;bottom:125px;left:12px;right:12px;z-index:90;padding:10px 14px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;font-size:13px}
+
+/* Installed iPhone apps use the full viewport, including the status/home areas. */
+body[data-standalone=charts] .charts-brand-mark{position:absolute;left:8px;bottom:28px;z-index:12;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:5px;overflow:hidden;background:#000;opacity:.85}
+.charts-brand-mark img{display:block;width:100%;height:100%;object-fit:contain}.charts-about a{color:var(--link);font-size:12px}
+body[data-standalone=charts]{--charts-safe-top:env(safe-area-inset-top,0px);--charts-safe-bottom:env(safe-area-inset-bottom,0px);--charts-safe-left:env(safe-area-inset-left,0px);--charts-safe-right:env(safe-area-inset-right,0px)}
+@media(max-width:850px){
+ body[data-standalone=charts] #replay-panel,body[data-standalone=charts] #replay-panel.chart-full{top:var(--charts-safe-top);left:var(--charts-safe-left);right:var(--charts-safe-right);bottom:calc(118px + var(--charts-safe-bottom))}
+ body[data-standalone=charts] .charts-mobile-toolbar{height:calc(94px + var(--charts-safe-bottom));padding:4px max(4px,var(--charts-safe-right)) calc(4px + var(--charts-safe-bottom)) max(4px,var(--charts-safe-left))}
+ .charts-statusbar{bottom:calc(94px + var(--charts-safe-bottom));padding-left:max(7px,var(--charts-safe-left));padding-right:max(7px,var(--charts-safe-right))}
+ .charts-watchlist{top:var(--charts-safe-top);left:var(--charts-safe-left);right:var(--charts-safe-right);bottom:calc(118px + var(--charts-safe-bottom));width:auto}
+ body[data-standalone=charts] .workspace-market-overlay{top:7px}
+ body[data-standalone=charts] #replay-panel .chart-tool-content{bottom:calc(94px + var(--charts-safe-bottom));max-height:calc(100dvh - var(--charts-safe-top) - var(--charts-safe-bottom) - 105px)}
+ body[data-standalone=charts] #replay-panel .workspace-sheet-footer{bottom:calc(94px + var(--charts-safe-bottom))}
+ body[data-standalone=charts] #replay-panel #workspace-tf-sheet{bottom:calc(99px + var(--charts-safe-bottom));max-height:calc(100dvh - var(--charts-safe-top) - var(--charts-safe-bottom) - 115px)}
+ body[data-standalone=charts][data-chart-panel] main>section:not(#replay){top:var(--charts-safe-top);left:var(--charts-safe-left);right:var(--charts-safe-right);bottom:calc(94px + var(--charts-safe-bottom));width:auto}
+ .charts-panel-close{top:calc(10px + var(--charts-safe-top));right:calc(12px + var(--charts-safe-right))}
+ .charts-more-menu{bottom:calc(99px + var(--charts-safe-bottom))}
+ .chart-alert-feedback:not([hidden]){bottom:calc(125px + var(--charts-safe-bottom))}
+}

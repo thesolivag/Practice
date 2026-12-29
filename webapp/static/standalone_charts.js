@@ -58,6 +58,15 @@
  menuAction('Bar replay',()=>replay.click(),'replay');
  menuAction('Latest candles',()=>openLatest(),'latest');
  menuAction('Light / dark theme',()=>themeButton.click(),'moon');
+ const about=node('dialog','charts-picker charts-about');about.setAttribute('aria-label','About Solivag Charts');
+ about.append(node('h2','','Solivag Charts'),node('p','','By The Solivag'));
+ const credit=node('p');credit.append(document.createTextNode('TradingView Lightweight Charts™ · Copyright (с) 2025 TradingView, Inc. '));
+ const creditLink=node('a','','TradingView');creditLink.href='https://www.tradingview.com/';creditLink.target='_blank';creditLink.rel='noopener noreferrer';credit.append(creditLink);about.append(credit);
+ for(const [label,file] of [['Library license','LICENSE'],['Attribution notice','NOTICE']]){const link=node('a','',label);link.href='/static/vendor/lightweight-charts.'+file;link.target='_blank';link.rel='noopener';about.append(link,document.createTextNode(' · '));}
+ about.append(button('Close',()=>about.close(),'Close about'));document.body.append(about);
+ menuAction('About Solivag Charts',()=>about.showModal(),'ⓘ');
+ const brandMark=button('',()=>about.showModal(),'About Solivag Charts');brandMark.className='charts-brand-mark';
+ const brandImage=node('img');brandImage.src='/static/pwa/icon-192.png';brandImage.alt='Solivag';brandImage.width=36;brandImage.height=36;brandMark.append(brandImage);$('replay-chart-stage').append(brandMark);
  const installApp=button('Install app',()=>window.SolivagInstall?.open(),'Install Solivag Charts');installApp.dataset.installApp='';moreMenu.append(installApp);
  menuAction('Close menu',()=>{},'×');document.body.append(moreMenu);
  for(const el of [moreMenu])el.addEventListener('click',event=>{if(event.target===el){const r=el.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)el.close();}});
@@ -103,7 +112,7 @@
  search.oninput=renderMarkets;find.oninput=renderPicker;
  function restrictMarkets(){for(const id of ['watch-pair','replay-pair','journal-pair']){const select=$(id);for(const opt of [...select.options])if(!markets.includes(opt.value))opt.remove();}}
  async function openPanel(tab,create=false){
-  saveDrawings();candleState.hidden=true;document.body.dataset.chartPanel=tab;document.body.classList.remove('charts-setup');
+  dismissPricePoint();saveDrawings();candleState.hidden=true;document.body.dataset.chartPanel=tab;document.body.classList.remove('charts-setup');
   await (create?bridge.createWatch():bridge.show(tab));$('replay').hidden=false;restrictMarkets();
   if(tab==='alerts'&&markets.includes(pair)){$('watch-pair').value=pair;$('watch-pair').dispatchEvent(new Event('change'));}
  }
@@ -131,14 +140,28 @@
    $('watch-level').value=bridge.priceText(price);$('watch-level').focus();
   } catch(e){status.textContent=e.message;}
  });
- const addPriceLine=button('Draw horizontal line',()=>{priceMenu.close();bridge.horizontalLine(selectedPrice);saveDrawings();});
+ const addPriceLine=button('Draw horizontal line',()=>{const price=selectedPrice;priceMenu.close();bridge.horizontalLine(price);saveDrawings();});
  priceMenu.append(addPriceAlert,addCisdAlert,addPriceLine,button('Cancel',()=>priceMenu.close()));document.body.append(priceMenu);
  const pricePlus=button('+',()=>{if(!Number.isFinite(selectedPrice))return;addPriceAlert.textContent=`Add alert on ${pair} at ${bridge.priceText(selectedPrice)}`;addCisdAlert.textContent=`Add CISD at ${pair} · ${bridge.priceText(selectedPrice)}`;addPriceLine.textContent=`Draw horizontal line at ${bridge.priceText(selectedPrice)}`;addPriceAlert.setAttribute("aria-label",addPriceAlert.textContent);addCisdAlert.setAttribute("aria-label",addCisdAlert.textContent);addPriceLine.setAttribute("aria-label",addPriceLine.textContent);priceMenu.showModal();},'Actions at selected price');
  pricePlus.className='charts-price-plus';pricePlus.hidden=true;$('replay-chart-stage').append(pricePlus);
+ const priceStage=$('replay-chart-stage');let priceFocusVersion=0;
+ function dismissPricePoint(){priceFocusVersion++;pricePlus.hidden=true;if(!priceMenu.open)selectedPrice=null;}
  new ResizeObserver(()=>{pricePlus.style.right=(bridge.priceAxisWidth()+8)+'px';$('replay-chart-stage').style.setProperty('--chart-axis-width',bridge.priceAxisWidth()+'px');}).observe($('replay-chart-stage'));
- document.addEventListener('chart-price-point',e=>{if(!ready||priceMenu.open||$('chart-tool').value!=='cursor'||document.body.dataset.chartPanel)return;selectedPrice=e.detail.price;pricePlus.style.right=(bridge.priceAxisWidth()+8)+'px';pricePlus.style.top=Math.max(10,Math.min($('replay-chart-stage').clientHeight-40,e.detail.y-14))+'px';pricePlus.hidden=false;});
+ document.addEventListener('chart-price-point',e=>{if(!ready||priceMenu.open||$('chart-tool').value!=='cursor'||document.body.dataset.chartPanel)return;priceFocusVersion++;selectedPrice=e.detail.price;pricePlus.style.right=(bridge.priceAxisWidth()+8)+'px';pricePlus.style.top=Math.max(10,Math.min(priceStage.clientHeight-40,e.detail.y-14))+'px';pricePlus.hidden=false;});
+ document.addEventListener('chart-price-clear',()=>{
+  const version=priceFocusVersion;
+  requestAnimationFrame(()=>{if(version===priceFocusVersion&&!priceMenu.open&&!pricePlus.matches(':hover')&&document.activeElement!==pricePlus)dismissPricePoint();});
+ });
+ priceStage.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')dismissPricePoint();});
+ priceStage.addEventListener('pointercancel',dismissPricePoint);
+ document.addEventListener('pointerdown',e=>{if(!priceMenu.open&&!pricePlus.contains(e.target))dismissPricePoint();},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissPricePoint();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)dismissPricePoint();});
+ window.addEventListener('blur',dismissPricePoint);
+ $('chart-tool').addEventListener('change',dismissPricePoint);
+ priceMenu.addEventListener('close',dismissPricePoint);
  $('replay-chart-stage').addEventListener('contextmenu',e=>{if(!pricePlus.hidden){e.preventDefault();pricePlus.click();}});
- async function selectPair(value){if(!markets.includes(value))return;pricePlus.hidden=true;saveDrawings();pair=value;marketButton.textContent=pair;quote.textContent='';renderMarkets();$('replay-pair').value=pair;await openLatest();}
+ async function selectPair(value){if(!markets.includes(value))return;dismissPricePoint();saveDrawings();pair=value;marketButton.textContent=pair;quote.textContent='';renderMarkets();$('replay-pair').value=pair;await openLatest();}
  const candleState=node('section','charts-candle-state');candleState.hidden=true;candleState.setAttribute('role','status');
  const candleTitle=node('h2'),candleMessage=node('p');
  const retryCandles=button('Retry candles',()=>openLatest());
@@ -146,6 +169,7 @@
  function candleNotice(title,message,loading=false){candleTitle.textContent=title;candleMessage.textContent=message;retryCandles.disabled=loading;retryCandles.textContent=loading?'Loading…':'Retry candles';candleState.hidden=false;}
  let historyRetry=null,historyRetryKey="",historyRetries=0;
  async function openLatest(){
+  dismissPricePoint();
   clearTimeout(historyRetry);
   if(!ready||!pair)return;
   const request=++serial,selected=pair,tf=$('chart-timeframe').value||'H1';

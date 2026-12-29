@@ -5,13 +5,20 @@
     constructor(host, overlay, options) {
       this.overlay=overlay; this.options=options; this.bars=[]; this.key=null;
       const css=getComputedStyle(host.closest('#replay-panel')||host), color=k=>css.getPropertyValue(k).trim();
-      this.chart=LightweightCharts.createChart(host,{autoSize:true,layout:{background:{color:color('--bg')||'#fff'},textColor:color('--text')||'#222',attributionLogo:true},grid:{vertLines:{color:'#2a2e3960',style:2},horzLines:{color:'#2a2e3960',style:2}},rightPriceScale:{borderVisible:false,minimumWidth:42},timeScale:{timeVisible:true,secondsVisible:false,lockVisibleTimeRangeOnResize:true,rightOffset:5,borderVisible:false,tickMarkFormatter:(t,type)=>options.tick(t,type)},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{timeFormatter:t=>options.format(t)},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true},handleScale:{axisPressedMouseMove:{time:true,price:true},mouseWheel:true,pinch:true}});
+      // Standalone shows Solivag branding and the library notice in About; other views retain built-in credit.
+      this.chart=LightweightCharts.createChart(host,{autoSize:true,layout:{background:{color:color('--bg')||'#fff'},textColor:color('--text')||'#222',attributionLogo:document.body.dataset.standalone!=='charts'},grid:{vertLines:{color:'#2a2e3960',style:2},horzLines:{color:'#2a2e3960',style:2}},rightPriceScale:{borderVisible:false,minimumWidth:42},timeScale:{timeVisible:true,secondsVisible:false,lockVisibleTimeRangeOnResize:true,rightOffset:5,borderVisible:false,tickMarkFormatter:(t,type)=>options.tick(t,type)},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{timeFormatter:t=>options.format(t)},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true},handleScale:{axisPressedMouseMove:{time:true,price:true},mouseWheel:true,pinch:true}});
       this.series=this.chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false,priceFormat:{type:'price',precision:5,minMove:.00001}});
       this.candles=this.series;
       this.line=this.chart.addSeries(LightweightCharts.LineSeries,{color:'#568ee8',lineWidth:2,visible:false,priceFormat:{type:'price',precision:5,minMove:.00001}});
       this.style='candles';try{this.setStyle(localStorage.getItem('slk.replay.chartStyle'));}catch{}
       this.chart.timeScale().subscribeVisibleLogicalRangeChange(range=>{this.schedule();if(range&&range.from<12)options.older?.();});
-      this.chart.subscribeCrosshairMove(param=>{if(param.point&&this.enabled){const price=this.series.coordinateToPrice(param.point.y);if(Number.isFinite(price))document.dispatchEvent(new CustomEvent("chart-price-point",{detail:{price,y:param.point.y}}));}
+      this.chart.subscribeCrosshairMove(param=>{
+        const point=param.point,price=point?this.series.coordinateToPrice(point.y):null;
+        if(this.enabled&&point&&point.x>=0&&point.y>=0&&
+           point.x<host.clientWidth-this.chart.priceScale('right').width()&&
+           point.y<host.clientHeight-this.chart.timeScale().height()&&Number.isFinite(price)){
+          document.dispatchEvent(new CustomEvent('chart-price-point',{detail:{price,y:point.y}}));
+        }else document.dispatchEvent(new Event('chart-price-clear'));
         const b=param.seriesData.get(this.series); if(b&&param.time)options.inspect(this.bars.find(bar=>bar.time===Number(param.time))||{...b,time:param.time});else if(this.bars.length)options.inspect(this.bars[this.bars.length-1]);});
       this.chart.subscribeClick(param=>{if(param.time)options.select?.(Number(param.time));});
       this.enabled=true;
