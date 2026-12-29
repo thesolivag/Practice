@@ -1,8 +1,5 @@
 name: Apply per-trade demo risk and reconcile orders
 on:
-  push:
-    branches: [claude-kevin-king]
-    paths: ['.github/workflows/demo-concurrency.yml']
   workflow_dispatch:
 permissions: {contents: read}
 concurrency: {group: strategy-demo-policy, cancel-in-progress: false}
