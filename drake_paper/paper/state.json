@@ -386,7 +386,19 @@
 0.31,
 1
 ]
+},
+"day_stop": {
+"day": 20816,
+"reason": "won"
 }
+}
+},
+"model_day_stops": {
+"2026-12-29": {
+"reason": "model first win",
+"source": "IC Markets",
+"attempt": 2,
+"closed_at": 29975546
 }
 }
 }
