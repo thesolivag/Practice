@@ -43,7 +43,7 @@ jobs:
         run: npm test --prefix tests/ui
 
   safari_charts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
