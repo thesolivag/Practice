@@ -42,7 +42,7 @@ jobs:
           settings=tokens.default_settings(strict=True)
           emit(stage="settings",kill_switch=settings.get("kill_switch","off"),
                recovery_pending=settings.get("recovery_pending","off"))
-          for source,access in [("PostgreSQL",tokens.load_tokens(settings)["access_token"]),("GitHub",os.environ.get("CTRADER_ACCESS_TOKEN"))]:
+          for source,access in [("PostgreSQL",tokens.load_tokens(settings)["access_token"])]:
               if not access:continue
               probe=CTraderClient(env="demo",settings=settings)
               try:
@@ -83,6 +83,14 @@ jobs:
                        drake_positions=len(hist),closed=sum(h["closed"] for h in hist.values()),
                        wins=sum(h["closed"] and h["net"]>0 for h in hist.values()),
                        open_positions=len(c.get_positions()),pending_orders=len(c.get_orders()))
+                  for order in orders.order:
+                      if order.tradeData.label!="DRAKE":continue
+                      emit(stage="drake_order",name=name,order_id=order.orderId,position_id=order.positionId,
+                           status=model.ProtoOAOrderStatus.Name(order.orderStatus),
+                           side=model.ProtoOATradeSide.Name(order.tradeData.tradeSide),
+                           entry=order.limitPrice,stop=order.stopLoss,target=order.takeProfit,
+                           updated_utc=datetime.fromtimestamp(order.utcLastUpdateTimestamp/1000,timezone.utc).isoformat() if order.utcLastUpdateTimestamp else None,
+                           client_id=order.clientOrderId)
                   info=c.symbol("XAUUSD")
                   emit(stage="symbol",name=name,digits=info["digits"],min_volume=info["min_volume"],
                        step_volume=info["step_volume"],lot_size=info["lot_size"])
@@ -94,13 +102,15 @@ jobs:
                   frame=pd.DataFrame([r[:5] for r in full],columns=["t","open","high","low","close"])
                   frame["time"]=pd.to_datetime(frame.t,unit="s")
                   D=g.build(frame)
-                  for hour,minute in [(7,10),(7,12),(7,13),(8,15)]:
+                  for hour,minute in [(6,50),(7,0),(7,10),(7,18),(7,21),(7,25),(7,26),(7,35),(7,36)]:
                       cut=now.replace(hour=hour,minute=minute,second=0,microsecond=0)
                       cutframe=frame[frame.time<pd.Timestamp(cut).tz_localize(None)]
                       DD=g.build(cutframe)
                       nt=int(cut.timestamp()//60)+g.OFF
                       plans=g.setups_now(DD,nt//1440,nt,first=True)
+                      model_trades=g.live_trades(DD,nt//1440,g.HIS,nt)
                       emit(stage="ic_signal_replay",at=cut.isoformat(),setups=plans,
+                           model_trades=[{k:t.get(k) for k in ("att","side","entry","sl","tp","status","why","r","t","t_exit")} for t in model_trades],
                            closed_m1_rows=len(cutframe),last_close=float(cutframe.close.iloc[-1]))
                   emit(stage="full_history_ready",bars=len(full),latest_close=float(frame.close.iloc[-1]))
                   for p,h in hist.items():
