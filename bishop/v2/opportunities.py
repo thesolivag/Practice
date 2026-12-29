@@ -102,3 +102,31 @@ class EpisodeSelection:
         return {'bishop_episode': dict(setup.details['bishop_episode']),
                 'selection_policy': POLICY,
                 'first_objective_ticks': setup.target_ticks}
+
+
+def first_objective_cancellation(order, bars, instrument, costs, as_of,
+                                 actions=(), calendar='24x7_utc_v1', **kwargs):
+    """Append causal cancellation when the first objective precedes a fill.
+
+    Filled or OHLC-ambiguous exposure is never retrospectively called unfilled.
+    The order's published geometry remains unchanged.
+    """
+    if order.details.get('selection_policy') != POLICY:
+        return None
+    from .simulation import simulate
+    known = tuple(b for b in bars if b.complete and b.available_at <= utc(as_of))
+    for bar in sorted(known, key=lambda b:(b.available_at,b.start)):
+        if bar.instrument != order.instrument or bar.start < order.available_at:
+            continue
+        hit = bar.high_ticks >= order.target_ticks if order.side == 'BUY' else bar.low_ticks <= order.target_ticks
+        if not hit:
+            continue
+        prefix = tuple(b for b in known if b.available_at <= bar.available_at)
+        result = simulate((order,), prefix, instrument, costs, bar.available_at,
+                          actions, calendar=calendar, **kwargs)
+        observation = result['observations'][0]
+        if observation['status'] == 'PENDING':
+            return dict(order_id=order.id,kind='CANCEL',available_at=bar.available_at,
+                        reason='BISHOP_FIRST_OBJECTIVE_DELIVERED_BEFORE_FILL')
+        return None
+    return None

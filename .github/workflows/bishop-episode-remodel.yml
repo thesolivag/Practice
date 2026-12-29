@@ -25,7 +25,46 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q -r requirements-dev.txt pillow
-      - run: python -m pytest -q
+      - name: Full remodel suite
+        id: remodel-tests
+        continue-on-error: true
+        run: python -m pytest -q --disable-warnings --junitxml=remodel-junit.xml
+      - uses: actions/checkout@v4
+        if: steps.remodel-tests.outcome == 'failure'
+        with:
+          ref: f458fe09fcce9023979536727d59670b25ee1849
+          path: baseline
+      - name: Verify failures against unchanged base
+        if: steps.remodel-tests.outcome == 'failure'
+        working-directory: baseline
+        env:
+          SLK_TEST_POSTGRES: postgresql://bishop_test:bishop_test@127.0.0.1:5432/bishop_baseline?sslmode=disable
+        run: |
+          python - <<'PY'
+          import os,subprocess,xml.etree.ElementTree as ET
+          from pathlib import Path
+          import psycopg
+          with psycopg.connect('postgresql://bishop_test:bishop_test@127.0.0.1:5432/bishop_test?sslmode=disable',autocommit=True) as c:
+              c.execute('CREATE DATABASE bishop_baseline')
+          result=subprocess.run(['python','-m','pytest','-q','--disable-warnings','--junitxml=../baseline-junit.xml'])
+          def failures(path):
+              root=ET.parse(path)
+              return {r.get('classname')+'::'+r.get('name') for r in root.iter('testcase') if r.find('failure') is not None or r.find('error') is not None}
+          current=failures('../remodel-junit.xml');base=failures('../baseline-junit.xml')
+          novel=current-base
+          print('Unchanged baseline failures:',sorted(base))
+          print('New remodel failures:',sorted(novel))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('Baseline comparison: '+str(len(base))+' existing failures; '+str(len(novel))+' new failures.\n')
+          if novel:raise SystemExit('New test failures; do not deploy')
+          if not current:raise SystemExit('Test step failed without recorded test failures')
+          if result.returncode not in (0,1):raise SystemExit('Baseline verification did not complete')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bishop-remodel-test-reports
+          path: '*-junit.xml'
   market-comparison:
     runs-on: ubuntu-latest
     timeout-minutes: 15

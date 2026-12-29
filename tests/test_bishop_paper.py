@@ -55,6 +55,20 @@ def test_revised_execution_history_is_unknown_not_new_fill(monkeypatch):
     assert new['history_hash']==row['history_hash']
 
 
+def test_saved_remodel_limit_cancels_when_objective_arrives_before_fill(monkeypatch):
+    from bishop.v2 import engine
+    row=saved();row['order']['details']['selection_policy']='bishop_episode_v1'
+    original=copy.deepcopy(row['order'])
+    f=feed([(100100,100110,100090,100100),(100100,100210,100090,100150)])
+    monkeypatch.setattr(B,'feed_from_store',lambda *a:f)
+    monkeypatch.setattr(engine,'run',lambda *a,**kw:empty_result())
+    result=B.compute({'pair':'EURUSD','now':(T+timedelta(hours=2)).isoformat(),
+                      'since':T.isoformat(),'existing':[row],'new_entries':False})['entries'][0]
+    assert result['observation']['outcome']=='CANCELLED'
+    assert result['order']==original
+    assert any(a.get('reason')=='BISHOP_FIRST_OBJECTIVE_DELIVERED_BEFORE_FILL' for a in result['actions'])
+
+
 def test_ambiguous_ohlc_remains_unknown(monkeypatch):
     from bishop.v2 import engine
     f=feed([(100100,100110,100090,100100),(100100,100210,99890,100050)])

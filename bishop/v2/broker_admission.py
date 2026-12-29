@@ -62,3 +62,29 @@ def commission_qualified_volume(balance, risk_pct, entry, stop, target, conversi
     if cap < min_volume:
         return 0
     return int(min_volume + math.floor((cap-min_volume)/step_volume)*step_volume)
+
+
+def objective_still_pending(rows, side, target, since, now):
+    """Fresh broker M1 observations, including the current partial minute.
+
+    A hit followed by a return is still a delivered objective. Missing history
+    cannot be replaced by the current quote alone. Rows were received from the
+    broker at admission; this is not an offline use of a future minute close.
+    """
+    cursor=float(since)
+    if cursor > now or cursor%60:
+        return False
+    for row in sorted(rows,key=lambda r:r[0]):
+        if len(row)<5:
+            return False
+        t,_,high,low,_=map(float,row[:5])
+        if not all(math.isfinite(v) for v in (t,high,low)) or low<=0 or high<low:
+            return False
+        if t<since or t>now:
+            continue
+        if t>cursor:
+            return False
+        if high>=target if side=='BUY' else low<=target:
+            return False
+        cursor=max(cursor,min(t+60,float(now)))
+    return cursor>=now

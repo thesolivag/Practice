@@ -414,6 +414,12 @@ def run(feed_or_path, manifest=None, *, as_of, history_start=None,
     known_orders={o.id for o in orders}
     if any(a.get('order_id') not in known_orders for a in management_actions):
         raise ValueError('management action references unknown or unselected order')
+    if episode_selection is not None:
+        from .opportunities import first_objective_cancellation
+        for order in orders:
+            action=first_objective_cancellation(order,execution_base,inst,costs,clock,
+                actions,calendar=calendar,**execution_kwargs)
+            if action is not None:actions.append(action)
     execution=simulate(orders,execution_base,inst,costs,clock,actions,calendar=calendar,**execution_kwargs)
     support.extend(story_result.support); support.extend(entry_result.support)
     unavailable=[tf for tf in (*policy.origin_tfs,*(() if bias_only else policy.entry_tfs)) if not bars_by_tf.get(tf)]

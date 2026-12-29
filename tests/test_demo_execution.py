@@ -50,6 +50,8 @@ class Broker:
  def request(self,msg):return SimpleNamespace(symbol=[SimpleNamespace(symbolId=1,quoteAssetId=2,enabled=True)])
  def symbol(self,p):return dict(symbol_id=1,digits=5,pip_position=4,lot_size=10000000,min_volume=100000,step_volume=100000,max_volume=100000000)
  def get_spot(self,p):return 1.101,1.102
+ def trendbar_rows(self,p,tf,start,end):
+  return [[int(start.timestamp()),1.101,1.101,1.101,1.101,0]]
  def place_limit_order(self,*a,**k):
   assert k['client_order_id'] in self.db.registry
   assert self.db.registry[k['client_order_id']]['state']=='SUBMITTING'
@@ -102,7 +104,8 @@ def test_account_bound_claim_and_correct_risk(route):
  # This test isolates routing/sizing with a verified episode and observed zero
  # commission. Missing fee evidence is covered separately by admission tests.
  from bishop.v2 import broker_admission
- candidate={**entry(),'bishop_episode':{'id':'routing-test'}}
+ candidate={**entry(),'bishop_episode':{'id':'routing-test'},
+            'created_at':NOW.replace(second=0,microsecond=0).isoformat()}
  with patch.object(m,'db',db),patch.object(m,'candidates',side_effect=lambda *a:iter([candidate])),patch.object(broker_admission,'commission_rate',return_value=0.):
   m.submit_candidates(b,route,cfg,[],[],NOW,7)
   m.submit_candidates(b,route,cfg,[],[],NOW,7)

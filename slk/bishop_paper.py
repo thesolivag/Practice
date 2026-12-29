@@ -212,6 +212,13 @@ def _compute_mode(payload,mode,feed):
                     and (event['kind'] in ('STORY_INVALIDATED','STORY_DESTINATION_REACHED','STORY_CANCELLED','STORY_FLIPPED') or event.get('details',{}).get('pending_action')=='CANCEL_DEPENDENT')):
                     a=dict(order_id=order.id,kind='CANCEL',available_at=event['clock']['available_at'],reason=event['kind'])
                     actions[encode(a)]=a
+            if mode=='standalone':
+                from bishop.v2.opportunities import first_objective_cancellation
+                action=first_objective_cancellation(order,feed['bars'],inst,Costs(**saved['costs']),
+                    utc(payload['now']),tuple(actions.values()),calendar=saved['calendar'])
+                if action is not None:
+                    action=jsonable(action)
+                    actions[encode(action)]=action
             replay=simulate((order,),feed['bars'],inst,Costs(**saved['costs']),utc(payload['now']),tuple(actions.values()),calendar=saved['calendar'])
             saved={**saved,'observation':jsonable(replay['observations'][0]),'actions':list(actions.values())}
             events.extend(jsonable(replay['events']))

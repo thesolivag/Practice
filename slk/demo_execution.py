@@ -324,7 +324,7 @@ def submit_candidates(c,route,config,positions,orders,now,uid):
    if volume<=0:continue
    commission=None
    if route=='bishop_standalone':
-    from bishop.v2.broker_admission import commission_rate,commission_qualified_volume
+    from bishop.v2.broker_admission import commission_rate,commission_qualified_volume,objective_still_pending
     # Match symbols using their immutable position snapshot, not another market's fee.
     evidence=db.query('SELECT s.payload,t.snapshot FROM demo_account_review_state s JOIN demo_review_trades t ON t.account_id=s.account_id AND t.broker_position_id=s.broker_position_id AND t.user_id=s.user_id WHERE s.account_id=%s ORDER BY s.updated_at DESC LIMIT 100',(str(c.account_id),))
     states=[json.loads(r['payload']) for r in evidence if json.loads(r['snapshot']).get('pair')==row['pair']]
@@ -333,6 +333,10 @@ def submit_candidates(c,route,config,positions,orders,now,uid):
                                      volume,info['min_volume'],info['step_volume'],rate)
     if volume<=0:
      print(route+': commission evidence missing or net reward/risk admission failed',flush=True);continue
+    published=datetime.fromisoformat(row['created_at']).astimezone(timezone.utc)
+    history=c.trendbar_rows(row['pair'],'M1',published,now)
+    if not objective_still_pending(history,side,target,published.timestamp(),now.timestamp()):
+     print(route+': first objective delivered or admission history incomplete',flush=True);continue
     commission=dict(policy='observed_same_account_pair_roundtrip_v1',per_volume_unit=rate,
                     estimated_roundtrip=rate*volume,observed_at=now.isoformat(),quote_spread=ask-bid)
   except Exception as exc:

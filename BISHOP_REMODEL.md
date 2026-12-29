@@ -35,6 +35,14 @@ account, and holds new trades in a symbol with unresolved legacy exposure.
 Existing broker positions and pending orders are not silently repriced or
 closed by this revision. Legacy paper geometry remains immutable.
 
+An unfilled remodeled limit is cancelled once closed evidence proves its
+first objective arrived before any fill. Filled or OHLC-ambiguous positions
+are not retrospectively erased. Broker admission independently checks fresh
+M1 observations through placement time, including touch-and-return. If the
+broker cannot provide the current partial-minute coverage, admission holds.
+The database claims each standalone episode transactionally, so repeated
+scans cannot republish it under another model ID.
+
 Broker admission requires recent closed same-account, same-symbol commission
 evidence. The conservative observed fee rate is included in the risk budget,
 and estimated reward must exceed that commission. Missing or stale evidence

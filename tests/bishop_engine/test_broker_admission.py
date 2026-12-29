@@ -1,5 +1,5 @@
 from copy import deepcopy
-from bishop.v2.broker_admission import verified_episode, commission_rate, commission_qualified_volume
+from bishop.v2.broker_admission import verified_episode, commission_rate, commission_qualified_volume, objective_still_pending
 from bishop.v2.opportunities import episode_identity
 
 
@@ -52,3 +52,21 @@ def test_volume_includes_roundtrip_fee_in_risk_budget():
     assert v>0
     assert v*((1.1-1.09)/100+fee)<=1000
     assert (v+100000)*((1.1-1.09)/100+fee)>1000
+
+
+def test_broker_target_touch_and_return_still_rejects_placement():
+    rows=[[0,110,125,105,110],[60,110,115,105,110]]
+    assert not objective_still_pending(rows,'BUY',120,0,90)
+
+
+def test_broker_history_must_cover_actual_admission_not_just_publication():
+    safe=[[0,110,115,105,110],[60,110,115,105,110]]
+    assert objective_still_pending(safe,'BUY',120,0,90)
+    assert not objective_still_pending(safe[:1],'BUY',120,0,90)
+    assert not objective_still_pending([safe[1]],'BUY',120,0,90)
+    assert not objective_still_pending([],'BUY',120,0,90)
+
+
+def test_broker_sell_objective_and_future_rows():
+    assert not objective_still_pending([[0,100,110,89,100]],'SELL',90,0,30)
+    assert objective_still_pending([[0,100,110,95,100],[60,100,110,85,100]],'SELL',90,0,30)
