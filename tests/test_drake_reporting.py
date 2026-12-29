@@ -186,6 +186,7 @@ def test_broker_execution_does_not_wait_for_paper_chart_upload(monkeypatch):
     monkeypatch.setattr(G,'save_state',lambda *a:None);monkeypatch.setattr(G,'poll_commands',lambda st:False)
     monkeypatch.setattr(G,'LiveFeed',lambda:SimpleNamespace(refresh=lambda:frame,ic=True))
     monkeypatch.setattr(G,'build',lambda df:object());monkeypatch.setattr(G,'now_chart_min',lambda:29974140)
+    monkeypatch.setattr(G,'live_trades',lambda *a:[])
     monkeypatch.setattr(G,'events',lambda *a:[('paper-event','text')])
     monkeypatch.setattr(G,'send_event',lambda *a:calls.append(('paper',True)) or True)
     monkeypatch.setattr(G.time,'sleep',lambda s:None)

@@ -233,9 +233,14 @@ def start_exec():
         EXEC = None
 
 
-def setups_now(D, d, now_t, first):
+def setups_now(D, d, now_t, first, model_trades=None):
     """For the account executor: nearest armed leg per side, inside the entry window (first entry by 12:00
     chart, re-entries by 17:00), skipping a level price has already passed."""
+    trades = live_trades(D,d,HIS,now_t) if model_trades is None else model_trades
+    if trades and (trades[-1]['status']=='open' or trades[-1]['r']>0 or len(trades)>=HIS['max_att']):
+        return []
+    # Eligibility follows the model attempt; recovery money still uses actual broker losses.
+    first = not trades
     base = d * 1440
     # now_t is the minute now forming: an order placed now can fill in it, so it must be inside the window
     if now_t < base + HIS["ws"] or now_t >= base + (HIS.get("we_first", HIS["we"]) if first else HIS["we"]):
@@ -441,6 +446,20 @@ def his_stakes(trs):
         if tr["status"] == "closed" and tr["r"] <= 0:
             L += s * -tr["r"]
     return st
+
+
+def model_day_stop(st,d,trades,authoritative=True):
+    """A model win ends new entries for this chart day, independently of broker P&L."""
+    days=st.setdefault('model_day_stops',{})
+    key=RP.tstr(d*1440)[:10]
+    winner=next((tr for tr in trades if tr['status']=='closed' and tr['r']>0),None)
+    exhausted=bool(trades and len(trades)>=HIS['max_att'] and trades[-1]['status']=='closed')
+    if authoritative and (winner or exhausted) and key not in days:
+        last=winner or trades[-1]
+        days[key]={'reason':'model first win' if winner else 'model attempts used','source':'IC Markets',
+                   'attempt':last['att'],'closed_at':last.get('t_exit')}
+    for old in sorted(days)[:-7]:days.pop(old)
+    return days.get(key,{}).get('reason')
 
 
 # ------------------------------------------------------------------ pre-fill setups
@@ -779,12 +798,21 @@ def live(until_utc, push):
             d = nt // 1440
             if EXEC is not None:
                 before = json.dumps(st.get("exec_seen", {}), sort_keys=True)
+                before_stops = json.dumps(st.get('model_day_stops',{}),sort_keys=True)
                 EXEC.bind(st.setdefault("exec_seen", {}))
                 latest = pd.Timestamp(df.time.max())
                 fresh = latest >= pd.Timestamp(now).tz_localize(None).floor("min") - pd.Timedelta(minutes=2)
-                EXEC.step(D if feed.ic else None, d, nt, setups_now, st.get("risk_usd"), OFF,
-                          entries_allowed=feed.ic and fresh)
-                if json.dumps(st["exec_seen"], sort_keys=True) != before:
+                model_trades=[];model_ready=False
+                if feed.ic and fresh:
+                    try:model_trades=live_trades(D,d,HIS,nt);model_ready=True
+                    except Exception as exc:print('Model session check unavailable: '+type(exc).__name__,flush=True)
+                model_stop=model_day_stop(st,d,model_trades,authoritative=model_ready)
+                active_model=next((tr for tr in model_trades if tr['status']=='open'),None)
+                plans=lambda data,day,clock,first:setups_now(data,day,clock,first,model_trades=model_trades)
+                EXEC.step(D if feed.ic else None, d, nt, plans, st.get("risk_usd"), OFF,
+                          entries_allowed=feed.ic and fresh and model_ready,model_stop=model_stop,
+                          model_open=active_model,model_attempt=len(model_trades)+1)
+                if json.dumps(st["exec_seen"], sort_keys=True) != before or json.dumps(st.get('model_day_stops',{}),sort_keys=True)!=before_stops:
                     save_state(st, push)
             memo = st.setdefault("setups", {})
             for k in [k for k in memo if k < RP.tstr((d - 3) * 1440)[:10]]:
@@ -905,4 +933,3 @@ if __name__ == "__main__":
         selftest()
     else:
         live(a.until, a.push)
-

@@ -9,6 +9,8 @@ What it does each minute, per enabled account, from the broker's own records (re
   * 17:00 chart (16:00 UTC) -> cancel pendings, close an open trade at market
 Accounts live in the DB settings key `drake_accounts` (not in the public repo). Live accounts trade only after
 `/account live NAME CONFIRM`. Needs the cTrader client from the claude-kevin-king branch on PYTHONPATH.
+The model session also gates entries: no catch-up orders for an already-filled paper setup,
+and its first win ends new entries for the day. Recovery sizing uses broker losses only.
 """
 from __future__ import annotations
 
@@ -196,8 +198,10 @@ class Executor:
     def _history(self, c, start_ms, end_ms):
         """Our positions since start: {position_id: dict(side, open_t, net, closed, close_t)}."""
         from ctrader.framing import oa, model
-        orders = c.request(oa.ProtoOAOrderListReq(ctidTraderAccountId=c.account_id, fromTimestamp=start_ms,
-                                                  toTimestamp=end_ms)).order
+        order_result = c.request(oa.ProtoOAOrderListReq(ctidTraderAccountId=c.account_id, fromTimestamp=start_ms,
+                                                  toTimestamp=end_ms))
+        if getattr(order_result,'hasMore',False):raise RuntimeError('Incomplete broker order history')
+        orders = order_result.order
         ours = {o.positionId for o in orders if o.tradeData.label == LABEL and o.positionId}
         protection = {}
         for order in orders:
@@ -207,8 +211,10 @@ class Executor:
                                                 order.takeProfit if order.HasField("takeProfit") else previous[1])
         if not ours:
             return {}
-        deals = c.request(oa.ProtoOADealListReq(ctidTraderAccountId=c.account_id, fromTimestamp=start_ms,
-                                                toTimestamp=end_ms, maxRows=1000)).deal
+        deal_result = c.request(oa.ProtoOADealListReq(ctidTraderAccountId=c.account_id, fromTimestamp=start_ms,
+                                                toTimestamp=end_ms, maxRows=1000))
+        if getattr(deal_result,'hasMore',False):raise RuntimeError('Incomplete broker deal history')
+        deals = deal_result.deal
         out = {}
         for dl in sorted(deals, key=lambda x: x.executionTimestamp):
             if dl.positionId not in ours or model.ProtoOADealStatus.Name(dl.dealStatus) not in ("FILLED", "PARTIALLY_FILLED"):
@@ -266,11 +272,13 @@ class Executor:
         self.seen = store
 
     # ------------------------------------------------------------ the minute step
-    def step(self, D, d, now_t, setups_fn, default_risk, chart_off, entries_allowed=True):
+    def step(self, D, d, now_t, setups_fn, default_risk, chart_off, entries_allowed=True,
+             model_stop=None, model_open=None, model_attempt=None):
         """setups_fn(D, d, now_t, first: bool) -> list of dict(side, entry, sl, tp) (nearest per side)."""
         for name, a in self.accounts().items():
             try:
-                self._step_one(name, a, D, d, now_t, setups_fn, default_risk, chart_off, entries_allowed)
+                self._step_one(name, a, D, d, now_t, setups_fn, default_risk, chart_off, entries_allowed,
+                               model_stop,model_open,model_attempt)
             except Exception as e:
                 permission = "TRADE permission required" in str(e) or "read-only" in str(e)
                 code = "TRADE_PERMISSION_REQUIRED" if permission else type(e).__name__
@@ -288,7 +296,8 @@ class Executor:
                         mem["execution_error"] = {"code": code, "at": now}
                 self.drop(name)
 
-    def _step_one(self, name, a, D, d, now_t, setups_fn, default_risk, chart_off, entries_allowed=True):
+    def _step_one(self, name, a, D, d, now_t, setups_fn, default_risk, chart_off, entries_allowed=True,
+                  model_stop=None, model_open=None, model_attempt=None):
         allow_live = bool(a["env"] == "live" and a.get("live_ok"))
         if a["env"] == "live" and not allow_live:
             return
@@ -298,16 +307,27 @@ class Executor:
         now_ms = int(time.time() * 1000)
         pos = [p for p in c.get_positions() if p["label"] == LABEL]
         orders = [o for o in c.get_orders() if o["label"] == LABEL and o["type"] == "LIMIT"]
+        mem = self.seen.setdefault(name, {})
+        tag = f"{name} ({'LIVE' if a['env'] == 'live' else 'demo'})"
+        known_stop = model_stop or (mem.get('day_stop',{}).get('reason')
+                                   if mem.get('day_stop',{}).get('day')==d else None)
+        # A saved stop remains actionable even if the next history request fails.
+        if known_stop:
+            for order in orders:
+                c.cancel_order(order['order_id'],allow_live=allow_live)
+                mem.setdefault('orders',{}).pop(order['side'],None)
+                self.send(f"{tag} | DELETED {order['side']} LIMIT {order['limit_price']:.2f} ({known_stop})")
+            orders=[]
         hist = self._history(c, day0_ms, now_ms)
         closed = sorted([h for h in hist.values() if h["closed"]], key=lambda h: h["close_t"])
         attempts = len(hist) if hist else len(pos)
         loss = sum(-h["net"] for h in closed if h["net"] <= 0)
         won = any(h["net"] > 0 for h in closed)
         unit = a.get("risk") or default_risk
-        mem = self.seen.setdefault(name, {})
+        if won:mem['day_stop']={'day':d,'reason':'won'}
+        broker_day_stop=mem.get('day_stop',{})
         mem.setdefault("orders", {}); mem.setdefault("pos", []); mem.setdefault("closed", [])
         mem["pos"], mem["closed"] = mem["pos"][-50:], mem["closed"][-50:]
-        tag = f"{name} ({'LIVE' if a['env'] == 'live' else 'demo'})"
 
         # report fills and closes (with a 3-minute chart when possible)
         sltp = mem.setdefault("sltp", {})
@@ -345,8 +365,10 @@ class Executor:
             stop_reason = "paused"
         elif day_over:
             stop_reason = "day end"
-        elif won:
+        elif won or broker_day_stop.get('day')==d:
             stop_reason = "won"
+        elif model_stop:
+            stop_reason = model_stop
         elif attempts >= MAX_ATT:
             stop_reason = "4 attempts used"
         elif a.get("daylimit") and loss >= a["daylimit"]:
@@ -361,7 +383,7 @@ class Executor:
                 c.close_position(p["position_id"], allow_live=allow_live)
                 self.send(f"{tag} | 17:00 chart: closed {p['side']} at market (day end).")
         want = {}
-        if stop_reason is None and not pos:
+        if stop_reason is None and not pos and model_open is None:
             for s in setups_fn(D, d, now_t, first=attempts == 0):
                 lots, note = lots_for(loss, unit, abs(s["entry"] - s["sl"]), a.get("maxlot", 1.0))
                 if lots > 0:
@@ -369,6 +391,10 @@ class Executor:
         # reconcile pending orders: keep exact matches, cancel the rest, place what is missing
         keep = set()
         for o in orders:
+            if stop_reason is None and not pos and model_open is not None:
+                side='BUY' if model_open['side']==1 else 'SELL'
+                if o['side']==side and abs(o['limit_price']-model_open['entry'])<.015 and abs((o['stop_loss'] or 0)-model_open['sl'])<.015 and abs((o['take_profit'] or 0)-model_open['tp'])<.015:
+                    keep.add(o['side']);continue
             w = want.get(o["side"])
             if w and abs(o["limit_price"] - w["entry"]) < 0.015 and abs((o["stop_loss"] or 0) - w["sl"]) < 0.015 \
                     and o["volume"] == int(round(w["lots"] * 10000)):
@@ -376,7 +402,7 @@ class Executor:
             c.cancel_order(o["order_id"], allow_live=allow_live)
             if not w:
                 mem["orders"].pop(o["side"], None)
-                why = "a trade is open" if pos else (stop_reason or "setup no longer valid")
+                why = "a trade is open" if pos else (stop_reason or ('model trade is already open' if model_open else "setup no longer valid"))
                 self.send(f"{tag} | DELETED {o['side']} LIMIT {o['limit_price']:.2f} ({why})")
         exp = (base - chart_off + 17 * 60) * 60  # epoch s of 17:00 chart
         for side, w in want.items():
@@ -394,6 +420,7 @@ class Executor:
                 continue
             txt = (f"{tag} | {'MOVED' if moved else 'PLACED'} {side} LIMIT {w['lots']:.2f} lot at {w['entry']:.2f}\n"
                    f"SL {w['sl']:.2f}  TP {w['tp']:.2f}  attempt {attempts + 1}/4\ncTrader order {r.get('order_id')}"
+                   + (f"\nModel attempt {model_attempt}/4 · broker attempt {attempts + 1}/4" if model_attempt else '')
                    + (f"  (recovering ${loss:.2f})" if loss else "") + (f"\n{w['note']}" if w["note"] else "")
                    + (f"\nstatus {r.get('status')}" if r.get("status") not in ("PENDING",) else ""))
             if moved:
@@ -406,4 +433,3 @@ class Executor:
 
 def RPday(base_min):
     return datetime.fromtimestamp(base_min * 60, timezone.utc).strftime("%m%d")
-
