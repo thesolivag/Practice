@@ -34,7 +34,7 @@ jobs:
               safe={k:p.get(k) for k in ('pair','side','entry','stop','target','volume','risk_pct','timeframe','model','source_id','broker_order_id','model_version')}
               risk=abs(float(p['entry'])-float(p['stop']))
               safe.update(state=row['state'],updated_at=row['updated_at'],gross_rr=abs(float(p['target'])-float(p['entry']))/risk if risk else None)
-              states=db.query("SELECT payload FROM demo_account_review_state WHERE account_id=%s",(str(p['account_id']),))
+              states=db.query("SELECT s.payload,t.snapshot FROM demo_account_review_state s JOIN demo_review_trades t ON t.account_id=s.account_id AND t.broker_position_id=s.broker_position_id AND t.user_id=s.user_id WHERE s.account_id=%s",(str(p['account_id']),))
               source=str(p.get('source_id',''))
               if source.startswith('bishop:'):
                   records=db.query("SELECT payload FROM bishop_app_entries WHERE signal_id=%s LIMIT 1",(source[len('bishop:'):],))
@@ -45,7 +45,8 @@ jobs:
               matches=[]
               for state in states:
                   value=json.loads(state['payload'])
-                  if str(value.get('source_entry_id',''))==str(p.get('entry_id','')) or str(value.get('broker_position_id',''))==str(p.get('broker_position_id','missing')):
+                  snapshot=json.loads(state['snapshot'])
+                  if str(snapshot.get('source_entry_id',''))==str(p.get('entry_id','')):
                       matches.append({k:v for k,v in value.items() if k not in ('candles','account_id','user_id')})
               safe['saved_broker_evidence']=matches
               output.append(safe)
