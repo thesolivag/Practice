@@ -97,6 +97,13 @@ jobs:
                   for pair in ('NZDCAD','NZDJPY'):
                       now=datetime.now(timezone.utc);minute=now.replace(second=0,microsecond=0)
                       rows=c.trendbar_rows(pair,'M1',minute-timedelta(minutes=2),now)
+                      from ctrader.framing import oa,model
+                      info=c.symbol(pair)
+                      ticks=c.request(oa.ProtoOAGetTickDataReq(ctidTraderAccountId=c.account_id,symbolId=info['symbol_id'],type=model.ProtoOAQuoteType.Value('BID'),fromTimestamp=int(minute.timestamp()*1000),toTimestamp=int(now.timestamp()*1000)))
+                      print(json.dumps(dict(stage='broker_tick_coverage',pair=pair,count=len(ticks.tickData),has_more=bool(ticks.hasMore),
+                          samples=[dict(timestamp=t.timestamp,tick=t.tick) for t in list(ticks.tickData)[:3]],
+                          requested_from_ms=int(minute.timestamp()*1000),requested_to_ms=int(now.timestamp()*1000),
+                          orders_submitted=0,token_refreshes=0)))
                       print(json.dumps(dict(stage='broker_minute_coverage',pair=pair,rows=len(rows),
                           current_minute_present=any(int(r[0])==int(minute.timestamp()) for r in rows),
                           newest_bar_utc=datetime.fromtimestamp(max(r[0] for r in rows),timezone.utc).isoformat() if rows else None,
