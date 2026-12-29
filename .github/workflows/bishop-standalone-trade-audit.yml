@@ -13,11 +13,13 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
       DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install -q pandas requests pymysql 'psycopg[binary]>=3.2,<4'
+      - run: pip install -q pandas requests pymysql fastapi 'protobuf>=3.20' 'psycopg[binary]>=3.2,<4'
       - uses: actions/cache/restore@v4
         with:
           path: data/store
@@ -77,3 +79,29 @@ jobs:
           name: bishop-standalone-trade-audit
           path: bishop-standalone-audit.json
           retention-days: 7
+      - name: Check broker minute coverage without refreshing tokens or placing orders
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime,timedelta,timezone
+          from ctrader.client import CTraderClient
+          from ctrader import tokens
+          from slk.demo_execution import account_routes
+          class ReadOnlyClient(CTraderClient):
+              def _refresh(self):
+                  raise RuntimeError('Read-only audit will not refresh shared tokens')
+          try:
+              route=account_routes()['bishop_standalone']
+              with ReadOnlyClient(env='demo',account_id=route['account_id'],settings=tokens.default_settings(strict=True)) as c:
+                  if c.account_is_live is not False:raise RuntimeError('Demo only')
+                  for pair in ('NZDCAD','NZDJPY'):
+                      now=datetime.now(timezone.utc);minute=now.replace(second=0,microsecond=0)
+                      rows=c.trendbar_rows(pair,'M1',minute-timedelta(minutes=2),now)
+                      print(json.dumps(dict(stage='broker_minute_coverage',pair=pair,rows=len(rows),
+                          current_minute_present=any(int(r[0])==int(minute.timestamp()) for r in rows),
+                          newest_bar_utc=datetime.fromtimestamp(max(r[0] for r in rows),timezone.utc).isoformat() if rows else None,
+                          requested_through_utc=now.isoformat(),orders_submitted=0,token_refreshes=0)))
+          except Exception as exc:
+              print(json.dumps(dict(stage='broker_minute_coverage_unavailable',error=type(exc).__name__,orders_submitted=0,token_refreshes=0)))
+              raise SystemExit(1)
+          PY
