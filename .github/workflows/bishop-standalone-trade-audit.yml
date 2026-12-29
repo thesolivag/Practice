@@ -18,6 +18,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q pandas requests pymysql 'psycopg[binary]>=3.2,<4'
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/store
+          key: bishop-source-review-${{ github.run_id }}
+          restore-keys: |
+            live-candles-v1-
+            candles-v3-
       - name: Read saved broker evidence and frozen source plans
         run: |
           python - <<'PY'
@@ -51,7 +58,15 @@ jobs:
               safe['saved_broker_evidence']=matches
               output.append(safe)
               print(json.dumps({k:v for k,v in safe.items() if k!='source_setup'},default=str))
-          with open('bishop-standalone-audit.json','w') as f:json.dump({'audit_utc':now.isoformat(),'trades':output},f,default=str)
+          candles={}
+          from slk import store
+          for pair in sorted({r['pair'] for r in output}):
+              try:
+                  frame=store.Pair(pair).frame(int(time.time()-4*86400))
+                  candles[pair]=[dict(time=at.isoformat(),open=float(row['open']),high=float(row['high']),low=float(row['low']),close=float(row['close'])) for at,row in frame.iterrows()]
+              except Exception as exc:
+                  candles[pair]={'unavailable':type(exc).__name__}
+          with open('bishop-standalone-audit.json','w') as f:json.dump({'audit_utc':now.isoformat(),'trades':output,'primary_h1_candles':candles},f,default=str)
           print(json.dumps({'records':len(output),'orders_submitted':0,'database_writes':0}))
           PY
       - uses: actions/upload-artifact@v4
