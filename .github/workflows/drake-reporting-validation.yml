@@ -1,14 +1,9 @@
-name: Drake chart and broker reporting validation
+name: Drake daily stop and broker eligibility validation
 on:
   push:
     branches: [claude-kevin-king]
-    paths: ['ctrader/client.py','.github/workflows/drake-reporting-validation.yml']
+    paths: ['.github/workflows/drake-reporting-validation.yml']
   workflow_dispatch:
-    inputs:
-      send_chart:
-        description: Send the recovered paper setup image as a diagnostic
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency: {group: drake-reporting-validation, cancel-in-progress: false}
@@ -21,49 +16,63 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: {ref: '6be7fabf80d8636f58bfbba1a5eee9b9c90ad725', path: drake-source}
+        with: {ref: '485eb98180bd3d8df6a38d396e078463454ada19', path: drake-source}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q pytest pandas numpy matplotlib requests pymysql websocket-client 'protobuf>=3.20' 'psycopg[binary]>=3.2,<4'
-      - name: Exercise broker permission failures, order lifecycle charts and paper reporting
-        run: python -m pytest -q tests/test_ctrader.py tests/test_token_concurrency.py tests/test_token_scope_install.py drake-source/tests/test_drake_reporting.py
-      - name: Verify real IC candles and deliver recovered paper setup chart to owner
-        if: github.event_name == 'workflow_dispatch' && inputs.send_chart
+      - name: Test model stop persistence, reentry eligibility, broker lifecycle and token safety
+        run: python -m pytest -q tests/test_ctrader.py tests/test_token_concurrency.py tests/test_token_scope_install.py drake-source/tests/test_drake_reporting.py drake-source/tests/test_drake_daily_stop.py
+      - name: Replay morning IC candles without placing or messaging any trade
         env:
           CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
           CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
           DATABASE_CA: ${{ secrets.DATABASE_CA }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.DRAKE_TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.DRAKE_TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID || '1410229777' }}
         run: |
           python - <<'PY'
-          import os,sys,json
+          import os,sys,json,time
           import pandas as pd
           sys.path.insert(0,os.path.abspath("drake-source/drake_paper/paper"))
           import gold_signals as g,ic_trader
-          if not os.environ.get("TELEGRAM_BOT_TOKEN") or not os.environ.get("TELEGRAM_CHAT_ID"):
-              raise SystemExit("Telegram delivery credentials missing")
-          ex=ic_trader.Executor(lambda t:True)
-          g.EXEC=ex;g.FEED_NAME="IC Markets"
-          try:
-              feed=g.ICFeed()
-              cut=pd.Timestamp("2026-12-28T07:13")
-              frame=feed.df[feed.df.time<cut]
-              D=g.build(frame);nt=int(cut.timestamp()//60)+g.OFF;day=nt//1440
-              plans=g.setups_now(D,day,nt,first=True)
-              sell=next(p for p in plans if p["side"]==-1)
-              if abs(sell["entry"]-3602.10)>.02:
-                  raise SystemExit("Recovered setup does not match today's source candles")
-              ds=g.RP.tstr(day*1440)[:10]
-              row=dict(sell,t=nt,n=1)
-              text=("Recovered PAPER setup • 28 Dec 2026, 07:13 UTC\n"
-                    f"SELL LIMIT XAUUSD {sell['entry']:.2f} | SL {sell['sl']:.2f} | TP {sell['tp']:.2f}\n"
-                    "Chart delivery check. This setup was simulated; cTrader placed no order for it.")
-              if not g.send_event(D,day,nt,{ds:{"-1":row}},ds+"-S-1-1",text):
-                  raise SystemExit("Chart delivery failed")
-              print(json.dumps({"stage":"verified_chart_delivery","setup":"2026-12-28 07:13 UTC",
-                                "entry":sell["entry"],"orders_submitted":0,"source":"IC Markets"}),flush=True)
-          finally:ex.close_all()
+          from ctrader import tokens
+          from ctrader.client import CTraderClient
+          settings=tokens.default_settings(strict=True)
+          ex=ic_trader.Executor(lambda t:None,settings=settings)
+          a=next(a for a in ex.accounts().values() if a.get("env")=="demo")
+          def emit(**v): print(json.dumps(v,default=str),flush=True)
+          with CTraderClient(env="demo",account_id=str(a["login"]),settings=settings) as c:
+              assert not c.account_is_live
+              full=c.trendbar_rows("XAUUSD","M1",int(time.time())-25*86400,int(time.time()))
+              frame=pd.DataFrame([r[:5] for r in full],columns=["t","open","high","low","close"])
+              frame["time"]=pd.to_datetime(frame.t,unit="s")
+              stops={}
+              for stamp in ["07:01","07:18","07:21","07:22","07:26","07:36"]:
+                  cut=pd.Timestamp("2026-12-29T"+stamp)
+                  prefix=frame[frame.time<cut]
+                  D=g.build(prefix);nt=int(cut.timestamp()//60)+g.OFF;day=nt//1440
+                  trades=g.live_trades(D,day,g.HIS,nt)
+                  plans=g.setups_now(D,day,nt,first=True,model_trades=trades)
+                  reason=g.model_day_stop(stops,day,trades)
+                  emit(stage="closed_candle_replay",utc=str(cut),plans=plans,stop=reason,
+                       model=[{k:t.get(k) for k in ("att","side","entry","sl","tp","status","why","r")} for t in trades])
+                  if stamp=="07:01":
+                      target=3616.455
+                      legs=g.armed_legs(D,day,g.HIS)
+                      sell=next((s for s in legs if s["side"]==-1 and abs(s["entry"]-target)<.02),None)
+                      emit(stage="first_paper_sell_actionability",last_closed_bid=float(D.c[-1]),
+                           sell_level=target,armed=sell is not None,
+                           still_ahead_of_bid=bool((float(D.c[-1])-target)*-1>.05),
+                           first_direction_ok=bool(g.first_ok(D,day,-1,nt)))
+                  if stamp in ("07:18","07:21"):
+                      assert len(trades)==1 and trades[0]["status"]=="closed" and trades[0]["r"]<0
+                      assert any(s["side"]==1 for s in plans),"Valid model reentry was blocked by broker attempt count"
+                      assert not any(g.first_ok(D,day,s["side"],nt) for s in plans),"Replay must exercise first-vs-reentry divergence"
+                  if stamp=="07:22":
+                      assert trades[-1]["status"]=="open" and not plans
+                  if stamp in ("07:26","07:36"):
+                      assert reason=="model first win" and not plans,"Post-win broker setup still allowed"
+              assert g.model_day_stop(json.loads(json.dumps(stops)),day,[],authoritative=False)=="model first win"
+              assert g.model_day_stop(stops,day+1,[]) is None
+          emit(stage="replay_passed",source_commit="485eb98180bd3d8df6a38d396e078463454ada19",orders_submitted=0,messages_sent=0)
           PY
