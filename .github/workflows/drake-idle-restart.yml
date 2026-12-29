@@ -1,8 +1,5 @@
-name: Restart verified idle Drake session
+name: Drake verified deployment — 29 Dec daily-stop fix
 on:
-  push:
-    branches: [claude-kevin-king]
-    paths: ['.github/workflows/drake-idle-restart.yml']
   workflow_dispatch:
 permissions:
   contents: read
