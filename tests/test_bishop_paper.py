@@ -162,6 +162,42 @@ def test_mysql_owned_immutable_entries_delivery_and_retention(monkeypatch):
         for table in ('bishop_app_entries','bishop_app_state','bishop_app_outbox'):Adapter.execute('DELETE FROM '+table+' WHERE user_id=%s',(uid,))
 
 
+def test_postgres_episode_claim_is_atomic_across_scans_and_model_ids(monkeypatch):
+    url=os.environ.get('SLK_TEST_POSTGRES')
+    if not url:pytest.skip('requires disposable PostgreSQL')
+    from slk import db
+    monkeypatch.setenv('DATABASE_URL',url)
+    class Adapter:
+        connect=staticmethod(db.connect)
+        @staticmethod
+        def query(sql,args=()):
+            with db.connect() as c:
+                with c.cursor() as cur:cur.execute(sql,args);return list(cur.fetchall())
+        @staticmethod
+        def execute(sql,args=()):
+            with db.connect() as c:
+                with c.cursor() as cur:return cur.execute(sql,args)
+    repo=B.Repository(Adapter);repo.apply_schema()
+    import secrets
+    uid=secrets.randbelow(100000000)+100000000;stamp=int(time.time())
+    one=saved();one['order']['details']['bishop_episode']={'id':'shared-opportunity'}
+    two=copy.deepcopy(one);two['order']['id']='different-model-order'
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(lambda r:repo.persist(uid,'EURUSD',[r],stamp),[one,two]))
+        rows=Adapter.query('SELECT signal_id FROM bishop_app_entries WHERE user_id=%s',(uid,))
+        assert len(rows)==1
+        claim=Adapter.query('SELECT signal_id FROM bishop_app_episode_claims WHERE user_id=%s',(uid,))
+        assert claim==rows
+        repo.persist(uid,'EURUSD',[two,one],stamp+1)
+        assert len(Adapter.query('SELECT signal_id FROM bishop_app_entries WHERE user_id=%s',(uid,)))==1
+        assert len(Adapter.query('SELECT event_id FROM bishop_app_outbox WHERE user_id=%s',(uid,)))==1
+    finally:
+        for table in ('bishop_app_outbox','bishop_app_entries','bishop_app_episode_claims'):
+            Adapter.execute('DELETE FROM '+table+' WHERE user_id=%s',(uid,))
+
+
 def test_mid_quotes_only_allow_explicit_zero_costs():
     from bishop.v2.simulation import simulate
     inst=Instrument('DVX','1','1','24x7_utc_v1','utc_epoch_v1','MID','deriv:DVX')

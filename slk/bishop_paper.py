@@ -34,6 +34,11 @@ CREATE TABLE IF NOT EXISTS bishop_app_outbox (
  sent_at BIGINT NULL, lease_until BIGINT NOT NULL DEFAULT 0, lease_token VARCHAR(32) NULL,
  PRIMARY KEY(user_id,event_id), KEY ix_bishop_delivery(sent_at,lease_until)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS bishop_app_episode_claims (
+ user_id BIGINT NOT NULL, episode_id VARCHAR(64) NOT NULL,
+ signal_id VARCHAR(64) NOT NULL, created_at BIGINT NOT NULL,
+ PRIMARY KEY(user_id,episode_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 '''
 
 
@@ -314,6 +319,14 @@ class Repository:
                         since=started_at(self.db)
                         cur.execute("SELECT payload FROM bishop_app_entries WHERE user_id=%s AND pair=%s AND status IN ('PENDING','TRIGGERED','UNKNOWN','SUSPENDED') AND created_at>=%s",(int(uid),pair,since))
                         if sum(notification_mode(json.loads(r['payload']))==notification_mode(row) for r in cur.fetchall())>=10:continue
+                        episode=row['order'].get('details',{}).get('bishop_episode')
+                        if notification_mode(row)=='standalone' and episode:
+                            cur.execute('INSERT IGNORE INTO bishop_app_episode_claims (user_id,episode_id,signal_id,created_at) VALUES(%s,%s,%s,%s)',
+                                        (int(uid),episode['id'],ident,stamp))
+                            cur.execute('SELECT signal_id FROM bishop_app_episode_claims WHERE user_id=%s AND episode_id=%s FOR UPDATE',
+                                        (int(uid),episode['id']))
+                            claim=cur.fetchone()
+                            if not claim or claim['signal_id']!=ident:continue
                     created=int(datetime.fromisoformat(row['order']['clock']['available_at']).timestamp())
                     cur.execute('INSERT INTO bishop_app_entries(user_id,signal_id,pair,status,created_at,updated_at,payload) VALUES(%s,%s,%s,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE status=VALUES(status),updated_at=VALUES(updated_at),payload=VALUES(payload)',(int(uid),ident,pair,status,created,stamp,encode(row)))
                     if (alerts(row) if callable(alerts) else alerts) and (not found or found['status']!=status):

@@ -3,51 +3,68 @@ on:
   push:
     branches: [fix/bishop-episode-model]
   workflow_dispatch:
-permissions: {contents: read}
+permissions: {contents: read, actions: read}
 jobs:
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: bishop_test, POSTGRES_PASSWORD: bishop_test, POSTGRES_DB: bishop_test}
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      SLK_TEST_POSTGRES: postgresql://bishop_test:bishop_test@127.0.0.1:5432/bishop_test?sslmode=disable
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install -q -r requirements-dev.txt
+      - run: pip install -q -r requirements-dev.txt pillow
       - run: python -m pytest -q
   market-comparison:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
-      DATABASE_CA: ${{ secrets.DATABASE_CA }}
-      SLK_STORE: data/store
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q pandas numpy requests pymysql 'psycopg[binary]>=3.2,<4'
-      - uses: actions/cache/restore@v4
-        with:
-          path: data/store
-          key: bishop-remodel-${{ github.run_id }}
-          restore-keys: |
-            live-candles-v1-
-            candles-v3-
+      - name: Download frozen primary feed from source-branch audit
+        run: gh run download 52581427025 --repo thesolivag/Practice --name bishop-standalone-trade-audit --dir frozen-source
       - name: Replay recent primary candles without publishing trades
         run: |
           python - <<'PY'
           import json,collections
           from datetime import datetime,timezone,timedelta
           from pathlib import Path
-          from slk.bishop_paper import feed_from_store,ENTRY_TFS
+          from slk.bishop_paper import ENTRY_TFS
           from bishop.v2.engine import run
-          from bishop.v2.types import StrategyPolicy
+          from bishop.v2.types import StrategyPolicy,Instrument,Bar
           from bishop.v2.simulation import Costs
-          now=datetime.now(timezone.utc)
+          from decimal import Decimal
+          frozen=json.loads(Path('frozen-source/bishop-standalone-audit.json').read_text())
+          snapshot=datetime.fromisoformat(frozen['audit_utc'])
           Path('remodel-results').mkdir()
           for pair in ('NZDCAD','NZDJPY'):
-              feed=feed_from_store(pair,now.isoformat())
+              meta=frozen['primary_metadata'][pair]
+              if meta['source']!='ctrader':raise ValueError('Primary cTrader source required')
+              tick=str(Decimal(1).scaleb(-int(meta['symbol']['digits'])))
+              instrument=Instrument(pair,tick,meta['unit_size'],'fx_ny_v1','ny17_wall_v2','BID','ctrader:'+pair,'IC Markets cTrader')
+              bars=[]
+              for r in frozen['primary_h1_candles'][pair]:
+                  start=datetime.fromisoformat(r['time']);end=start+timedelta(hours=1)
+                  if end>snapshot:continue
+                  prices=[instrument.to_ticks(Decimal(str(r[k]))) for k in ('open','high','low','close')]
+                  bars.append(Bar(pair,'H1',start,end,*prices,end,instrument.source_id,'0'))
+              now=min(snapshot,max(b.end for b in bars))
+              feed={'instrument':instrument,'bars':tuple(bars),'manifest':{'calendar':'fx_ny_v1','base_tf':'H1'},'hashes':{}}
               feed={**feed,'bars':tuple(b for b in feed['bars'] if b.start>=now-timedelta(days=35))}
               for profile in ('bishop_confirmation','bishop_remodel'):
                   policy=StrategyPolicy(source_profile=profile,entry_tfs=ENTRY_TFS,
