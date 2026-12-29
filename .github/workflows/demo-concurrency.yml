@@ -5,7 +5,7 @@ on:
     paths: ['.github/workflows/demo-concurrency.yml']
   workflow_dispatch:
 permissions: {contents: read}
-concurrency: {group: slk-live, cancel-in-progress: false}
+concurrency: {group: strategy-demo-policy, cancel-in-progress: false}
 jobs:
   apply:
     runs-on: ubuntu-latest
@@ -29,7 +29,14 @@ jobs:
       - name: Preserve demo identity, activation times and all existing orders
         run: python scripts/apply_demo_concurrency.py
       - name: Submit only still-pending eligible signals under the per-trade policy
-        run: python -m slk.demo_execution
+        run: |
+          python - <<'PY'
+          from slk import db,demo_execution
+          from slk.jobs import feed_lock
+          with feed_lock(db,240) as acquired:
+              if not acquired:raise RuntimeError('Market feed is still busy')
+              demo_execution.run()
+          PY
       - name: Verify current broker orders
         run: python -m slk.demo_execution --check-only
       - name: Report broker evidence and unreplayed paper fills
