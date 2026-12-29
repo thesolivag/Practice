@@ -3,13 +3,15 @@ on:
   push:
     branches: [claude-kevin-king]
     paths: ['.github/workflows/drake-idle-restart.yml']
+  workflow_dispatch:
 permissions:
   contents: read
   actions: write
+concurrency: {group: drake-idle-restart, cancel-in-progress: false}
 jobs:
   restart:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -24,50 +26,75 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q pandas "protobuf>=3.20" requests pymysql "psycopg[binary]>=3.2,<4"
-      - name: Verify demo has no exposure and successor exists before restarting stuck session
+      - name: Restart idle demo after regression success and verify persisted stop with no new orders
         run: |
           python - <<'PY'
           import os,json,requests,time
+          from datetime import datetime,timedelta,timezone
           from ctrader import tokens
           from ctrader.client import CTraderClient
-          base="https://api.github.com/repos/"+os.environ["GH_REPO"]+"/actions/"
+          from ctrader.framing import oa
+          from slk import db
+          root="https://api.github.com/repos/"+os.environ["GH_REPO"]+"/"
           session=requests.Session()
           session.headers.update({"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
-          def get(path):
-              r=session.get(base+path,timeout=20);r.raise_for_status();return r.json()
-          for attempt in range(36):
-              validation=get("runs/52256985798")
-              if validation["status"]=="completed":break
-              time.sleep(5)
-          if validation["conclusion"]!="success" or validation["head_sha"]!="7c64a8cfbf21c43e5448e45f8e67f7c89458c16e":
-              raise SystemExit("Chart and execution regression checks have not passed; restart refused")
-          target=52255374664
-          runs=get("workflows/drake-gold-paper.yml/runs?per_page=20")["workflow_runs"]
+          def get(path,**params):
+              r=session.get(root+path,params=params,timeout=20);r.raise_for_status();return r.json()
+          validation=get("actions/runs/52503620692")
+          if validation["conclusion"]!="success" or validation["head_sha"]!="55aba9553b411c3819df90d1de56b82215063293":
+              raise SystemExit("Daily-stop and real-candle validation has not passed; restart refused")
+          source=get("contents/drake_paper/paper/gold_signals.py",ref="claude/adoring-planck-pxd372")
+          if source["sha"]!="c60ec23e4ba03233ed3d4148a56eb3a7efae6c2c":raise SystemExit("Validated source changed; restart refused")
+          target=52443017007;successor_id=52466315078
+          runs=get("actions/workflows/drake-gold-paper.yml/runs",per_page=20)["workflow_runs"]
           active=[r for r in runs if r["status"]=="in_progress"]
           if len(active)!=1 or active[0]["id"]!=target:
               raise SystemExit("Target no longer the sole running session; restart skipped")
-          successors=[r for r in runs if r["id"]!=target and r["status"] in ("pending","queued","waiting","requested")]
-          if not successors:raise SystemExit("No queued successor; refusing to stop the running session")
+          successor=get("actions/runs/"+str(successor_id))
+          if successor["status"] not in ("pending","queued","waiting","requested"):
+              raise SystemExit("Expected queued successor is unavailable; restart refused")
           settings=tokens.default_settings(strict=True)
           accounts=json.loads(settings.get("drake_accounts") or "{}")
           if not accounts:raise SystemExit("Drake account registry empty")
-          for name,a in accounts.items():
-              if a.get("env")!="demo":raise SystemExit("Non-demo account present; idle restart refused")
-              with CTraderClient(env="demo",account_id=str(a["login"]),settings=settings) as c:
-                  if c.account_is_live:raise SystemExit("Broker account is live; refused")
-                  if any(p["label"]=="DRAKE" for p in c.get_positions()+c.get_orders()):
-                      raise SystemExit("Drake has active broker exposure; idle restart refused")
-          r=session.post(base+"runs/"+str(target)+"/cancel",timeout=20);r.raise_for_status()
-          print("Requested restart of verified idle Drake session",target,"successor",successors[0]["id"],flush=True)
-          for attempt in range(24):
-              current=get("runs/"+str(target))
-              if current["status"]=="completed":break
+          now=datetime.now(timezone.utc)
+          day=(now+timedelta(hours=1)).strftime("%Y-%m-%d")
+          midnight=(now+timedelta(hours=1)).replace(hour=0,minute=0,second=0,microsecond=0)-timedelta(hours=1)
+          start=int(midnight.timestamp()*1000)
+          def snapshot():
+              histories={}
+              for name,a in accounts.items():
+                  if a.get("env")!="demo":raise SystemExit("Non-demo account present; restart refused")
+                  with CTraderClient(env="demo",account_id=str(a["login"]),settings=settings) as c:
+                      if c.account_is_live:raise SystemExit("Broker account is live; refused")
+                      if any(p["label"]=="DRAKE" for p in c.get_positions()+c.get_orders()):
+                          raise SystemExit("Drake has active broker exposure; idle restart refused")
+                      result=c.request(oa.ProtoOAOrderListReq(ctidTraderAccountId=c.account_id,
+                          fromTimestamp=start,toTimestamp=int(time.time()*1000)))
+                      if result.hasMore:raise SystemExit("Incomplete history; refused")
+                      histories[name]=sorted(o.orderId for o in result.order if o.tradeData.label=="DRAKE")
+              return histories
+          before=snapshot()
+          r=session.post(root+"actions/runs/"+str(target)+"/cancel",timeout=20);r.raise_for_status()
+          print(json.dumps({"stage":"restart_requested","idle_demo":True,"target":target,"successor":successor_id}),flush=True)
+          for attempt in range(36):
+              if get("actions/runs/"+str(target))["status"]=="completed":break
               time.sleep(5)
-          else:raise SystemExit("Runner has not completed cancellation")
-          for attempt in range(24):
-              successor=get("runs/"+str(successors[0]["id"]))
-              if successor["status"]=="in_progress":
-                  print("Successor is running",successor["id"],flush=True);break
+          else:raise SystemExit("Old runner has not completed cancellation")
+          for attempt in range(72):
+              current=get("actions/runs/"+str(successor_id))
+              if current["status"]=="completed":raise SystemExit("Successor stopped unexpectedly")
+              rows=db.query("SELECT payload FROM drake_paper_state WHERE id=1")
+              st=json.loads(rows[0]["payload"]) if rows else {}
+              stop=st.get("model_day_stops",{}).get(day,{})
+              broker_stops={n:m.get("day_stop") for n,m in st.get("exec_seen",{}).items()}
+              if current["status"]=="in_progress" and stop.get("reason")=="model first win" and stop.get("source")=="IC Markets":
+                  print(json.dumps({"stage":"updated_worker_state_verified","successor":successor_id,
+                        "source_commit":"485eb98180bd3d8df6a38d396e078463454ada19","chart_day":day,"model_stop":stop,
+                        "broker_day_stops":broker_stops}),flush=True)
+                  break
               time.sleep(5)
-          else:raise SystemExit("Successor has not started")
+          else:raise SystemExit("Updated worker has not persisted today's model stop")
+          if snapshot()!=before:raise SystemExit("Broker history changed during restart; inspect before continuing")
+          print(json.dumps({"stage":"restart_verified","new_orders":0,"open_positions":0,"pending_orders":0,
+                            "new_source":"485eb98180bd3d8df6a38d396e078463454ada19","running_session":successor_id}),flush=True)
           PY
