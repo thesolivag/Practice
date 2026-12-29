@@ -102,15 +102,16 @@ jobs:
                   frame=pd.DataFrame([r[:5] for r in full],columns=["t","open","high","low","close"])
                   frame["time"]=pd.to_datetime(frame.t,unit="s")
                   D=g.build(frame)
-                  for hour,minute in [(6,50),(7,0),(7,10),(7,18),(7,21),(7,25),(7,26),(7,35),(7,36)]:
+                  for hour,minute in [(7,0),(7,1),(7,2),(7,18),(7,19),(7,20),(7,21),(7,22),(7,26),(7,36)]:
                       cut=now.replace(hour=hour,minute=minute,second=0,microsecond=0)
                       cutframe=frame[frame.time<pd.Timestamp(cut).tz_localize(None)]
                       DD=g.build(cutframe)
                       nt=int(cut.timestamp()//60)+g.OFF
                       plans=g.setups_now(DD,nt//1440,nt,first=True)
                       model_trades=g.live_trades(DD,nt//1440,g.HIS,nt)
-                      emit(stage="ic_signal_replay",at=cut.isoformat(),setups=plans,
-                           model_trades=[{k:t.get(k) for k in ("att","side","entry","sl","tp","status","why","r","t","t_exit")} for t in model_trades],
+                      followup=g.setups_now(DD,nt//1440,nt,first=False)
+                      emit(stage="ic_signal_replay",at=cut.isoformat(),setups=plans,followup_setups=followup,
+                           model_trades=[{k:t.get(k) for k in ("att","side","entry","sl","tp","status","why","r","t","t_exit","tA","tB")} for t in model_trades],
                            closed_m1_rows=len(cutframe),last_close=float(cutframe.close.iloc[-1]))
                   emit(stage="full_history_ready",bars=len(full),latest_close=float(frame.close.iloc[-1]))
                   for p,h in hist.items():
