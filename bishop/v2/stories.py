@@ -231,7 +231,7 @@ def _role(level, result, at, source_profile="bishop_confirmation"):
     change, assessment, qualification = _role_qualification(level, result, at)
     # Profiles select source alternatives. An optional numerical assessment is
     # an engineering policy; Bishop raw-close routes have no universal gate.
-    raw_routes = ("bishop_confirmation", "bishop_direct", "source_all", "all_routes", "owner_aggressive", "aggressive_direct", "nested_confirmation")
+    raw_routes = ("bishop_remodel", "bishop_confirmation", "bishop_direct", "source_all", "all_routes", "owner_aggressive", "aggressive_direct", "nested_confirmation")
     impulse_required = source_profile.startswith(("core", "plug"))
     if change and (impulse_required or source_profile not in raw_routes):
         if qualification != "IMPULSE_CONFIRMED":
@@ -897,3 +897,4 @@ def find_stories(bars_by_tf, structures, policy=StrategyPolicy(), *, include_suc
             or e.reference_id not in terminal or e.available_at<terminal[e.reference_id]]
     return StoryResult(tuple(stories), tuple(sorted(events, key=lambda e: (e.available_at, e.id))),
                        tuple(reactions), tuple(support))
+

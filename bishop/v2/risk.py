@@ -103,6 +103,11 @@ def plan(side, entry, at, tf, bars, levels, liquidity, story, instrument: Instru
     if policy.risk_profile in ('owner_fixed11', 'fixed11', 'fixed', 'fixed_pips'):
         distance = int(instrument.unit_ticks(policy.fixed_stop_units).to_integral_value(rounding=ROUND_CEILING))
         stop = entry-sign*distance
+    elif policy.risk_profile == 'confirmation_wick':
+        current_pattern = [p for _, p, kind in protected if kind == 'pattern_wick']
+        if current_pattern:
+            boundary = min(current_pattern) if sign == 1 else max(current_pattern)
+            stop = boundary-sign*max(pad, 1)
     elif policy.risk_profile in ('context_liquidity', 'source_structural', 'structural') and protected:
         boundary = min(p for _, p, _ in protected) if sign == 1 else max(p for _, p, _ in protected)
         stop = boundary-sign*max(pad, 1)
@@ -223,3 +228,4 @@ def plan(side, entry, at, tf, bars, levels, liquidity, story, instrument: Instru
     if target is not None and sign*(target-entry)<=0: reasons.append('invalid_target_geometry')
     details['unresolved_reasons']=reasons
     return RiskResult(stop, target, 'UNRESOLVED' if reasons else 'ELIGIBLE', details)
+

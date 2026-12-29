@@ -99,7 +99,11 @@ def test_uncertain_send_blocks_only_that_account():
 @pytest.mark.parametrize('route',m.ROUTES)
 def test_account_bound_claim_and_correct_risk(route):
  db=DB();cfg=routes()[route];b=Broker(db,cfg['account_id'])
- with patch.object(m,'db',db),patch.object(m,'candidates',side_effect=lambda *a:iter([entry()])):
+ # This test isolates routing/sizing with a verified episode and observed zero
+ # commission. Missing fee evidence is covered separately by admission tests.
+ from bishop.v2 import broker_admission
+ candidate={**entry(),'bishop_episode':{'id':'routing-test'}}
+ with patch.object(m,'db',db),patch.object(m,'candidates',side_effect=lambda *a:iter([candidate])),patch.object(broker_admission,'commission_rate',return_value=0.):
   m.submit_candidates(b,route,cfg,[],[],NOW,7)
   m.submit_candidates(b,route,cfg,[],[],NOW,7)
  assert len(b.sent)==1
@@ -275,3 +279,4 @@ def test_demo_activation_rejects_recovery_live_drake_and_general_auto_trade():
  m.activation_allowed(safe)
  for override in ({'recovery_pending':'on'}, {'auto_trade':'on'}, {'drake_accounts':'{}'}, {'drake_accounts':json.dumps({'real':{'env':'live','live_ok':True}})}):
   with pytest.raises(ValueError):m.activation_allowed({**safe,**override})
+

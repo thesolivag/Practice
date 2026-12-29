@@ -107,9 +107,13 @@ def test_real_engine_smoke_uses_bishop_confirmation_profile(monkeypatch):
     f={'instrument':inst,'bars':bars,'manifest':{'calendar':'24x7_utc_v1','base_tf':'H1'}}
     monkeypatch.setattr(B,'feed_from_store',lambda *a:f)
     result=B.compute({'pair':'DVR75','now':bars[-1].end.isoformat(),'since':bars[-24].start.isoformat(),'existing':[]})
-    policy=StrategyPolicy(source_profile='bishop_confirmation',entry_tfs=B.ENTRY_TFS)
     assert 'H1/H2/H3/H4 only' in result['note']
-    assert all(row['policy_id']==policy.id and row['order']['model'] not in ('direct_h4','direct_h2','aggressive_kl_imbalance') for row in result['entries'])
+    for row in result['entries']:
+        standalone=B.notification_mode(row)=='standalone'
+        policy=StrategyPolicy(source_profile='bishop_remodel' if standalone else 'bishop_confirmation',
+                              risk_profile='confirmation_wick' if standalone else 'context_liquidity',entry_tfs=B.ENTRY_TFS)
+        assert row['policy_id']==policy.id
+        assert row['order']['model'] not in ('direct_h4','direct_h2','aggressive_kl_imbalance')
 
 
 def test_mysql_owned_immutable_entries_delivery_and_retention(monkeypatch):
@@ -315,3 +319,4 @@ def test_namespace_does_not_modify_source_engine_objects_or_management_reference
     ident=result['orders'][0]['id']
     assert original['orders'][0]['id']=='order-test'
     assert result['observations'][0]['id']==result['actions'][0]['order_id']==result['execution_events'][0]['reference_id']==ident
+

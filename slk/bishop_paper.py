@@ -166,7 +166,9 @@ def _compute_mode(payload,mode,feed):
     from bishop.v2.engine import run
     from bishop.v2.types import StrategyPolicy,Instrument,jsonable,utc
     from bishop.v2.simulation import simulate,Costs
-    policy=StrategyPolicy(source_profile='bishop_confirmation',entry_tfs=ENTRY_TFS)
+    policy=StrategyPolicy(source_profile='bishop_remodel' if mode=='standalone' else 'bishop_confirmation',
+                          risk_profile='confirmation_wick' if mode=='standalone' else 'context_liquidity',
+                          entry_tfs=ENTRY_TFS)
     costs=Costs()  # explicit zero-cost hypothesis, shown on every paper result
     detection={**feed,'bars':tuple(b for b in feed['bars'] if b.start>=utc(payload['now'])-timedelta(days=35))}
     proofs={}
@@ -438,3 +440,4 @@ def main():
 
 
 if __name__=='__main__':raise SystemExit(main())
+

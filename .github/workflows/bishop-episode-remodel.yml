@@ -1,0 +1,66 @@
+name: Bishop episode remodel verification
+on:
+  push:
+    branches: [fix/bishop-episode-model]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r requirements-dev.txt
+      - run: python -m pytest -q
+  market-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      SLK_STORE: data/store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas numpy requests pymysql 'psycopg[binary]>=3.2,<4'
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/store
+          key: bishop-remodel-${{ github.run_id }}
+          restore-keys: |
+            live-candles-v1-
+            candles-v3-
+      - name: Replay recent primary candles without publishing trades
+        run: |
+          python - <<'PY'
+          import json,collections
+          from datetime import datetime,timezone,timedelta
+          from pathlib import Path
+          from slk.bishop_paper import feed_from_store,ENTRY_TFS
+          from bishop.v2.engine import run
+          from bishop.v2.types import StrategyPolicy
+          from bishop.v2.simulation import Costs
+          now=datetime.now(timezone.utc)
+          Path('remodel-results').mkdir()
+          for pair in ('NZDCAD','NZDJPY'):
+              feed=feed_from_store(pair,now.isoformat())
+              feed={**feed,'bars':tuple(b for b in feed['bars'] if b.start>=now-timedelta(days=35))}
+              for profile in ('bishop_confirmation','bishop_remodel'):
+                  policy=StrategyPolicy(source_profile=profile,entry_tfs=ENTRY_TFS,
+                      risk_profile='confirmation_wick' if profile=='bishop_remodel' else 'context_liquidity')
+                  result=run(feed,as_of=now,scan_start=now-timedelta(days=3),policy=policy,costs=Costs(),compact_story_diagnostics=True)
+                  Path('remodel-results',pair+'-'+profile+'.json').write_text(json.dumps(result))
+                  print(json.dumps(dict(pair=pair,profile=profile,summary=result['summary'],
+                      rejections=dict(collections.Counter(r['reason'] for r in result['selection']['rejected'])),
+                      orders=[dict(id=o['id'],model=o['model'],tf=o['tf'],entry=o['entry_ticks'],stop=o['stop_ticks'],target=o['target_ticks'],episode=o['details'].get('bishop_episode')) for o in result['orders']])))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bishop-episode-remodel-comparison
+          path: remodel-results
+          retention-days: 14

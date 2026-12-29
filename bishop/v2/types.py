@@ -414,8 +414,8 @@ class StrategyPolicy:
     def __post_init__(self):
         allowed = {
             "bias_reference_profile": {"last_pre_touch", "source_lineage"},
-            "source_profile": {"bishop_confirmation", "source_all", "all_routes", "owner_aggressive", "aggressive_direct", "plug_and_play", "core_course", "nested_confirmation"},
-            "risk_profile": {"context_liquidity", "source_structural", "structural", "owner_fixed11", "fixed11", "fixed", "fixed_pips", "zone_edge"},
+            "source_profile": {"bishop_remodel", "bishop_confirmation", "source_all", "all_routes", "owner_aggressive", "aggressive_direct", "plug_and_play", "core_course", "nested_confirmation"},
+            "risk_profile": {"confirmation_wick", "context_liquidity", "source_structural", "structural", "owner_fixed11", "fixed11", "fixed", "fixed_pips", "zone_edge"},
             "target_profile": {"nearest_erl", "entry_erl", "fixed3r", "fixed_r", "story_destination", "context_objective", "context_h4_kl"},
         }
         for name, choices in allowed.items():
@@ -454,3 +454,4 @@ class StrategyPolicy:
         object.__setattr__(self, "entry_tfs", tuple(self.entry_tfs))
         object.__setattr__(self, "origin_tfs", tuple(self.origin_tfs))
         object.__setattr__(self, "id", stable_id("policy", {f.name: getattr(self, f.name) for f in fields(self) if f.init}))
+
