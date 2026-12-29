@@ -1,0 +1,60 @@
+name: Bishop standalone trade audit
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/bishop-standalone-trade-audit.yml']
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas requests pymysql 'psycopg[binary]>=3.2,<4'
+      - name: Read saved broker evidence and frozen source plans
+        run: |
+          python - <<'PY'
+          import json,time
+          from datetime import datetime,timezone
+          from slk import db
+          now=datetime.now(timezone.utc)
+          print(json.dumps({'audit_utc':now.isoformat(),'mode':'READ_ONLY_SAVED_BROKER_EVIDENCE'}))
+          rows=db.query("SELECT client_id,state,plan,updated_at FROM demo_execution_orders ORDER BY updated_at DESC LIMIT 500")
+          output=[]
+          for row in rows:
+              p=json.loads(row['plan'])
+              if p.get('route')!='bishop_standalone' or row['updated_at']<time.time()-3*86400:continue
+              safe={k:p.get(k) for k in ('pair','side','entry','stop','target','volume','risk_pct','timeframe','model','source_id','broker_order_id','model_version')}
+              risk=abs(float(p['entry'])-float(p['stop']))
+              safe.update(state=row['state'],updated_at=row['updated_at'],gross_rr=abs(float(p['target'])-float(p['entry']))/risk if risk else None)
+              states=db.query("SELECT payload FROM demo_account_review_state WHERE account_id=%s",(str(p['account_id']),))
+              source=str(p.get('source_id',''))
+              if source.startswith('bishop:'):
+                  records=db.query("SELECT payload FROM bishop_app_entries WHERE signal_id=%s LIMIT 1",(source[len('bishop:'):],))
+                  if records:
+                      raw=json.loads(records[0]['payload'])
+                      safe['source_setup']=raw.get('setup')
+                      safe['paper_costs']=raw.get('costs')
+              matches=[]
+              for state in states:
+                  value=json.loads(state['payload'])
+                  if str(value.get('source_entry_id',''))==str(p.get('entry_id','')) or str(value.get('broker_position_id',''))==str(p.get('broker_position_id','missing')):
+                      matches.append({k:v for k,v in value.items() if k not in ('candles','account_id','user_id')})
+              safe['saved_broker_evidence']=matches
+              output.append(safe)
+              print(json.dumps({k:v for k,v in safe.items() if k!='source_setup'},default=str))
+          with open('bishop-standalone-audit.json','w') as f:json.dump({'audit_utc':now.isoformat(),'trades':output},f,default=str)
+          print(json.dumps({'records':len(output),'orders_submitted':0,'database_writes':0}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bishop-standalone-trade-audit
+          path: bishop-standalone-audit.json
+          retention-days: 7
