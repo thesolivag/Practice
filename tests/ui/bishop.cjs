@@ -14,7 +14,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
   if(url.pathname==='/api/auth/session')return reply({user:{id:42},csrf:'test',auth_method:'browser'});
   if(url.pathname==='/api/settings')return reply({auto_trade:'confirm',kill_switch:'off',pairs:'EURUSD,GBPUSD'});
   if(url.pathname==='/api/settings/schema')return reply({groups:[],settings:[]});
-  if(url.pathname==='/api/demo-review/orders')return reply({available:true,session_started_at:1798495088,orders:[
+  if(url.pathname==='/api/demo-review/orders')return reply({available:true,session_started_at:1798495088,accounts:[{route:'kk',risk_pct:1,max_open:null}],orders:[
    {route:'kk',pair:'EURUSD',side:'BUY',status:'PENDING',order_id:12345,checked_at:1798495200,entry:1.1,stop:1.09,target:1.13},
    {route:'bishop_aligned',pair:'GBPUSD',status:'REJECTED',rejection:'TRADE_PERMISSION_REQUIRED'}]});
   if(url.pathname==='/api/bishop/recognition')return reply({available:true,markets:[{pair:'EURUSD',checked_at:1,study:{tick_size:'0.00001',flows:[{id:'flow',pair:'EURUSD',tf:'H1',side:'BUY',status:'WAIT_REACTION',bias:{id:42},break:{level_ticks:110000,close_ticks:110020},pool:{price_ticks:110010},level:{price_ticks:110000},timeline:[{stage:'LIQUIDITY_TAKEN',at:'2026-11-06T12:00:00Z'}],plans:[]}],rejected_breaks:[]}}],note:'Recognition study only. No orders.'});
@@ -54,6 +54,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
  assert(ordersText.includes('Kevin Kings · EURUSD BUY') && ordersText.includes('PENDING'));
  assert(ordersText.includes('Bishop + KK · GBPUSD: REJECTED · TRADE_PERMISSION_REQUIRED'));
  assert(ordersText.includes('Only broker-confirmed orders') && !ordersText.includes('Paper R'));
+ assert(ordersText.includes('1% risk per trade') && ordersText.includes('No account order cap'));
  assert.deepEqual(errors,[]);
  await browser.close();console.log('Bishop/KK source labels, filtering, separate paper summaries, Unknown and no Bishop approval passed');
 })().catch(e=>{console.error(e);process.exit(1)});

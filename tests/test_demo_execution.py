@@ -116,6 +116,97 @@ def test_no_capacity_no_order():
  with patch.object(m,'db',db),patch.object(m,'candidates',side_effect=AssertionError('at capacity')):
   m.submit_candidates(b,'kk',routes()['kk'],[{}],[],NOW,7)
 
+
+def test_uncapped_account_accepts_all_distinct_pending_signals_with_existing_order():
+ db=DB();b=Broker(db);cfg={**routes()['kk'],'max_open':None}
+ rows=[{**entry(),'id':i,'source_entry_id':i,'source_id':'kk:'+str(i)} for i in (1,2,3)]
+ with patch.object(m,'db',db),patch.object(m,'candidates',side_effect=lambda *a:iter(rows)):
+  m.submit_candidates(b,'kk',cfg,[{}],[{}],NOW,7)
+  m.submit_candidates(b,'kk',cfg,[{}],[{}],NOW,7)
+ assert len(b.sent)==3 and len(db.registry)==3
+ assert all(json.loads(r['plan'])['risk_pct']==1.0 for r in db.registry.values())
+ assert all((args[2]/100)*.01<=1000 for args,kwargs in b.sent)
+
+
+def test_explicit_numeric_cap_still_counts_new_submissions_within_batch():
+ db=DB();b=Broker(db);cfg={**routes()['kk'],'max_open':2}
+ rows=[{**entry(),'id':i,'source_entry_id':i,'source_id':'kk:'+str(i)} for i in (1,2,3)]
+ with patch.object(m,'db',db),patch.object(m,'candidates',return_value=iter(rows)):
+  m.submit_candidates(b,'kk',cfg,[],[{}],NOW,7)
+ assert len(b.sent)==1
+
+
+def test_uncapped_batch_stops_on_uncertain_submission_without_trying_later_signals():
+ db=DB();b=Broker(db);b.fail=True;cfg={**routes()['kk'],'max_open':None}
+ rows=[{**entry(),'id':i,'source_entry_id':i,'source_id':'kk:'+str(i)} for i in (1,2)]
+ with patch.object(m,'db',db),patch.object(m,'candidates',return_value=iter(rows)):
+  m.submit_candidates(b,'kk',cfg,[],[{}],NOW,7)
+ assert len(b.sent)==1 and len(db.registry)==1
+ assert next(iter(db.registry.values()))['state']=='SUBMITTING'
+
+
+@pytest.mark.parametrize('value',[0,-1,1.5,True,'bad',11])
+def test_invalid_order_limits_fail_closed(value):
+ with pytest.raises(ValueError):m.order_limit({'max_open':value})
+
+
+def test_only_pending_signals_are_submitted_not_historical_paper_fills():
+ db=DB();calls=[]
+ def query(sql,args=None):calls.append(sql);return []
+ with patch.object(m,'db',db),patch.object(db,'query',side_effect=query):
+  list(m.candidates('kk',routes()['kk'],NOW,7))
+ assert "status='PENDING'" in calls[0] and 'TRIGGERED' not in calls[0]
+
+
+def test_concurrency_policy_refuses_a_live_account_before_writing(monkeypatch):
+ from scripts import apply_demo_concurrency as policy
+ from contextlib import nullcontext
+ cfg=routes();before=json.loads(json.dumps(cfg))
+ monkeypatch.setattr(policy.execution,'account_routes',lambda:cfg)
+ monkeypatch.setattr(policy,'feed_lock',lambda *a,**k:nullcontext(True))
+ class Client:
+  def __init__(self,**kwargs):self.account_is_live=kwargs['account_id']=='6';self.permission_scope='SCOPE_TRADE'
+  def __enter__(self):return self
+  def __exit__(self,*a):pass
+  def get_positions(self):return []
+  def get_orders(self):return [{'order_id':123}]
+ monkeypatch.setattr(policy,'CTraderClient',Client)
+ monkeypatch.setattr(policy.db,'connect',lambda:pytest.fail('No policy write before every demo account is verified'))
+ with pytest.raises(RuntimeError,match='demo trading'):policy.main()
+ assert cfg==before
+
+
+def test_concurrency_policy_changes_only_the_order_limit_and_keeps_existing_orders(monkeypatch):
+ from scripts import apply_demo_concurrency as policy
+ from contextlib import nullcontext
+ cfg=routes();saved=[]
+ monkeypatch.setattr(policy.execution,'account_routes',lambda:cfg)
+ monkeypatch.setattr(policy,'feed_lock',lambda *a,**k:nullcontext(True))
+ class Client:
+  account_is_live=False;permission_scope='SCOPE_TRADE'
+  def __init__(self,**kwargs):pass
+  def __enter__(self):return self
+  def __exit__(self,*a):pass
+  def get_positions(self):return [{'position_id':1}]
+  def get_orders(self):return [{'order_id':123}]
+ class Cur:
+  def __enter__(self):return self
+  def __exit__(self,*a):pass
+  def execute(self,sql,args):
+   if sql.startswith('INSERT'):saved.append(json.loads(args[1]))
+  def fetchone(self):return {'v':json.dumps(cfg)}
+ class Connection:
+  def begin(self):pass
+  def cursor(self):return Cur()
+  def commit(self):pass
+  def rollback(self):pytest.fail('Valid policy must commit')
+  def close(self):pass
+ monkeypatch.setattr(policy,'CTraderClient',Client)
+ monkeypatch.setattr(policy.db,'connect',lambda:Connection())
+ policy.main();assert len(saved)==1
+ for route,value in saved[0].items():
+  assert value=={**cfg[route],'max_open':None}
+
 def test_keys_differ_for_same_signal_across_accounts_and_strategies():
  assert len({m.client_key(r,a,'bishop:same') for r in m.ROUTES for a in ('5','6')})==6
 

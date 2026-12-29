@@ -36,6 +36,7 @@ def test_message_provenance_in_user_timezone():
     text = live.format_entry_alert('ENTRY_TRIGGERED', e, tz='Africa/Lagos')
     assert 'Origin: D story · bias #42' in text
     assert 'Fill H1 candle opened: 2026-10-12 03:00 WAT' in text
+    assert 'Paper simulation only' in text and 'cTrader order ID' in text
     result = live.format_result_alert('SL', e, {'closed_at': '2026-10-12 03:00Z'}, tz='Africa/Lagos')
     assert 'Exit H1 candle opened: 2026-10-12 04:00 WAT' in result
 
@@ -44,6 +45,7 @@ def test_message_provenance_in_user_timezone():
     (7, False, 'entry'), (7, True, 'result')])
 def test_main_checks_outcome_before_announcing(monkeypatch, tmp_path, fill_hour, stop, expected):
     _, runs, sent = _fake_db(monkeypatch, {'pairs': 'EURUSD', 'daily_summary': 'off'})
+    monkeypatch.setattr(live,'WEEKEND_MARKETS',())  # this fixture supplies only the EURUSD calculation
     e = buy(bias_id=None, filled_at=datetime(2026, 10, 12, fill_hour))
     entries = {}
     monkeypatch.setattr(db, 'get_entries', lambda p: [dict(x) for x in entries.values()])

@@ -736,6 +736,7 @@ def format_entry_alert(event, e, auto_trade="off", tz=None):
     lines = [f"KK · PAPER | {instruments.label(p)} | {e['tf']} | {e['side']} | {MODEL_NAMES.get(model, model)} | {head}",
              f"Entry {fp(e['entry'])}  Stop {fp(e['stop'])} ({sp} pips)", target]
     lines.extend(entry_candle_times(e, tz=tz))
+    lines.append('Paper simulation only. Confirm a cTrader order ID in Mini App → Orders for broker execution.')
     if instruments.is_deriv(p):
         lines.append("Deriv public feed · signal only · no broker order execution")
     if event == "ENTRY_PENDING" and str(auto_trade).lower() == "confirm" and not instruments.is_deriv(p):

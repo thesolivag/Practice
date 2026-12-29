@@ -1,0 +1,45 @@
+name: Apply per-trade demo risk and reconcile orders
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/demo-concurrency.yml']
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: slk-live, cancel-in-progress: false}
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ENV: demo
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas==2.2.3 requests pymysql fastapi httpx pytest 'protobuf>=3.20' 'psycopg[binary]>=3.2,<4'
+      - name: Verify concurrent admission, individual risk and duplicate protection
+        env: {DATABASE_URL: '', DATABASE_PASSWORD: '', DATABASE_CA: ''}
+        run: python -m pytest -q tests/test_demo_execution.py tests/test_demo_review.py tests/test_trading_session.py tests/test_entry_notification_freshness.py
+      - name: Preserve demo identity, activation times and all existing orders
+        run: python scripts/apply_demo_concurrency.py
+      - name: Submit only still-pending eligible signals under the per-trade policy
+        run: python -m slk.demo_execution
+      - name: Verify current broker orders
+        run: python -m slk.demo_execution --check-only
+      - name: Report broker evidence and unreplayed paper fills
+        run: |
+          python - <<'PY'
+          import json
+          from slk import db,tenancy,demo_execution as execution
+          from webapp.demo_review import execution_orders
+          evidence=execution_orders(db,tenancy.owner_id())
+          print(json.dumps({'accounts':evidence['accounts'],'broker_orders':evidence['orders']},default=str),flush=True)
+          rows=db.query("SELECT id,pair,status,entry,filled_at FROM entries WHERE pair IN (%s,%s) AND created_at>=%s ORDER BY created_at DESC LIMIT 4",('ETHUSD','EURNZD','2026-12-28 21:58:08'))
+          print(json.dumps({'original_paper_signals':rows,'historical_fills_replayed':False},default=str),flush=True)
+          PY

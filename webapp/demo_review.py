@@ -45,7 +45,7 @@ def execution_orders(db, uid):
             side=plan.get('side'),entry=plan.get('entry'),stop=plan.get('stop'),target=plan.get('target'),
             rejection=plan.get('rejection'),checked_at=row['updated_at']))
     return {'available':True,'orders':orders,'session_started_at':since or None,
-        'accounts':[{'route':k,'login':v.get('login'),'risk_pct':v.get('risk_pct')} for k,v in routes.items()]}
+        'accounts':[{'route':k,'login':v.get('login'),'risk_pct':v.get('risk_pct'),'max_open':v.get('max_open',1)} for k,v in routes.items()]}
 
 
 def attach_execution(db,uid,rows):
@@ -60,6 +60,7 @@ def attach_execution(db,uid,rows):
         row['broker_checked_at']=proof.get('checked_at') if proof else None
         row['broker_note']=('Deriv simulation · cannot execute on IC Markets' if row.get('source','').startswith('deriv:')
                             else 'cTrader order #'+str(proof['order_id']) if proof and proof.get('order_id')
+                            else 'Paper fill only · no cTrader order recorded for this signal' if row.get('status')=='TRIGGERED'
                             else 'No cTrader order submitted')
     return rows
 

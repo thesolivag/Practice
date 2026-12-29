@@ -6,7 +6,10 @@ window.DemoReview=(()=>{
  async function open(fn){api=fn;root=document.getElementById('demo-review-root');await catalog();}
  async function catalog(){const gen=++generation;if(chart){chart.remove();chart=null;}root.replaceChildren(el('p','Three strategy demo accounts, grouped by strategy and entry type. Original levels are preserved; reviews never amend broker orders.'));
   const status=el('p','Loading…');status.dataset.status='';root.append(status);
-  const data=await api('/api/demo-review/trades');if(gen!==generation)return;status.textContent=data.notice+' Demo engine: '+(data.execution?.demo_execution_enabled||'off')+'; risk '+(Object.keys(data.execution?.strategy_accounts||{}).length?'1% per account':(data.execution?.risk_pct||'not configured')+'%')+'; max open/pending '+(Object.keys(data.execution?.strategy_accounts||{}).length?'1 per account':(data.execution?.demo_max_open||'1'))+'; kill switch '+(data.execution?.kill_switch||'off')+'.';
+  const data=await api('/api/demo-review/trades');if(gen!==generation)return;
+  const accounts=Object.values(data.execution?.strategy_accounts||{});
+  const caps=[...new Set(accounts.map(a=>a.max_open==null?'no account order cap':String(a.max_open)+' open/pending'))];
+  status.textContent=data.notice+' Demo engine: '+(data.execution?.demo_execution_enabled||'off')+'; risk '+(accounts.length?'1% per trade':(data.execution?.risk_pct||'not configured')+'%')+'; '+(accounts.length?caps.join(' / '):(data.execution?.demo_max_open||'1')+' open/pending')+'; kill switch '+(data.execution?.kill_switch||'off')+'.';
   root.append(button('Refresh trades',catalog));
   if(!data.trades.length){root.append(el('p','No imported demo trades yet. This does not mean a demo order has been placed.'));return;}
   const summary=el('div');for(const [model,c] of Object.entries(data.by_entry_type||{})){summary.append(el('p',`${model}: ${c.tp} TP · ${c.sl} SL · ${c.other} other · ${c.open} open · ${c.unknown} unknown`));}root.append(summary);

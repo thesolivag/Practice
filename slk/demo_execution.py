@@ -159,6 +159,16 @@ ROUTES = {
 ROUTE_KEY = 'demo_strategy_accounts_v1'
 
 
+def order_limit(config):
+ """None explicitly allows concurrent signals; missing legacy settings stay capped."""
+ value=config.get('max_open',1)
+ if value is None:return None
+ try:maximum=int(value)
+ except (TypeError,ValueError,OverflowError):raise ValueError('Invalid demo exposure limit')
+ if isinstance(value,bool) or not 1<=maximum<=10 or float(value)!=maximum:raise ValueError('Invalid demo exposure limit')
+ return maximum
+
+
 def account_routes():
  raw=db.get_setting(ROUTE_KEY)
  if not raw:return {}
@@ -169,6 +179,7 @@ def account_routes():
   if not isinstance(value,dict) or not str(value.get('account_id','')).isdigit():raise ValueError('Invalid demo account registry')
   if float(value.get('risk_pct',0))!=1.0:raise ValueError('Demo risk must be 1 percent')
   if not value.get('enabled_at'):raise ValueError('Demo activation time required')
+  order_limit(value)
   ids.append(str(value['account_id']))
  if len(set(ids))!=len(ids):raise ValueError('Each strategy requires its own demo account')
  return routes
@@ -188,11 +199,12 @@ def configure_accounts():
    ident=str(c.account_id)
    if ident in seen:raise ValueError('Three distinct demo accounts required')
    seen.add(ident)
-   routes[route]={'account_id':ident,'login':str(trader['login']),'risk_pct':1.0,'max_open':1,'enabled_at':now}
+   routes[route]={'account_id':ident,'login':str(trader['login']),'risk_pct':1.0,'max_open':None,'enabled_at':now}
  old=account_routes()
  for route,value in routes.items():
   if str(old.get(route,{}).get('account_id'))==value['account_id']:
    value['enabled_at']=old[route]['enabled_at']
+   value['max_open']=old[route].get('max_open',1)
  with _oauth_lock(settings) as conn:
   try:
    conn.begin()
@@ -267,9 +279,9 @@ def client_key(route,account_id,source_id):
 
 
 def submit_candidates(c,route,config,positions,orders,now,uid):
- maximum=int(config.get('max_open',1))
- if not 1<=maximum<=10:raise ValueError('Invalid demo exposure limit')
- if len(positions)+len(orders)>=maximum:return
+ maximum=order_limit(config);exposure=len(positions)+len(orders)
+ if maximum is not None and exposure>=maximum:
+  print(route+': account order cap reached ('+str(exposure)+'/'+str(maximum)+')',flush=True);return
  pending=db.query("SELECT plan FROM demo_execution_orders WHERE state='SUBMITTING'")
  if any(str(json.loads(r['plan']).get('account_id'))==str(c.account_id) for r in pending):
   print(route+': uncertain earlier submission blocks new exposure',flush=True);return
@@ -278,6 +290,7 @@ def submit_candidates(c,route,config,positions,orders,now,uid):
  trader=c.get_trader()
  light=c.request(oa.ProtoOASymbolsListReq(ctidTraderAccountId=c.account_id)).symbol
  for row in candidates(route,config,now,uid):
+  if maximum is not None and exposure>=maximum:return
   from . import instruments
   if instruments.is_deriv(row['pair']):continue
   key=client_key(route,c.account_id,row['source_id'])
@@ -303,6 +316,7 @@ def submit_candidates(c,route,config,positions,orders,now,uid):
    plan['broker_order_id']=result.get('order_id')
    db.execute('UPDATE demo_execution_orders SET state=%s,plan=%s,updated_at=%s WHERE client_id=%s',(result['status'],json.dumps(plan),int(time.time()),key))
    print(route+': broker acknowledged '+result['status'],flush=True)
+   exposure+=1
   except Exception as exc:
    if definite_rejection(exc):
     plan['rejection']=rejection_code(exc)
@@ -310,7 +324,7 @@ def submit_candidates(c,route,config,positions,orders,now,uid):
     print(route+': broker submission rejected ('+plan['rejection']+')',flush=True)
    else:
     print(route+': submission uncertain; automatic retry blocked ('+type(exc).__name__+')',flush=True)
-  break
+    return
 
 
 def rejection_code(exc):

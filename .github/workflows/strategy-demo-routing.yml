@@ -1,8 +1,5 @@
 name: Strategy demo accounts and Drake recovery
 on:
-  push:
-    branches: [claude-kevin-king]
-    paths: ['slk/demo_execution.py', 'scripts/restore_drake_accounts.py', '.github/workflows/strategy-demo-routing.yml']
   workflow_dispatch:
 permissions:
   contents: read
