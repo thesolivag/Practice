@@ -141,7 +141,7 @@ class Executor:
             except IndexError:
                 cur = a.get("risk") or default_risk
                 return f"{name}: 1 unit = {'$%g' % cur if cur else 'not set'}" + \
-                       (" (paper /risk)" if not a.get("risk") and cur else "") + f".\nTo change, type: /account_risk {name} 20"
+                       (" (default /risk)" if not a.get("risk") and cur else "") + f".\nTo change, type: /account_risk {name} 20"
             except ValueError:
                 return f"Use: /account_risk {name} 20"
         if sub == "live":
@@ -288,7 +288,7 @@ class Executor:
                 now = time.time()
                 if previous.get("code") != code or now - previous.get("at", 0) >= 1800:
                     text = (f"{name} | cTrader execution blocked: {code}.\n"
-                            "PAPER alerts and wins are simulations; they do not confirm a broker trade.")
+                            "No broker trade confirmed for this failed execution. Paper trading is disabled.")
                     if permission:
                         text += "\nReauthorize the cTrader application with trading permission (scope=trading). " \
                                 "Refreshing a read-only token cannot grant trading permission."

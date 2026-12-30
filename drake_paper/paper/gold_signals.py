@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Gold paper signals on Telegram: alerts only, no orders, no broker login.
+"""Drake gold signals and optional cTrader execution.
+
+DRAKE_TRADE=1 selects cTrader execution and reporting only. Paper entries, outcomes,
+charts and summaries stay disabled even if the broker connection is unavailable.
+Without it, the two simulation tracks below remain available for research/replay.
 
 Two tracks, both the frozen rules from the backtest (tools/replicate.py):
   FILTER  our lead: his 50%-leg entry, first trade only, and only in the direction of the
@@ -77,6 +81,11 @@ def side_s(s):
 
 def now_chart_min():
     return int(time.time() // 60) + OFF
+
+
+def broker_mode():
+    """Execution intent, independent of whether the executor connected successfully."""
+    return os.environ.get('DRAKE_TRADE') == '1'
 
 
 def send(text, buttons=None):
@@ -189,13 +198,16 @@ def poll_commands(st):
         if cmd in ("/risk", "risk"):
             if arg in ("off", "0"):
                 st["risk_usd"] = None
-                send("Risk cleared: alerts show units only.")
+                send("Default broker risk cleared; accounts without their own risk cannot open orders."
+                     if broker_mode() else "Risk cleared: alerts show units only.")
             elif arg:
                 try:
                     v = float(arg)
                     assert 0 < v <= 100000
                     st["risk_usd"] = v
-                    send(f"Risk set: ${v:g} per trade (1 unit). New alerts show the lot size.\n"
+                    send(f"Default cTrader risk set: ${v:g} per unit. Recovery sizing uses actual broker losses, subject to each account's maxlot."
+                         if broker_mode() else
+                         f"Risk set: ${v:g} per trade (1 unit). New alerts show the lot size.\n"
                          f"FILTER trades risk 1 unit. HIS attempts risk their unit size (attempt 2 ~2x, 3 ~4x, 4 ~9x).")
                 except (ValueError, AssertionError):
                     send("Send it like this: /risk 50   (50 = dollars risked per trade)")
@@ -209,8 +221,11 @@ def poll_commands(st):
             except ValueError:
                 send("Send it like this: /contract 100")
         elif cmd in ("/help", "/start"):
-            send("Drake gold paper bot.\n/risk 50 - risk $50 per trade; alerts then show the lot\n/risk - show the setting\n"
-                 "/risk off - units only\n/contract 100 - oz per lot (IC Markets gold 100)\n"
+            send(("Drake cTrader bot. Trades, fills and results are reported from cTrader only.\n"
+                  if broker_mode() else "Drake gold paper bot.\n")
+                 + "/risk 50 - set $50 per unit\n/risk - show the setting\n"
+                 + ("/risk off - clear default broker risk\n" if broker_mode() else "/risk off - units only\n")
+                 + "/contract 100 - oz per lot (IC Markets gold 100)\n"
                  "Commands are read while a session runs (06:40-16:10 UTC, Mon-Fri)."
                  + ("\n\n" + __import__("ic_trader").HELP if EXEC is not None else ""))
     RISK["usd"], RISK["contract"] = st.get("risk_usd"), st.get("contract", 100.0)
@@ -297,14 +312,22 @@ class LiveFeed:
                 self.feed = ICFeed()
                 self.ic = True
                 if self.reported_failure:
-                    send("IC Markets price feed restored. Broker execution checks have resumed; paper results remain separate.")
+                    send("IC Markets price feed restored. cTrader execution checks have resumed."
+                         if broker_mode() else "IC Markets price feed restored. Broker execution checks have resumed; paper results remain separate.")
                 self.reported_failure = False
             except Exception as exc:
                 print(f"IC feed unavailable: {type(exc).__name__}; retrying within 60 seconds", flush=True)
                 if not self.reported_failure:
                     send("IC Markets price feed unavailable. New broker entries are paused while reconnection is retried. "
-                         "Any Deriv alerts are PAPER simulations, not cTrader fills.")
+                         + ("Paper trading is disabled." if broker_mode() else
+                            "Any Deriv alerts are PAPER simulations, not cTrader fills."))
                     self.reported_failure = True
+        if broker_mode() and not self.ic:
+            if not self.reported_failure:
+                send('cTrader execution unavailable: no connected, enabled account. '
+                     'No new orders can be submitted. Paper trading is disabled.')
+                self.reported_failure=True
+            raise RuntimeError('IC execution feed unavailable; paper fallback disabled')
         if self.feed is None:
             self.feed = Feed()
         try:
@@ -319,6 +342,8 @@ class LiveFeed:
 
 def send_event(D, d, now_t, memo, event_id, text):
     """Paper charts are independent of broker order acceptance; all captions say PAPER."""
+    if broker_mode():
+        return False
     import re
     ds = RP.tstr(d * 1440)[:10]
     spec, pending_chart, close = None, False, False
@@ -596,6 +621,8 @@ def setup_events(D, d, now_t, h, f1, memo):
 
 def events(D, d, now_t, memo=None):
     """All messages that are due for chart day d as of chart minute now_t: list of (id, text)."""
+    if broker_mode():
+        return []
     ev = []
     base = d * 1440
     ds = RP.tstr(base)[:10]
@@ -777,6 +804,11 @@ def build(df):
 def live(until_utc, push):
     hh, mm = map(int, until_utc.split(":"))
     st = load_state()
+    if broker_mode():
+        print('Drake reporting mode: cTrader only; paper trade notifications disabled',flush=True)
+        if st.get('reporting_mode') != 'ctrader' or st.get('broker_reporting_version') != 1:
+            st.update(reporting_mode='ctrader',broker_reporting_version=1)
+            save_state(st,push)
     RISK["usd"], RISK["contract"] = st.get("risk_usd"), st.get("contract", 100.0)
     start_exec()
     if poll_commands(st):
@@ -814,15 +846,16 @@ def live(until_utc, push):
                           model_open=active_model,model_attempt=len(model_trades)+1)
                 if json.dumps(st["exec_seen"], sort_keys=True) != before or json.dumps(st.get('model_day_stops',{}),sort_keys=True)!=before_stops:
                     save_state(st, push)
-            memo = st.setdefault("setups", {})
-            for k in [k for k in memo if k < RP.tstr((d - 3) * 1440)[:10]]:
-                memo.pop(k)
-            new = [(i, t) for i, t in events(D, d, nt, memo) if i not in st["sent"]]
-            for i, t in new:
-                if send_event(D, d, nt, memo, i, t):
-                    st["sent"].append(i)
-            if new:
-                save_state(st, push)
+            if not broker_mode():
+                memo = st.setdefault("setups", {})
+                for k in [k for k in memo if k < RP.tstr((d - 3) * 1440)[:10]]:
+                    memo.pop(k)
+                new = [(i, t) for i, t in events(D, d, nt, memo) if i not in st["sent"]]
+                for i, t in new:
+                    if send_event(D, d, nt, memo, i, t):
+                        st["sent"].append(i)
+                if new:
+                    save_state(st, push)
         except Exception as e:
             print(f"loop error: {type(e).__name__}: {e}", flush=True)
         time.sleep(max(5, 65 - time.time() % 60))  # ~5 s after each minute closes
@@ -904,6 +937,19 @@ def replay(day, step):
 
 
 def selftest():
+    if broker_mode():
+        start_exec()
+        try:
+            if EXEC is None:raise RuntimeError('cTrader executor unavailable')
+            df=LiveFeed().refresh()
+            send(f"Drake cTrader connection verified. Latest IC Markets bar {df.time.max():%Y-%m-%d %H:%M} UTC. "
+                 "Connection test only; no order submitted. Paper trading is disabled.")
+        except Exception as exc:
+            send(f"Drake cTrader connection unavailable ({type(exc).__name__}). "
+                 "No order submitted. Paper trading is disabled.")
+        finally:
+            if EXEC is not None:EXEC.close_all()
+        return
     feed = Feed()
     df = feed.df
     print(f"feed ok: {len(df)} bars, last {df.time.max()} close {df.close.iloc[-1]:.2f}")

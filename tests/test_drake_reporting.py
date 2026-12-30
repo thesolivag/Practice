@@ -54,7 +54,7 @@ def test_permission_failure_is_reported_once_without_claiming_a_fill(monkeypatch
     ex.step(None,0,0,None,100,60);ex.step(None,0,0,None,100,60)
     assert len(sent)==1
     assert 'TRADE_PERMISSION_REQUIRED' in sent[0] and 'scope=trading' in sent[0]
-    assert 'PAPER' in sent[0] and 'WIN' not in sent[0]
+    assert 'No broker trade confirmed' in sent[0] and 'WIN' not in sent[0]
 
 
 def test_paper_win_text_cannot_be_confused_with_broker_win(monkeypatch):
