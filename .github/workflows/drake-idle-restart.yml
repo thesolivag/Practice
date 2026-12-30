@@ -47,18 +47,21 @@ jobs:
           session.headers.update({"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
           def get(path,**params):
               r=session.get(root+path,params=params,timeout=20);r.raise_for_status();return r.json()
-          validation=get("actions/runs/52702509098")
-          if validation["status"]!="completed" or validation["conclusion"]!="success" or validation["head_sha"]!="bf7199878ebdff122bb9be7215286dc4517f17e8":
+          validation=get("actions/runs/52703285565")
+          if validation["status"]!="completed" or validation["conclusion"]!="success" or validation["head_sha"]!="66c9abaab4e1622a2f24adadf9b9aa792749d50b":
               raise SystemExit("cTrader-only regression checks have not passed; deployment refused")
-          expected={"drake_paper/paper/gold_signals.py":"fbccfa5d1ee055997dcb8fafcf4f5c091a2f1760","drake_paper/paper/ic_trader.py":"5befe317bdf0ffd2d8c74ab62be49a858bec903d"}
+          expected={"drake_paper/paper/gold_signals.py":"a71e1dc6f73c7dc3bfa3883261658b39c9c3f78e","drake_paper/paper/ic_trader.py":"5befe317bdf0ffd2d8c74ab62be49a858bec903d"}
           for path,sha in expected.items():
               if get("contents/"+path,ref="claude/adoring-planck-pxd372")["sha"]!=sha:
                   raise SystemExit("Validated source changed; deployment refused")
-          target=52673040812;successor_id=52696574638
+          target=52696574638;successor_id=None
           runs=get("actions/workflows/drake-gold-paper.yml/runs",per_page=20)["workflow_runs"]
           active=[r for r in runs if r["status"]=="in_progress"]
           if len(active)!=1 or active[0]["id"]!=target:
               raise SystemExit("Target no longer the sole running session; deployment refused")
+          successors=[r for r in runs if r["id"]!=target and r["status"] in ("pending","queued","waiting","requested")]
+          if len(successors)!=1:raise SystemExit("Expected exactly one queued successor; deployment refused")
+          successor_id=successors[0]["id"]
           if get("actions/runs/"+str(successor_id))["status"] not in ("pending","queued","waiting","requested"):
               raise SystemExit("Expected successor is unavailable; deployment refused")
           settings=retry_read(lambda:tokens.default_settings(strict=True))
@@ -96,8 +99,8 @@ jobs:
               run=get("actions/runs/"+str(successor_id))
               if run["status"]=="completed":raise SystemExit("Successor stopped unexpectedly")
               st=retry_read(read_state)
-              if run["status"]=="in_progress" and st.get("reporting_mode")=="ctrader" and st.get("broker_reporting_version")==1:
-                  emit(stage="broker_only_worker_verified",run=successor_id,reporting_mode=st["reporting_mode"],source="f8f319cd7b93018d5518041748e1db56c840a684")
+              if run["status"]=="in_progress" and st.get("reporting_mode")=="ctrader" and st.get("broker_reporting_version")==2:
+                  emit(stage="broker_only_worker_verified",run=successor_id,reporting_mode=st["reporting_mode"],source="d2df0c1eb09af3311a68ccac4bc06b4d7ed3bc1c")
                   break
               time.sleep(5)
           else:raise SystemExit("cTrader-only worker did not persist its reporting mode")
