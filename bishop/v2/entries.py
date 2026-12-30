@@ -588,7 +588,7 @@ def detect_setups(bars_by_tf, structures, stories, instrument, policy, *, story_
     # Publish observed takes independently of whether a later reaction exists.
     # Otherwise adding that later reaction would backdate a new event into an
     # earlier report. One immutable event is shared by related reactions.
-    for tf in dict.fromkeys((*policy.entry_tfs,'H1') if 'nested_confirmation' in enabled else policy.entry_tfs):
+    for tf in dict.fromkeys((*policy.entry_tfs,'H1') if 'nested_confirmation' in enabled or profile == 'bishop_remodel' else policy.entry_tfs):
         for pool in all_liq:
             if pool.tf!='H4': continue
             first=next((b for b in bars_by_tf.get(tf,()) if b.start>=pool.available_at
@@ -625,7 +625,7 @@ def detect_setups(bars_by_tf, structures, stories, instrument, policy, *, story_
 
     context_objective_cache={}
     h4_target_structure=structures.get('H4')
-    context_bars_index={bar.id:bar for bs in bars_by_tf.values() for bar in bs} if policy.target_profile in ('context_objective','context_h4_kl') else {}
+    context_bars_index={bar.id:bar for bs in bars_by_tf.values() for bar in bs}
     context_sponsors={e.id:e for e in (h4_target_structure.events if h4_target_structure else ())
                       if e.kind in BREAKS and e.evidence_status=='KNOWN'} if policy.target_profile in ('context_objective','context_h4_kl') else {}
 
@@ -639,6 +639,8 @@ def detect_setups(bars_by_tf, structures, stories, instrument, policy, *, story_
         objective_sponsors={e.id:e for e in objective_events
                             if e.kind in BREAKS and e.evidence_status=='KNOWN'}
 
+    episode_h1_witnesses = {}
+
     def emit(model,story,tf,level,at,causes,protection,liq=(),phase='origin',extra=None,zone_bounds=None,protection_episode=(),confirmation_bars=()):
         if eligibility_start is not None and at < eligibility_start:
             return
@@ -647,9 +649,52 @@ def detect_setups(bars_by_tf, structures, stories, instrument, policy, *, story_
         target_context=None
         context_options={}
         trade_objectives=None
+        episode = None
         if policy.target_profile=='nearest_erl':
             sponsors=tuple(objective_sponsors[c] for c in dict.fromkeys(causes) if c in objective_sponsors)
-            trade_objectives=objective_resolver.resolve(sponsors,at,level.price_ticks,story.side)
+            objective_at, objective_entry = at, level.price_ticks
+            if profile == 'bishop_remodel':
+                from .opportunities import episode_identity, POLICY as EPISODE_POLICY
+                h4 = tuple(s for s in sponsors if s.tf == 'H4')
+                reaction = context_bars_index.get(causes[0]) if causes else None
+                h4_levels = [l for l in all_levels if l.id in causes and l.tf == 'H4']
+                if len(h4) != 1 or len(h4_levels) != 1 or reaction is None or not liq:
+                    support.append(dict(route='bishop_episode',status='UNRESOLVED',
+                                        reason='H4_REACTION_OR_INDUCEMENT_UNRESOLVED',observed_at=at.isoformat()))
+                    return
+                sponsor, reaction_level = h4[0], h4_levels[0]
+                objective_at = max(reaction.available_at, reaction_level.available_at,
+                                   sponsor.available_at, *(p.available_at for p in liq))
+                objective_entry = reaction_level.price_ticks
+                pools = tuple(sorted(p.id for p in liq))
+                # H1/H3 are different observations of the same H4 episode,
+                # not different clocks for resetting its delivered objective.
+                if story.side not in episode_h1_witnesses:
+                    witnesses = {}
+                    for bar, kl, parent, hp in reaction_context('H1', story.side) if 'H1' in bars_by_tf else ():
+                        if not hp:
+                            continue
+                        key = (parent.id, kl.id, tuple(sorted(p.id for p in hp)))
+                        receipt = max(bar.available_at, kl.available_at, parent.available_at,
+                                      *(p.available_at for p in hp))
+                        previous = witnesses.get(key)
+                        if previous is None or receipt < previous[0]:
+                            witnesses[key] = (receipt, bar.id)
+                    episode_h1_witnesses[story.side] = witnesses
+                witness = episode_h1_witnesses[story.side].get((sponsor.id, reaction_level.id, pools))
+                origin_bar_id = reaction.id
+                if witness is not None and witness[0] <= at and witness[0] < objective_at:
+                    objective_at, origin_bar_id = witness
+                episode = dict(policy=EPISODE_POLICY,
+                    id=episode_identity(instrument.symbol,story.side,sponsor.id,reaction_level.id,pools),
+                    sponsor_id=sponsor.id,reaction_level_id=reaction_level.id,
+                    liquidity_ids=pools,ready_at=objective_at.isoformat(),
+                    reaction_bar_id=origin_bar_id,
+                    confirmation_bar_ids=tuple(b.id for b in (confirmation_bars or protection)))
+                # Only the actual H4 setup sponsors this frozen objective.
+                # An entry-TF trigger cannot choose a new target environment.
+                sponsors = h4
+            trade_objectives=objective_resolver.resolve(sponsors,objective_at,objective_entry,story.side)
             context_options=dict(trade_objectives=trade_objectives.candidates,
                 trade_objective_diagnostics=trade_objectives.diagnostics,
                 context_bars=objective_resolver.all_bars,
@@ -694,7 +739,7 @@ def detect_setups(bars_by_tf, structures, stories, instrument, policy, *, story_
         # H4 first-take/reaction history qualifies the entry. An explicit
         # adjacent engulfing has its own invalidation candles: never inherit
         # an earlier engulfing's extreme just because the H4 context survives.
-        protection=tuple({b.id:b for b in (confirmation_bars or (*protection_episode,*protection))}.values())
+        protection=tuple({b.id:b for b in (confirmation_bars or (protection if profile == 'bishop_remodel' else (*protection_episode,*protection)))}.values())
         causes=tuple(dict.fromkeys((*causes,*(b.id for b in protection_episode))))
         protection_evidence=tuple(dict.fromkeys((*(b.id for b in confirmation_bars),level.id)
             if confirmation_bars else (*causes,level.id)))
@@ -736,6 +781,8 @@ def detect_setups(bars_by_tf, structures, stories, instrument, policy, *, story_
                      protection_episode_policy='linked_first_take_through_reaction_v1_OUR_CHOICE' if protection_episode else None,phase=phase,source_profile=profile,model_enabled=True,
                      causal_selection='first_eligible_then_higher_tf_same_batch_OUR_CHOICE',
                      expected_sweep_is_not_fill_veto=True,**(extra or {}))
+        if episode is not None:
+            details['bishop_episode'] = episode
         expiry=at+timedelta(minutes=policy.pending_minutes) if policy.pending_minutes else None
         setup=Setup(id=sid,instrument=instrument.symbol,tf=tf,model=model,side=story.side,
             story_id=story.id,clock=clock,entry_ticks=level.price_ticks,stop_ticks=risk.stop_ticks,
@@ -982,7 +1029,7 @@ def detect_setups(bars_by_tf, structures, stories, instrument, policy, *, story_
                             lv=select_level(tf,story.side,at,b.close_ticks,kind='V' if story.side=='BUY' else 'A',formed_after=a.start)
                             if lv:
                                 emit('confirmation_standing_extreme',story,tf,lv,at,(*causes,a.id,b.id),(rb,a,b),hp,
-                                     protection_episode=episode,extra={'geometry':'restricted_adjacent_E5_OUR_CHOICE','reference_bar_id':a.id,
+                                     protection_episode=episode,confirmation_bars=(a,b) if profile == 'bishop_remodel' else (),extra={'geometry':'restricted_adjacent_E5_OUR_CHOICE','reference_bar_id':a.id,
                                             'standing_through':b.end.isoformat(),'pdf_p8_mapping':'UNRESOLVED'})
                     if i and _engulfs(bs[i-1],b,story.side):
                         lv=select_level(tf,story.side,at,b.close_ticks,kind='V' if story.side=='BUY' else 'A',formed_after=bs[i-1].start)
@@ -1075,3 +1122,4 @@ def detect_setups(bars_by_tf, structures, stories, instrument, policy, *, story_
     support.append(dict(route='entry_liquidity_forms',status='SUPPORTED',objects=tuple(formed_pools),forms=('BAR','SERIES','STRUCTURAL')))
     return EntryResult(tuple(sorted(setups.values(),key=lambda s:(s.available_at,s.id))),
                        tuple(sorted(events.values(),key=lambda e:(e.available_at,e.id))),tuple(support),imbalances)
+

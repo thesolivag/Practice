@@ -34,6 +34,11 @@ CREATE TABLE IF NOT EXISTS bishop_app_outbox (
  sent_at BIGINT NULL, lease_until BIGINT NOT NULL DEFAULT 0, lease_token VARCHAR(32) NULL,
  PRIMARY KEY(user_id,event_id), KEY ix_bishop_delivery(sent_at,lease_until)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS bishop_app_episode_claims (
+ user_id BIGINT NOT NULL, episode_id VARCHAR(64) NOT NULL,
+ signal_id VARCHAR(64) NOT NULL, created_at BIGINT NOT NULL,
+ PRIMARY KEY(user_id,episode_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 '''
 
 
@@ -166,7 +171,9 @@ def _compute_mode(payload,mode,feed):
     from bishop.v2.engine import run
     from bishop.v2.types import StrategyPolicy,Instrument,jsonable,utc
     from bishop.v2.simulation import simulate,Costs
-    policy=StrategyPolicy(source_profile='bishop_confirmation',entry_tfs=ENTRY_TFS)
+    policy=StrategyPolicy(source_profile='bishop_remodel' if mode=='standalone' else 'bishop_confirmation',
+                          risk_profile='confirmation_wick' if mode=='standalone' else 'context_liquidity',
+                          entry_tfs=ENTRY_TFS)
     costs=Costs()  # explicit zero-cost hypothesis, shown on every paper result
     detection={**feed,'bars':tuple(b for b in feed['bars'] if b.start>=utc(payload['now'])-timedelta(days=35))}
     proofs={}
@@ -205,6 +212,13 @@ def _compute_mode(payload,mode,feed):
                     and (event['kind'] in ('STORY_INVALIDATED','STORY_DESTINATION_REACHED','STORY_CANCELLED','STORY_FLIPPED') or event.get('details',{}).get('pending_action')=='CANCEL_DEPENDENT')):
                     a=dict(order_id=order.id,kind='CANCEL',available_at=event['clock']['available_at'],reason=event['kind'])
                     actions[encode(a)]=a
+            if mode=='standalone':
+                from bishop.v2.opportunities import first_objective_cancellation
+                action=first_objective_cancellation(order,feed['bars'],inst,Costs(**saved['costs']),
+                    utc(payload['now']),tuple(actions.values()),calendar=saved['calendar'])
+                if action is not None:
+                    action=jsonable(action)
+                    actions[encode(action)]=action
             replay=simulate((order,),feed['bars'],inst,Costs(**saved['costs']),utc(payload['now']),tuple(actions.values()),calendar=saved['calendar'])
             saved={**saved,'observation':jsonable(replay['observations'][0]),'actions':list(actions.values())}
             events.extend(jsonable(replay['events']))
@@ -245,6 +259,7 @@ def public_entry(row):
     target_sources=sorted({(p.get('tf'),p.get('objective_kind')) for p in proofs if p.get('tf') and p.get('objective_kind')})
     destination=target_plan.get('story_destination',{})
     return dict(target_sources=[{'timeframe':tf,'kind':kind} for tf,kind in target_sources],
+                model_revision=order.get('details',{}).get('selection_policy','legacy'),
                 story_target=price(destination.get('price_ticks')),story_target_timeframe=destination.get('tf'),
                 id='bishop:'+order['id'],strategy='bishop',strategy_label='Bishop + KK · Paper' if notification_mode(row)=='aligned' else 'Bishop Standalone · Paper',bishop_mode=notification_mode(row),pair=order['instrument'],
                 tf=order['tf'],side=order['side'],model=order['model'],entry=price(order['entry_ticks']),
@@ -311,7 +326,17 @@ class Repository:
                         from .trading_session import started_at
                         since=started_at(self.db)
                         cur.execute("SELECT payload FROM bishop_app_entries WHERE user_id=%s AND pair=%s AND status IN ('PENDING','TRIGGERED','UNKNOWN','SUSPENDED') AND created_at>=%s",(int(uid),pair,since))
-                        if sum(notification_mode(json.loads(r['payload']))==notification_mode(row) for r in cur.fetchall())>=10:continue
+                        active=[json.loads(r['payload']) for r in cur.fetchall()]
+                        remodel=row['order'].get('details',{}).get('selection_policy')=='bishop_episode_v1'
+                        if sum(notification_mode(r)==notification_mode(row) and (not remodel or r['order'].get('details',{}).get('selection_policy')=='bishop_episode_v1') for r in active)>=10:continue
+                        episode=row['order'].get('details',{}).get('bishop_episode')
+                        if notification_mode(row)=='standalone' and episode:
+                            cur.execute('INSERT IGNORE INTO bishop_app_episode_claims (user_id,episode_id,signal_id,created_at) VALUES(%s,%s,%s,%s)',
+                                        (int(uid),episode['id'],ident,stamp))
+                            cur.execute('SELECT signal_id FROM bishop_app_episode_claims WHERE user_id=%s AND episode_id=%s FOR UPDATE',
+                                        (int(uid),episode['id']))
+                            claim=cur.fetchone()
+                            if not claim or claim['signal_id']!=ident:continue
                     created=int(datetime.fromisoformat(row['order']['clock']['available_at']).timestamp())
                     cur.execute('INSERT INTO bishop_app_entries(user_id,signal_id,pair,status,created_at,updated_at,payload) VALUES(%s,%s,%s,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE status=VALUES(status),updated_at=VALUES(updated_at),payload=VALUES(payload)',(int(uid),ident,pair,status,created,stamp,encode(row)))
                     if (alerts(row) if callable(alerts) else alerts) and (not found or found['status']!=status):
@@ -366,6 +391,10 @@ def scan(*,budget=360,timeout=30,now=None,worker=None):
             if not stored.get('bishop_standalone_v1_since') or not vals['bishop_paper_entries']:
                 standalone_since=stamp
                 db.set_setting('bishop_standalone_v1_since',str(stamp))
+            episode_since=int(stored.get('bishop_standalone_episode_since') or stamp)
+            if not stored.get('bishop_standalone_episode_since'):
+                db.set_setting('bishop_standalone_episode_since',str(stamp))
+            standalone_since=max(standalone_since,episode_since)
         pairs=vals['pairs'] or (settings.PAIRS if uid==tenancy.owner_id() else tenancy.STARTER['pairs'].split(','))
         preference_selected=set(pairs)
         if weekend_paused(clock) and os.environ.get('GITHUB_EVENT_NAME')=='schedule':
@@ -438,3 +467,4 @@ def main():
 
 
 if __name__=='__main__':raise SystemExit(main())
+

@@ -1,0 +1,167 @@
+name: Bishop episode remodel verification
+on:
+  push:
+    branches: [fix/bishop-episode-model]
+  workflow_dispatch:
+permissions: {contents: read, actions: read}
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: bishop_test, POSTGRES_PASSWORD: bishop_test, POSTGRES_DB: bishop_test}
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      SLK_TEST_POSTGRES: postgresql://bishop_test:bishop_test@127.0.0.1:5432/bishop_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r requirements-dev.txt pillow
+      - name: Full remodel suite
+        id: remodel-tests
+        continue-on-error: true
+        run: python -m pytest -q --disable-warnings --junitxml=remodel-junit.xml
+      - uses: actions/checkout@v4
+        if: steps.remodel-tests.outcome == 'failure'
+        with:
+          ref: f458fe09fcce9023979536727d59670b25ee1849
+          path: baseline
+      - name: Verify failures against unchanged base
+        if: steps.remodel-tests.outcome == 'failure'
+        working-directory: baseline
+        env:
+          SLK_TEST_POSTGRES: postgresql://bishop_test:bishop_test@127.0.0.1:5432/bishop_baseline?sslmode=disable
+        run: |
+          python - <<'PY'
+          import os,subprocess,xml.etree.ElementTree as ET
+          from pathlib import Path
+          import psycopg
+          with psycopg.connect('postgresql://bishop_test:bishop_test@127.0.0.1:5432/bishop_test?sslmode=disable',autocommit=True) as c:
+              c.execute('CREATE DATABASE bishop_baseline')
+          result=subprocess.run(['python','-m','pytest','-q','--disable-warnings','--junitxml=../baseline-junit.xml'])
+          def failures(path):
+              root=ET.parse(path)
+              return {r.get('classname')+'::'+r.get('name') for r in root.iter('testcase') if r.find('failure') is not None or r.find('error') is not None}
+          current=failures('../remodel-junit.xml');base=failures('../baseline-junit.xml')
+          novel=current-base
+          print('Unchanged baseline failures:',sorted(base))
+          print('New remodel failures:',sorted(novel))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('Baseline comparison: '+str(len(base))+' existing failures; '+str(len(novel))+' new failures.\n')
+          if novel:raise SystemExit('New test failures; do not deploy')
+          if not current:raise SystemExit('Test step failed without recorded test failures')
+          if result.returncode not in (0,1):raise SystemExit('Baseline verification did not complete')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bishop-remodel-test-reports
+          path: '*-junit.xml'
+  market-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas numpy requests pymysql 'psycopg[binary]>=3.2,<4'
+      - name: Download frozen primary feed from source-branch audit
+        run: gh run download 52581427025 --repo thesolivag/Practice --name bishop-standalone-trade-audit --dir frozen-source
+      - name: Replay recent primary candles without publishing trades
+        run: |
+          python - <<'PY'
+          import json,collections
+          from datetime import datetime,timezone,timedelta
+          from pathlib import Path
+          from slk.bishop_paper import ENTRY_TFS
+          from bishop.v2.engine import run
+          from bishop.v2.types import StrategyPolicy,Instrument,Bar
+          from bishop.v2.simulation import Costs
+          from decimal import Decimal
+          frozen=json.loads(Path('frozen-source/bishop-standalone-audit.json').read_text())
+          snapshot=datetime.fromisoformat(frozen['audit_utc'])
+          Path('remodel-results').mkdir()
+          for pair in ('NZDCAD','NZDJPY'):
+              meta=frozen['primary_metadata'][pair]
+              if meta['source']!='ctrader':raise ValueError('Primary cTrader source required')
+              tick=str(Decimal(1).scaleb(-int(meta['symbol']['digits'])))
+              instrument=Instrument(pair,tick,meta['unit_size'],'fx_ny_v1','ny17_wall_v2','BID','ctrader:'+pair,'IC Markets cTrader')
+              bars=[]
+              for r in frozen['primary_h1_candles'][pair]:
+                  start=datetime.fromisoformat(r['time']);end=start+timedelta(hours=1)
+                  if end>snapshot:continue
+                  prices=[instrument.to_ticks(Decimal(str(r[k]))) for k in ('open','high','low','close')]
+                  bars.append(Bar(pair,'H1',start,end,*prices,end,instrument.source_id,'0'))
+              now=min(snapshot,max(b.end for b in bars))
+              feed={'instrument':instrument,'bars':tuple(bars),'manifest':{'calendar':'fx_ny_v1','base_tf':'H1'},'hashes':{}}
+              feed={**feed,'bars':tuple(b for b in feed['bars'] if b.start>=now-timedelta(days=35))}
+              for profile in ('bishop_confirmation','bishop_remodel'):
+                  policy=StrategyPolicy(source_profile=profile,entry_tfs=ENTRY_TFS,
+                      risk_profile='confirmation_wick' if profile=='bishop_remodel' else 'context_liquidity')
+                  result=run(feed,as_of=now,scan_start=now-timedelta(days=3),policy=policy,costs=Costs(),compact_story_diagnostics=True)
+                  Path('remodel-results',pair+'-'+profile+'.json').write_text(json.dumps(result))
+                  print(json.dumps(dict(pair=pair,profile=profile,summary=result['summary'],
+                      rejections=dict(collections.Counter(r['reason'] for r in result['selection']['rejected'])),
+                      orders=[dict(id=o['id'],model=o['model'],tf=o['tf'],entry=o['entry_ticks'],stop=o['stop_ticks'],target=o['target_ticks'],episode=o['details'].get('bishop_episode')) for o in result['orders']])))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bishop-episode-remodel-comparison
+          path: remodel-results
+          retention-days: 14
+  broker-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r requirements-dev.txt
+      - name: Verify full current-minute guard without placing orders or refreshing tokens
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime,timezone,timedelta
+          from ctrader.client import CTraderClient
+          from ctrader import tokens
+          from ctrader.framing import oa,model
+          from slk.demo_execution import account_routes
+          from bishop.v2.broker_admission import objective_with_tick_tail
+          class ReadOnlyClient(CTraderClient):
+              def _refresh(self):raise RuntimeError('Read-only check cannot refresh shared tokens')
+          route=account_routes()['bishop_standalone']
+          with ReadOnlyClient(env='demo',account_id=route['account_id'],settings=tokens.default_settings(strict=True)) as c:
+              if c.account_is_live is not False:raise RuntimeError('Demo only')
+              for pair in ('NZDCAD','NZDJPY'):
+                  bid,ask=c.get_spot(pair)
+                  at=datetime.now(timezone.utc);minute=at.replace(second=0,microsecond=0)
+                  since=minute-timedelta(minutes=2)
+                  rows=c.trendbar_rows(pair,'M1',since,at)
+                  ticks=c.request(oa.ProtoOAGetTickDataReq(ctidTraderAccountId=c.account_id,
+                      symbolId=c.symbol(pair)['symbol_id'],type=model.ProtoOAQuoteType.Value('BID'),
+                      fromTimestamp=int(minute.timestamp()*1000),toTimestamp=int(at.timestamp()*1000)))
+                  # This distant price tests only observed-interval coverage;
+                  # it is not a candidate target or a strategy performance test.
+                  ok=objective_with_tick_tail(rows,[(t.timestamp,t.tick) for t in ticks.tickData],
+                      bool(ticks.hasMore),'BUY',bid*1.1,since.timestamp(),at.timestamp())
+                  print(json.dumps(dict(pair=pair,coverage_verified=ok,closed_rows=len(rows),
+                      tail_ticks=len(ticks.tickData),orders_submitted=0,token_refreshes=0)))
+                  if not ok:raise RuntimeError('Broker history guard could not establish coverage')
+          PY

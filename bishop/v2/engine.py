@@ -357,12 +357,24 @@ def run(feed_or_path, manifest=None, *, as_of, history_start=None,
         selection_candidates=tuple(accepted)
     else:
         selection_candidates=candidates
+    episode_selection = None
+    if policy.source_profile == 'bishop_remodel':
+        from .opportunities import EpisodeSelection
+        episode_selection = EpisodeSelection(execution_base)
+        episode_selection.prepare(tuple(s for s in selection_candidates
+            if not _owner_context_blocked(s, stories[s.story_id])))
     ambiguous={} if alternatives else _ambiguous_execution_groups(selection_candidates,stories)
     for setup in selection_candidates:
         if setup.status!='ELIGIBLE': continue
         story=stories[setup.story_id]
         if _owner_context_blocked(setup,story):
             rejected.append({'setup_id':setup.id,'reason':'BLOCKED_COUNTERWEEKLY'}); continue
+        if episode_selection is not None:
+            reason = episode_selection.assess(setup)
+            if reason:
+                rejected.append({'setup_id':setup.id,'reason':reason,
+                    'episode_id':setup.details.get('bishop_episode',{}).get('id')})
+                continue
         opportunity_key=_opportunity_key(setup)
         if opportunity_key in ambiguous:
             reason,_=ambiguous[opportunity_key]
@@ -391,6 +403,10 @@ def run(feed_or_path, manifest=None, *, as_of, history_start=None,
                 rejected.append({'setup_id':setup.id,'reason':'EXPOSURE_CAP'}); continue
         order=Order(id=stable_id('order',setup.id,policy.id),setup_id=setup.id,instrument=setup.instrument,tf=setup.tf,model=setup.model,side=setup.side,kind=setup.order_type,clock=setup.clock,entry_ticks=setup.entry_ticks,stop_ticks=setup.stop_ticks,target_ticks=setup.target_ticks,expires_at=setup.expires_at,details={'story_id':setup.story_id,'policy_id':policy.id,'economic_signal_id':economic_key,'context_policy':'first_causal_context_canonical'})
         orders.append(order)
+        if episode_selection is not None:
+            order = replace(order, details={**order.details, **episode_selection.details(setup)})
+            orders[-1] = order
+            episode_selection.claim(setup)
         economic_signals[economic_key]=order
         for event in cancellation_events.get(setup.story_id,()):
             if event.available_at>=setup.available_at:
@@ -398,6 +414,12 @@ def run(feed_or_path, manifest=None, *, as_of, history_start=None,
     known_orders={o.id for o in orders}
     if any(a.get('order_id') not in known_orders for a in management_actions):
         raise ValueError('management action references unknown or unselected order')
+    if episode_selection is not None:
+        from .opportunities import first_objective_cancellation
+        for order in orders:
+            action=first_objective_cancellation(order,execution_base,inst,costs,clock,
+                actions,calendar=calendar,**execution_kwargs)
+            if action is not None:actions.append(action)
     execution=simulate(orders,execution_base,inst,costs,clock,actions,calendar=calendar,**execution_kwargs)
     support.extend(story_result.support); support.extend(entry_result.support)
     unavailable=[tf for tf in (*policy.origin_tfs,*(() if bias_only else policy.entry_tfs)) if not bars_by_tf.get(tf)]
@@ -425,3 +447,4 @@ def run(feed_or_path, manifest=None, *, as_of, history_start=None,
             result['status']='PARTIAL_UNVALIDATED'
         result['run_id']=stable_id('run_execution',result['run_id'],execution_audit)
     return jsonable(result)
+

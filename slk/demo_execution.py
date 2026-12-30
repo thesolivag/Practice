@@ -94,6 +94,18 @@ def reconcile_order_history(c,registry,positions,orders,now):
   key=order.get('client_order_id');record=tracked.get(key)
   if not record:continue
   plan=json.loads(record['plan'])
+  if plan.get('route')=='bishop_standalone' and not plan.get('bishop_episode'):
+   # Only broker-confirmed pending orders enter this loop. Filled positions
+   # are preserved; the replaced model cannot leave old limits executable.
+   result=c.cancel_order(order['order_id'],allow_live=False)
+   if result.get('status')=='ORDER_CANCELLED':
+    plan['cancellation_reason']='BISHOP_LEGACY_PENDING_REPLACED_BY_EPISODE_MODEL'
+    encoded=json.dumps(plan)
+    db.execute('UPDATE demo_execution_orders SET state=%s,plan=%s,updated_at=%s WHERE client_id=%s',
+               ('CANCELLED',encoded,int(now.timestamp()),key))
+    record.update(state='CANCELLED',plan=encoded)
+    orders.remove(order)
+   continue
   if plan.get('route')=='kk':
    source=db.query('SELECT status FROM entries WHERE id=%s',(plan['entry_id'],))
   else:
@@ -269,9 +281,15 @@ def candidates(route,config,now,uid):
   for record in rows:
    raw=json.loads(record['payload'])
    if bishop_paper.notification_mode(raw)!=mode or bishop_paper.display_status(raw)!='PENDING':continue
+   episode = None
+   if route=='bishop_standalone':
+    from bishop.v2.broker_admission import verified_episode
+    episode=verified_episode(raw)
+    if episode is None:continue
    row=bishop_paper.public_entry(raw)
    if not row['source'].startswith('ctrader:'):continue
-   yield {**row,'source_id':'bishop:'+record['signal_id'],'source_entry_id':record['signal_id']}
+   yield {**row,'source_id':'bishop:'+record['signal_id'],'source_entry_id':record['signal_id'],
+          'bishop_episode':episode}
 
 
 def client_key(route,account_id,source_id):
@@ -289,11 +307,21 @@ def submit_candidates(c,route,config,positions,orders,now,uid):
   print(route+': awaiting structural-stop scan',flush=True);return
  trader=c.get_trader()
  light=c.request(oa.ProtoOASymbolsListReq(ctidTraderAccountId=c.account_id)).symbol
+ legacy_pairs=set()
+ if route=='bishop_standalone':
+  for record in db.query('SELECT state,plan FROM demo_execution_orders'):
+   prior=json.loads(record['plan'])
+   if (str(prior.get('account_id'))==str(c.account_id) and prior.get('route')==route
+       and not prior.get('bishop_episode') and record['state'] not in ('CLOSED','CANCELLED','REJECTED','EXPIRED')):
+    legacy_pairs.add(prior['pair'])
  for row in candidates(route,config,now,uid):
   if maximum is not None and exposure>=maximum:return
   from . import instruments
   if instruments.is_deriv(row['pair']):continue
-  key=client_key(route,c.account_id,row['source_id'])
+  episode=row.get('bishop_episode') if route=='bishop_standalone' else None
+  if route=='bishop_standalone' and (not episode or row['pair'] in legacy_pairs):
+   print(route+': missing episode proof or earlier exposure requires review',flush=True);continue
+  key=client_key(route,c.account_id,'episode:'+episode['id'] if episode else row['source_id'])
   if db.query('SELECT client_id FROM demo_execution_orders WHERE client_id=%s',(key,)):continue
   try:
    info=c.symbol(row['pair']);side=row['side']
@@ -302,13 +330,39 @@ def submit_candidates(c,route,config,positions,orders,now,uid):
    if not (stop<entry<target if side=='BUY' else target<entry<stop):continue
    bid,ask=c.get_spot(row['pair'])
    if not (entry<ask if side=='BUY' else entry>bid):continue
+   if route=='bishop_standalone' and (bid>=target if side=='BUY' else bid<=target):continue
    symbol=next(s for s in light if s.symbolId==info['symbol_id'])
    conversion=quote_conversion(c,light,symbol.quoteAssetId,trader['deposit_asset_id'])
    volume=sized_volume(trader['balance'],config['risk_pct'],entry,stop,info,conversion)
    if volume<=0:continue
+   commission=None
+   if route=='bishop_standalone':
+    from bishop.v2.broker_admission import commission_rate,commission_qualified_volume,objective_with_tick_tail
+    # Match symbols using their immutable position snapshot, not another market's fee.
+    evidence=db.query('SELECT s.payload,t.snapshot FROM demo_account_review_state s JOIN demo_review_trades t ON t.account_id=s.account_id AND t.broker_position_id=s.broker_position_id AND t.user_id=s.user_id WHERE s.account_id=%s ORDER BY s.updated_at DESC LIMIT 100',(str(c.account_id),))
+    states=[json.loads(r['payload']) for r in evidence if json.loads(r['snapshot']).get('pair')==row['pair']]
+    rate=commission_rate(states,now.timestamp())
+    volume=commission_qualified_volume(trader['balance'],config['risk_pct'],entry,stop,target,conversion,
+                                     volume,info['min_volume'],info['step_volume'],rate)
+    if volume<=0:
+     print(route+': commission evidence missing or net reward/risk admission failed',flush=True);continue
+    published=datetime.fromisoformat(row['created_at']).astimezone(timezone.utc)
+    admission_at=datetime.now(timezone.utc)
+    history=c.trendbar_rows(row['pair'],'M1',published,admission_at)
+    tail=max(published.timestamp(),int(admission_at.timestamp()//60)*60)
+    ticks=c.request(oa.ProtoOAGetTickDataReq(ctidTraderAccountId=c.account_id,
+        symbolId=info['symbol_id'],type=model.ProtoOAQuoteType.Value('BID'),
+        fromTimestamp=int(tail*1000),toTimestamp=int(admission_at.timestamp()*1000)))
+    if not objective_with_tick_tail(history,[(t.timestamp,t.tick) for t in ticks.tickData],
+            bool(ticks.hasMore),side,target,published.timestamp(),admission_at.timestamp()):
+     print(route+': first objective delivered or admission history incomplete',flush=True);continue
+    commission=dict(policy='observed_same_account_pair_roundtrip_v1',per_volume_unit=rate,
+                    estimated_roundtrip=rate*volume,observed_at=now.isoformat(),quote_spread=ask-bid)
   except Exception as exc:
    print(route+': candidate unavailable ('+type(exc).__name__+')',flush=True);continue
   plan=dict(entry_id=row['source_entry_id'],source_id=row['source_id'],route=route,account_id=str(c.account_id),pair=row['pair'],side=side,entry=entry,stop=stop,target=target,timeframe=row['tf'],model=row['model'],model_version=os.environ.get('GITHUB_SHA','unknown'),stop_reason='Frozen source signal stop',price_tick=10.0**-info['digits'],volume=volume,risk_pct=config['risk_pct'])
+  if episode:
+   plan.update(bishop_episode=episode,commission_estimate=commission)
   # Persist before send. Any ambiguous result remains blocked until reconciled.
   db.execute('INSERT INTO demo_execution_orders (client_id,entry_id,pair,state,plan,updated_at) VALUES (%s,%s,%s,%s,%s,%s)',(key,row['source_entry_id'] if route=='kk' else 0,row['pair'],'SUBMITTING',json.dumps(plan),int(now.timestamp())))
   try:
@@ -383,3 +437,4 @@ if __name__=='__main__':
  if a.configure:configure_accounts()
  elif a.activate:activate_demo()
  else:run(a.enable,check_only=a.check_only)
+

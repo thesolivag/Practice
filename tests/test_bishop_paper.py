@@ -55,6 +55,20 @@ def test_revised_execution_history_is_unknown_not_new_fill(monkeypatch):
     assert new['history_hash']==row['history_hash']
 
 
+def test_saved_remodel_limit_cancels_when_objective_arrives_before_fill(monkeypatch):
+    from bishop.v2 import engine
+    row=saved();row['order']['details']['selection_policy']='bishop_episode_v1'
+    original=copy.deepcopy(row['order'])
+    f=feed([(100100,100110,100090,100100),(100100,100210,100090,100150)])
+    monkeypatch.setattr(B,'feed_from_store',lambda *a:f)
+    monkeypatch.setattr(engine,'run',lambda *a,**kw:empty_result())
+    result=B.compute({'pair':'EURUSD','now':(T+timedelta(hours=2)).isoformat(),
+                      'since':T.isoformat(),'existing':[row],'new_entries':False})['entries'][0]
+    assert result['observation']['outcome']=='CANCELLED'
+    assert result['order']==original
+    assert any(a.get('reason')=='BISHOP_FIRST_OBJECTIVE_DELIVERED_BEFORE_FILL' for a in result['actions'])
+
+
 def test_ambiguous_ohlc_remains_unknown(monkeypatch):
     from bishop.v2 import engine
     f=feed([(100100,100110,100090,100100),(100100,100210,99890,100050)])
@@ -107,9 +121,13 @@ def test_real_engine_smoke_uses_bishop_confirmation_profile(monkeypatch):
     f={'instrument':inst,'bars':bars,'manifest':{'calendar':'24x7_utc_v1','base_tf':'H1'}}
     monkeypatch.setattr(B,'feed_from_store',lambda *a:f)
     result=B.compute({'pair':'DVR75','now':bars[-1].end.isoformat(),'since':bars[-24].start.isoformat(),'existing':[]})
-    policy=StrategyPolicy(source_profile='bishop_confirmation',entry_tfs=B.ENTRY_TFS)
     assert 'H1/H2/H3/H4 only' in result['note']
-    assert all(row['policy_id']==policy.id and row['order']['model'] not in ('direct_h4','direct_h2','aggressive_kl_imbalance') for row in result['entries'])
+    for row in result['entries']:
+        standalone=B.notification_mode(row)=='standalone'
+        policy=StrategyPolicy(source_profile='bishop_remodel' if standalone else 'bishop_confirmation',
+                              risk_profile='confirmation_wick' if standalone else 'context_liquidity',entry_tfs=B.ENTRY_TFS)
+        assert row['policy_id']==policy.id
+        assert row['order']['model'] not in ('direct_h4','direct_h2','aggressive_kl_imbalance')
 
 
 def test_mysql_owned_immutable_entries_delivery_and_retention(monkeypatch):
@@ -156,6 +174,42 @@ def test_mysql_owned_immutable_entries_delivery_and_retention(monkeypatch):
         assert len(sent)==2 and 'Bishop + KK' in sent[-1][0]
     finally:
         for table in ('bishop_app_entries','bishop_app_state','bishop_app_outbox'):Adapter.execute('DELETE FROM '+table+' WHERE user_id=%s',(uid,))
+
+
+def test_postgres_episode_claim_is_atomic_across_scans_and_model_ids(monkeypatch):
+    url=os.environ.get('SLK_TEST_POSTGRES')
+    if not url:pytest.skip('requires disposable PostgreSQL')
+    from slk import db
+    monkeypatch.setenv('DATABASE_URL',url)
+    class Adapter:
+        connect=staticmethod(db.connect)
+        @staticmethod
+        def query(sql,args=()):
+            with db.connect() as c:
+                with c.cursor() as cur:cur.execute(sql,args);return list(cur.fetchall())
+        @staticmethod
+        def execute(sql,args=()):
+            with db.connect() as c:
+                with c.cursor() as cur:return cur.execute(sql,args)
+    repo=B.Repository(Adapter);repo.apply_schema()
+    import secrets
+    uid=secrets.randbelow(100000000)+100000000;stamp=int(time.time())
+    one=saved();one['order']['details']['bishop_episode']={'id':'shared-opportunity'}
+    two=copy.deepcopy(one);two['order']['id']='different-model-order'
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(lambda r:repo.persist(uid,'EURUSD',[r],stamp),[one,two]))
+        rows=Adapter.query('SELECT signal_id FROM bishop_app_entries WHERE user_id=%s',(uid,))
+        assert len(rows)==1
+        claim=Adapter.query('SELECT signal_id FROM bishop_app_episode_claims WHERE user_id=%s',(uid,))
+        assert claim==rows
+        repo.persist(uid,'EURUSD',[two,one],stamp+1)
+        assert len(Adapter.query('SELECT signal_id FROM bishop_app_entries WHERE user_id=%s',(uid,)))==1
+        assert len(Adapter.query('SELECT event_id FROM bishop_app_outbox WHERE user_id=%s',(uid,)))==1
+    finally:
+        for table in ('bishop_app_outbox','bishop_app_entries','bishop_app_episode_claims'):
+            Adapter.execute('DELETE FROM '+table+' WHERE user_id=%s',(uid,))
 
 
 def test_mid_quotes_only_allow_explicit_zero_costs():
@@ -315,3 +369,4 @@ def test_namespace_does_not_modify_source_engine_objects_or_management_reference
     ident=result['orders'][0]['id']
     assert original['orders'][0]['id']=='order-test'
     assert result['observations'][0]['id']==result['actions'][0]['order_id']==result['execution_events'][0]['reference_id']==ident
+

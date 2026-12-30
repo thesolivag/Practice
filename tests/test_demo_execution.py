@@ -47,9 +47,13 @@ class Broker:
  def __enter__(self):return self
  def __exit__(self,*a):pass
  def get_trader(self):return dict(login=100+self.account_id,balance=100000,deposit_asset_id=2)
- def request(self,msg):return SimpleNamespace(symbol=[SimpleNamespace(symbolId=1,quoteAssetId=2,enabled=True)])
+ def request(self,msg):
+  if msg.DESCRIPTOR.name=='ProtoOAGetTickDataReq':return SimpleNamespace(tickData=[],hasMore=False)
+  return SimpleNamespace(symbol=[SimpleNamespace(symbolId=1,quoteAssetId=2,enabled=True)])
  def symbol(self,p):return dict(symbol_id=1,digits=5,pip_position=4,lot_size=10000000,min_volume=100000,step_volume=100000,max_volume=100000000)
  def get_spot(self,p):return 1.101,1.102
+ def trendbar_rows(self,p,tf,start,end):
+  return [[t,1.101,1.101,1.101,1.101,0] for t in range(int(start.timestamp()),int(end.timestamp())+1,60)]
  def place_limit_order(self,*a,**k):
   assert k['client_order_id'] in self.db.registry
   assert self.db.registry[k['client_order_id']]['state']=='SUBMITTING'
@@ -99,7 +103,12 @@ def test_uncertain_send_blocks_only_that_account():
 @pytest.mark.parametrize('route',m.ROUTES)
 def test_account_bound_claim_and_correct_risk(route):
  db=DB();cfg=routes()[route];b=Broker(db,cfg['account_id'])
- with patch.object(m,'db',db),patch.object(m,'candidates',side_effect=lambda *a:iter([entry()])):
+ # This test isolates routing/sizing with a verified episode and observed zero
+ # commission. Missing fee evidence is covered separately by admission tests.
+ from bishop.v2 import broker_admission
+ candidate={**entry(),'bishop_episode':{'id':'routing-test'},
+            'created_at':NOW.replace(second=0,microsecond=0).isoformat()}
+ with patch.object(m,'db',db),patch.object(m,'candidates',side_effect=lambda *a:iter([candidate])),patch.object(broker_admission,'commission_rate',return_value=0.):
   m.submit_candidates(b,route,cfg,[],[],NOW,7)
   m.submit_candidates(b,route,cfg,[],[],NOW,7)
  assert len(b.sent)==1
@@ -210,6 +219,22 @@ def test_concurrency_policy_changes_only_the_order_limit_and_keeps_existing_orde
 def test_keys_differ_for_same_signal_across_accounts_and_strategies():
  assert len({m.client_key(r,a,'bishop:same') for r in m.ROUTES for a in ('5','6')})==6
 
+
+def test_remodel_retires_only_tracked_legacy_standalone_pending_limits():
+ db=DB();b=Broker(db,'6');cancelled=[]
+ plan=dict(route='bishop_standalone',source_id='bishop:old',entry_id='old',account_id='6')
+ record=dict(client_id='old-key',state='PENDING',plan=json.dumps(plan))
+ db.registry['old-key']=record;db.rows=[{'status':'PENDING'}]
+ b.cancel_order=lambda oid,**kw:cancelled.append((oid,kw)) or {'status':'ORDER_CANCELLED'}
+ pending=[{'order_id':12,'client_order_id':'old-key'},{'order_id':99,'client_order_id':'manual'}]
+ positions=[{'position_id':8}]
+ with patch.object(m,'db',db),patch.object(b,'request',return_value=SimpleNamespace(order=[],hasMore=False)):
+  m.reconcile_order_history(b,db.registry,positions,pending,NOW)
+ assert cancelled==[(12,{'allow_live':False})]
+ assert pending==[{'order_id':99,'client_order_id':'manual'}] and positions==[{'position_id':8}]
+ assert db.registry['old-key']['state']=='CANCELLED'
+ assert json.loads(db.registry['old-key']['plan'])['cancellation_reason'].startswith('BISHOP_LEGACY')
+
 def test_candidate_queries_cutoff_at_activation_and_do_not_replay_old_signals():
  db=DB();db.rows=[entry()];cfg=routes()['kk'];cfg['enabled_at']=NOW.isoformat()
  calls=[]
@@ -275,3 +300,4 @@ def test_demo_activation_rejects_recovery_live_drake_and_general_auto_trade():
  m.activation_allowed(safe)
  for override in ({'recovery_pending':'on'}, {'auto_trade':'on'}, {'drake_accounts':'{}'}, {'drake_accounts':json.dumps({'real':{'env':'live','live_ok':True}})}):
   with pytest.raises(ValueError):m.activation_allowed({**safe,**override})
+
