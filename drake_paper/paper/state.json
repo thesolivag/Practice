@@ -423,5 +423,7 @@
 "attempt": 2,
 "closed_at": 29975546
 }
-}
+},
+"reporting_mode": "ctrader",
+"broker_reporting_version": 1
 }
