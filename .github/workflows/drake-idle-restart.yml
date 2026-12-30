@@ -1,8 +1,5 @@
 name: Drake cTrader-only reporting deployment — 30 Dec
 on:
-  push:
-    branches: [claude-kevin-king]
-    paths: ['.github/workflows/drake-idle-restart.yml']
   workflow_dispatch:
 permissions:
   contents: read
