@@ -24,7 +24,7 @@ def test_trade_mode_cannot_emit_paper_fills_results_setups_or_summaries(monkeypa
     assert not G.send_event(None,20817,20817*1440+1100,{},'2026-12-30-'+family,'paper')
 
 
-def run_one_poll(monkeypatch,ex,state):
+def run_one_poll(monkeypatch,ex,state,feed_failure=False):
     monkeypatch.setenv('DRAKE_TRADE','1')
     clock=iter([datetime(2026,12,30,7,4,tzinfo=timezone.utc),
                 datetime(2026,12,30,12,25,tzinfo=timezone.utc)])
@@ -39,7 +39,10 @@ def run_one_poll(monkeypatch,ex,state):
     monkeypatch.setattr(G,'start_exec',lambda:None);monkeypatch.setattr(G,'load_state',lambda:state)
     monkeypatch.setattr(G,'save_state',lambda s,p:saved.append(json.loads(json.dumps(s))))
     monkeypatch.setattr(G,'poll_commands',lambda st:False)
-    monkeypatch.setattr(G,'LiveFeed',lambda:SimpleNamespace(refresh=lambda:frame,ic=True))
+    def refresh():
+        if feed_failure:raise ConnectionError('candle outage')
+        return frame
+    monkeypatch.setattr(G,'LiveFeed',lambda:SimpleNamespace(refresh=refresh,ic=True))
     monkeypatch.setattr(G,'build',lambda df:None);monkeypatch.setattr(G,'now_chart_min',lambda:nt)
     monkeypatch.setattr(G,'live_trades',lambda *a:[model])
     monkeypatch.setattr(G,'events',lambda *a:pytest.fail('Must not evaluate the parallel paper account'))
@@ -48,7 +51,8 @@ def run_one_poll(monkeypatch,ex,state):
     return saved
 
 
-def test_screenshot_first_fill_produces_one_actual_trade_not_two_accounts(monkeypatch):
+@pytest.mark.parametrize('feed_failure',[False,True])
+def test_screenshot_first_fill_produces_one_actual_trade_not_two_accounts(monkeypatch,feed_failure):
     messages=[]
     a=dict(login=123,env='demo',on=True,maxlot=5)
     pos=dict(position_id=715243946,label='DRAKE',side='BUY',volume=1400,price=3565.26,
@@ -57,12 +61,12 @@ def test_screenshot_first_fill_produces_one_actual_trade_not_two_accounts(monkey
     ex=I.Executor(messages.append,settings=MemorySettings({'drake_accounts':json.dumps({'demo1':a})}))
     monkeypatch.setattr(ex,'client',lambda *a:broker)
     monkeypatch.setattr(ex,'_history',lambda *a:{715243946:dict(closed=False,net=-1.5)})
-    st={'sent':[]};saved=run_one_poll(monkeypatch,ex,st)
+    st={'sent':[]};saved=run_one_poll(monkeypatch,ex,st,feed_failure=feed_failure)
     assert len(messages)==1
     assert 'FILLED BUY 0.14' in messages[0] and '3565.26' in messages[0]
     assert 'cTrader position 715243946' in messages[0] and 'paper' not in messages[0].lower()
     assert saved[-1]['exec_seen']['demo1']['pos']==[715243946]
-    assert saved[-1]['reporting_mode']=='ctrader' and saved[-1]['broker_reporting_version']==1
+    assert saved[-1]['reporting_mode']=='ctrader' and saved[-1]['broker_reporting_version']==2
     # A process restart with persisted execution state cannot repeat the broker fill.
     ex.bind(json.loads(json.dumps(st['exec_seen'])))
     ex._step_one('demo1',a,None,20817,20817*1440+485,lambda *a,**kw:[],100,60)
@@ -122,3 +126,18 @@ def test_help_describes_the_actual_trading_mode(monkeypatch):
     assert G.poll_commands({})
     assert len(messages)==1 and 'Drake cTrader bot' in messages[0]
     assert 'paper bot' not in messages[0]
+
+
+def test_candle_outage_still_cancels_stale_pending_without_paper_fallback(monkeypatch):
+    messages=[];cancelled=[]
+    a=dict(login=123,env='demo',on=True,maxlot=5)
+    order=dict(order_id=9,label='DRAKE',type='LIMIT',side='BUY',limit_price=3565.30,
+               stop_loss=3557.92,take_profit=3572.68,volume=1400)
+    broker=SimpleNamespace(get_positions=lambda:[],get_orders=lambda:[order],
+                           cancel_order=lambda oid,**kw:cancelled.append(oid))
+    ex=I.Executor(messages.append,settings=MemorySettings({'drake_accounts':json.dumps({'demo1':a})}))
+    monkeypatch.setattr(ex,'client',lambda *a:broker);monkeypatch.setattr(ex,'_history',lambda *a:{})
+    monkeypatch.setattr(G,'EXEC',ex);monkeypatch.setattr(G,'now_chart_min',lambda:20817*1440+485)
+    monkeypatch.setattr(G,'save_state',lambda *a:None)
+    G.broker_without_feed({'sent':[]},False)
+    assert cancelled==[9] and len(messages)==1 and 'DELETED' in messages[0]

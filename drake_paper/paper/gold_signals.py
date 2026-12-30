@@ -65,6 +65,7 @@ LEDGER = os.path.join(HERE, "ledger.csv")
 FEED_NAME = "not connected"
 HIST_DAYS = 25
 DAY_END = HIS["day_end"]  # 17:00 chart
+BROKER_REPORTING_VERSION = 2
 
 
 # ------------------------------------------------------------------ helpers
@@ -800,14 +801,28 @@ def build(df):
     return R.Data("XAUUSD", df=df, cost=COST)
 
 
+def broker_without_feed(st,push):
+    """Keep broker protection/reporting active during a candle outage, with entries disabled."""
+    if EXEC is None:
+        return
+    before=json.dumps(st.get('exec_seen',{}),sort_keys=True)
+    EXEC.bind(st.setdefault('exec_seen',{}))
+    nt=now_chart_min();d=nt//1440
+    stop=model_day_stop(st,d,[],authoritative=False)
+    EXEC.step(None,d,nt,lambda *a,**kw:[],st.get('risk_usd'),OFF,
+              entries_allowed=False,model_stop=stop)
+    if json.dumps(st['exec_seen'],sort_keys=True)!=before:
+        save_state(st,push)
+
+
 # ------------------------------------------------------------------ modes
 def live(until_utc, push):
     hh, mm = map(int, until_utc.split(":"))
     st = load_state()
     if broker_mode():
         print('Drake reporting mode: cTrader only; paper trade notifications disabled',flush=True)
-        if st.get('reporting_mode') != 'ctrader' or st.get('broker_reporting_version') != 1:
-            st.update(reporting_mode='ctrader',broker_reporting_version=1)
+        if st.get('reporting_mode') != 'ctrader' or st.get('broker_reporting_version') != BROKER_REPORTING_VERSION:
+            st.update(reporting_mode='ctrader',broker_reporting_version=BROKER_REPORTING_VERSION)
             save_state(st,push)
     RISK["usd"], RISK["contract"] = st.get("risk_usd"), st.get("contract", 100.0)
     start_exec()
@@ -823,7 +838,11 @@ def live(until_utc, push):
             if poll_commands(st):
                 save_state(st, push)
             start_exec()  # reconnect after a transient settings/credential failure
-            df = feed.refresh()
+            try:
+                df = feed.refresh()
+            except Exception:
+                if broker_mode():broker_without_feed(st,push)
+                raise
             FEED_NAME = "IC Markets" if feed.ic else "Deriv"
             D = build(df[df.time >= df.time.max() - pd.Timedelta(days=HIST_DAYS)])
             nt = now_chart_min()
