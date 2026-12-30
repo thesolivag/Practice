@@ -1,5 +1,8 @@
-name: Drake verified deployment — 29 Dec daily-stop fix
+name: Drake cTrader-only reporting deployment — 30 Dec
 on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/drake-idle-restart.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,75 +26,94 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q pandas "protobuf>=3.20" requests pymysql "psycopg[binary]>=3.2,<4"
-      - name: Restart idle demo after regression success and verify persisted stop with no new orders
+      - name: Activate confirmed-trade reporting while preserving broker orders and positions
         run: |
           python - <<'PY'
           import os,json,requests,time
           from datetime import datetime,timedelta,timezone
           from ctrader import tokens
           from ctrader.client import CTraderClient
-          from ctrader.framing import oa
           from slk import db
+          def emit(**v):print(json.dumps(v,default=str),flush=True)
+          def retry_read(action):
+              for attempt in range(4):
+                  try:return action()
+                  except Exception as exc:
+                      if attempt==3:raise
+                      emit(stage="retry_read",error=type(exc).__name__,attempt=attempt+1)
+                      time.sleep(5)
           root="https://api.github.com/repos/"+os.environ["GH_REPO"]+"/"
           session=requests.Session()
           session.headers.update({"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
           def get(path,**params):
               r=session.get(root+path,params=params,timeout=20);r.raise_for_status();return r.json()
-          validation=get("actions/runs/52503620692")
-          if validation["conclusion"]!="success" or validation["head_sha"]!="55aba9553b411c3819df90d1de56b82215063293":
-              raise SystemExit("Daily-stop and real-candle validation has not passed; restart refused")
-          source=get("contents/drake_paper/paper/gold_signals.py",ref="claude/adoring-planck-pxd372")
-          if source["sha"]!="c60ec23e4ba03233ed3d4148a56eb3a7efae6c2c":raise SystemExit("Validated source changed; restart refused")
-          target=52443017007;successor_id=52466315078
+          validation=get("actions/runs/52702509098")
+          if validation["status"]!="completed" or validation["conclusion"]!="success" or validation["head_sha"]!="bf7199878ebdff122bb9be7215286dc4517f17e8":
+              raise SystemExit("cTrader-only regression checks have not passed; deployment refused")
+          expected={"drake_paper/paper/gold_signals.py":"fbccfa5d1ee055997dcb8fafcf4f5c091a2f1760","drake_paper/paper/ic_trader.py":"5befe317bdf0ffd2d8c74ab62be49a858bec903d"}
+          for path,sha in expected.items():
+              if get("contents/"+path,ref="claude/adoring-planck-pxd372")["sha"]!=sha:
+                  raise SystemExit("Validated source changed; deployment refused")
+          target=52673040812;successor_id=52696574638
           runs=get("actions/workflows/drake-gold-paper.yml/runs",per_page=20)["workflow_runs"]
           active=[r for r in runs if r["status"]=="in_progress"]
           if len(active)!=1 or active[0]["id"]!=target:
-              raise SystemExit("Target no longer the sole running session; restart skipped")
-          successor=get("actions/runs/"+str(successor_id))
-          if successor["status"] not in ("pending","queued","waiting","requested"):
-              raise SystemExit("Expected queued successor is unavailable; restart refused")
-          settings=tokens.default_settings(strict=True)
-          accounts=json.loads(settings.get("drake_accounts") or "{}")
-          if not accounts:raise SystemExit("Drake account registry empty")
-          now=datetime.now(timezone.utc)
-          day=(now+timedelta(hours=1)).strftime("%Y-%m-%d")
-          midnight=(now+timedelta(hours=1)).replace(hour=0,minute=0,second=0,microsecond=0)-timedelta(hours=1)
-          start=int(midnight.timestamp()*1000)
+              raise SystemExit("Target no longer the sole running session; deployment refused")
+          if get("actions/runs/"+str(successor_id))["status"] not in ("pending","queued","waiting","requested"):
+              raise SystemExit("Expected successor is unavailable; deployment refused")
+          settings=retry_read(lambda:tokens.default_settings(strict=True))
+          accounts=retry_read(lambda:json.loads(settings.get("drake_accounts") or "{}"))
+          if not accounts:raise SystemExit("No Drake accounts; deployment refused")
           def snapshot():
-              histories={}
+              out={}
               for name,a in accounts.items():
-                  if a.get("env")!="demo":raise SystemExit("Non-demo account present; restart refused")
+                  if a.get("env")!="demo":raise SystemExit("Non-demo account present; refused")
                   with CTraderClient(env="demo",account_id=str(a["login"]),settings=settings) as c:
-                      if c.account_is_live:raise SystemExit("Broker account is live; refused")
-                      if any(p["label"]=="DRAKE" for p in c.get_positions()+c.get_orders()):
-                          raise SystemExit("Drake has active broker exposure; idle restart refused")
-                      result=c.request(oa.ProtoOAOrderListReq(ctidTraderAccountId=c.account_id,
-                          fromTimestamp=start,toTimestamp=int(time.time()*1000)))
-                      if result.hasMore:raise SystemExit("Incomplete history; refused")
-                      histories[name]=sorted(o.orderId for o in result.order if o.tradeData.label=="DRAKE")
-              return histories
-          before=snapshot()
+                      if c.account_is_live:raise SystemExit("Broker confirms a live account; refused")
+                      pos=[p for p in c.get_positions() if p["label"]=="DRAKE"]
+                      orders=[o for o in c.get_orders() if o["label"]=="DRAKE"]
+                      for p in pos+orders:
+                          if not p.get("stop_loss") or not p.get("take_profit"):
+                              raise SystemExit("Broker exposure lacks SL/TP; deployment refused")
+                      out[name]={"positions":[{k:p.get(k) for k in ("position_id","side","price","volume","stop_loss","take_profit")} for p in pos],
+                                 "orders":[{k:o.get(k) for k in ("order_id","side","limit_price","volume","stop_loss","take_profit")} for o in orders]}
+              return out
+          before=retry_read(snapshot)
+          emit(stage="protected_broker_snapshot",accounts=before)
           r=session.post(root+"actions/runs/"+str(target)+"/cancel",timeout=20);r.raise_for_status()
-          print(json.dumps({"stage":"restart_requested","idle_demo":True,"target":target,"successor":successor_id}),flush=True)
+          emit(stage="restart_requested",target=target,successor=successor_id,broker_orders_touched=0)
           for attempt in range(36):
               if get("actions/runs/"+str(target))["status"]=="completed":break
               time.sleep(5)
-          else:raise SystemExit("Old runner has not completed cancellation")
-          for attempt in range(72):
-              current=get("actions/runs/"+str(successor_id))
-              if current["status"]=="completed":raise SystemExit("Successor stopped unexpectedly")
+          else:raise SystemExit("Old runner did not stop")
+          def read_state():
               rows=db.query("SELECT payload FROM drake_paper_state WHERE id=1")
-              st=json.loads(rows[0]["payload"]) if rows else {}
-              stop=st.get("model_day_stops",{}).get(day,{})
-              broker_stops={n:m.get("day_stop") for n,m in st.get("exec_seen",{}).items()}
-              if current["status"]=="in_progress" and stop.get("reason")=="model first win" and stop.get("source")=="IC Markets":
-                  print(json.dumps({"stage":"updated_worker_state_verified","successor":successor_id,
-                        "source_commit":"485eb98180bd3d8df6a38d396e078463454ada19","chart_day":day,"model_stop":stop,
-                        "broker_day_stops":broker_stops}),flush=True)
+              return json.loads(rows[0]["payload"]) if rows else {}
+          baseline=retry_read(read_state)
+          day=(datetime.now(timezone.utc)+timedelta(hours=1)).strftime("%Y-%m-%d")
+          baseline_ids={x for x in baseline.get("sent",[]) if x.startswith(day)}
+          for attempt in range(72):
+              run=get("actions/runs/"+str(successor_id))
+              if run["status"]=="completed":raise SystemExit("Successor stopped unexpectedly")
+              st=retry_read(read_state)
+              if run["status"]=="in_progress" and st.get("reporting_mode")=="ctrader" and st.get("broker_reporting_version")==1:
+                  emit(stage="broker_only_worker_verified",run=successor_id,reporting_mode=st["reporting_mode"],source="f8f319cd7b93018d5518041748e1db56c840a684")
                   break
               time.sleep(5)
-          else:raise SystemExit("Updated worker has not persisted today's model stop")
-          if snapshot()!=before:raise SystemExit("Broker history changed during restart; inspect before continuing")
-          print(json.dumps({"stage":"restart_verified","new_orders":0,"open_positions":0,"pending_orders":0,
-                            "new_source":"485eb98180bd3d8df6a38d396e078463454ada19","running_session":successor_id}),flush=True)
+          else:raise SystemExit("cTrader-only worker did not persist its reporting mode")
+          # Observe at least a full normal minute poll with paper notifications disabled.
+          for _ in range(14):time.sleep(5)
+          st=retry_read(read_state)
+          extra={x for x in st.get("sent",[]) if x.startswith(day)}-baseline_ids
+          if extra:raise SystemExit("New paper notifications appeared after deployment")
+          after=retry_read(snapshot)
+          for name,account in before.items():
+              remaining={p["position_id"]:p for p in after[name]["positions"]}
+              for p in account["positions"]:
+                  if p["position_id"] in remaining:
+                      current=remaining[p["position_id"]]
+                      if (p["stop_loss"],p["take_profit"],p["volume"])!=(current["stop_loss"],current["take_profit"],current["volume"]):
+                          raise SystemExit("Existing broker protection or size changed; inspect")
+          emit(stage="deployment_verified",reporting_mode=st.get("reporting_mode"),
+               new_paper_notifications=0,broker_orders_submitted_by_deployer=0,accounts=after)
           PY
