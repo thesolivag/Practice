@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: {ref: 'f8f319cd7b93018d5518041748e1db56c840a684', path: drake-source}
+        with: {ref: 'd2df0c1eb09af3311a68ccac4bc06b4d7ed3bc1c', path: drake-source}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q pytest pandas numpy matplotlib requests pymysql websocket-client 'protobuf>=3.20' 'psycopg[binary]>=3.2,<4'
@@ -74,5 +74,5 @@ jobs:
                       assert reason=="model first win" and not plans,"Post-win broker setup still allowed"
               assert g.model_day_stop(json.loads(json.dumps(stops)),day,[],authoritative=False)=="model first win"
               assert g.model_day_stop(stops,day+1,[]) is None
-          emit(stage="replay_passed",source_commit="f8f319cd7b93018d5518041748e1db56c840a684",orders_submitted=0,messages_sent=0)
+          emit(stage="replay_passed",source_commit="d2df0c1eb09af3311a68ccac4bc06b4d7ed3bc1c",orders_submitted=0,messages_sent=0)
           PY
