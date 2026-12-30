@@ -1,0 +1,53 @@
+name: Activate Bishop episode model and retire legacy pending demo limits
+on:
+  push:
+    branches: [claude-kevin-king]
+    paths: ['.github/workflows/bishop-remodel-rollout.yml']
+permissions: {contents: read}
+jobs:
+  activate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r requirements-dev.txt
+      - name: Activate future standalone signals and reconcile only its demo account
+        run: |
+          python - <<'PY'
+          import json,time
+          from datetime import datetime,timezone
+          from slk import db,tenancy,bishop_paper,demo_execution
+          from ctrader.client import CTraderClient
+          from ctrader import tokens
+          class NoRefreshClient(CTraderClient):
+              def _refresh(self):raise RuntimeError('Migration will not refresh shared tokens')
+          bishop_paper.Repository(db).apply_schema()
+          uid=tenancy.owner_id()
+          with tenancy.scope(uid):
+              if not db.get_setting('bishop_standalone_episode_since'):
+                  db.set_setting('bishop_standalone_episode_since',str(int(time.time())))
+          route=demo_execution.account_routes()['bishop_standalone']
+          lock=db.connect()
+          try:
+              with lock.cursor() as cur:
+                  cur.execute("SELECT GET_LOCK('slk-owner-demo-execution',30) AS acquired")
+                  if not cur.fetchone()['acquired']:raise RuntimeError('Broker worker currently owns execution lock')
+              with NoRefreshClient(env='demo',account_id=route['account_id'],settings=tokens.default_settings(strict=True)) as c:
+                  if c.account_is_live is not False:raise RuntimeError('Verified demo account required')
+                  before=c.get_orders()
+                  positions,pending=demo_execution.reconcile(c,uid,datetime.now(timezone.utc))
+                  print(json.dumps(dict(strategy='bishop_standalone',activation='bishop_episode_v1',
+                      pending_before=len(before),pending_after=len(pending),positions_observed=len(positions),
+                      new_orders_submitted=0,positions_closed_by_migration=0,token_refreshes=0)))
+          finally:
+              with lock.cursor() as cur:cur.execute("SELECT RELEASE_LOCK('slk-owner-demo-execution')")
+              lock.close()
+          PY

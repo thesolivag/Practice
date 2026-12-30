@@ -84,7 +84,12 @@ class EpisodeSelection:
         # its OHLC does not establish an intrabar order, so do not guess one.
         for bar in self.bars:
             if (bar.instrument != setup.instrument or not bar.complete
-                    or bar.start < ready or bar.available_at > setup.available_at):
+                    or bar.available_at > setup.available_at):
+                continue
+            if bar.end == ready and (bar.close_ticks >= original if setup.side == 'BUY' else bar.close_ticks <= original):
+                self.retired.add(ident)
+                return 'BISHOP_FIRST_OBJECTIVE_ALREADY_DELIVERED'
+            if bar.start < ready:
                 continue
             hit = (bar.high_ticks >= original if setup.side == 'BUY'
                    else bar.low_ticks <= original)

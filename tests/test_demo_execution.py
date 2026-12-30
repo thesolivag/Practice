@@ -219,6 +219,22 @@ def test_concurrency_policy_changes_only_the_order_limit_and_keeps_existing_orde
 def test_keys_differ_for_same_signal_across_accounts_and_strategies():
  assert len({m.client_key(r,a,'bishop:same') for r in m.ROUTES for a in ('5','6')})==6
 
+
+def test_remodel_retires_only_tracked_legacy_standalone_pending_limits():
+ db=DB();b=Broker(db,'6');cancelled=[]
+ plan=dict(route='bishop_standalone',source_id='bishop:old',entry_id='old',account_id='6')
+ record=dict(client_id='old-key',state='PENDING',plan=json.dumps(plan))
+ db.registry['old-key']=record;db.rows=[{'status':'PENDING'}]
+ b.cancel_order=lambda oid,**kw:cancelled.append((oid,kw)) or {'status':'ORDER_CANCELLED'}
+ pending=[{'order_id':12,'client_order_id':'old-key'},{'order_id':99,'client_order_id':'manual'}]
+ positions=[{'position_id':8}]
+ with patch.object(m,'db',db),patch.object(b,'request',return_value=SimpleNamespace(order=[],hasMore=False)):
+  m.reconcile_order_history(b,db.registry,positions,pending,NOW)
+ assert cancelled==[(12,{'allow_live':False})]
+ assert pending==[{'order_id':99,'client_order_id':'manual'}] and positions==[{'position_id':8}]
+ assert db.registry['old-key']['state']=='CANCELLED'
+ assert json.loads(db.registry['old-key']['plan'])['cancellation_reason'].startswith('BISHOP_LEGACY')
+
 def test_candidate_queries_cutoff_at_activation_and_do_not_replay_old_signals():
  db=DB();db.rows=[entry()];cfg=routes()['kk'];cfg['enabled_at']=NOW.isoformat()
  calls=[]

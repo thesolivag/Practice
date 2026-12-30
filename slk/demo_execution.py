@@ -94,6 +94,18 @@ def reconcile_order_history(c,registry,positions,orders,now):
   key=order.get('client_order_id');record=tracked.get(key)
   if not record:continue
   plan=json.loads(record['plan'])
+  if plan.get('route')=='bishop_standalone' and not plan.get('bishop_episode'):
+   # Only broker-confirmed pending orders enter this loop. Filled positions
+   # are preserved; the replaced model cannot leave old limits executable.
+   result=c.cancel_order(order['order_id'],allow_live=False)
+   if result.get('status')=='ORDER_CANCELLED':
+    plan['cancellation_reason']='BISHOP_LEGACY_PENDING_REPLACED_BY_EPISODE_MODEL'
+    encoded=json.dumps(plan)
+    db.execute('UPDATE demo_execution_orders SET state=%s,plan=%s,updated_at=%s WHERE client_id=%s',
+               ('CANCELLED',encoded,int(now.timestamp()),key))
+    record.update(state='CANCELLED',plan=encoded)
+    orders.remove(order)
+   continue
   if plan.get('route')=='kk':
    source=db.query('SELECT status FROM entries WHERE id=%s',(plan['entry_id'],))
   else:

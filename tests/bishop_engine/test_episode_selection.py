@@ -139,6 +139,15 @@ def test_reaction_bar_ending_at_ready_does_not_impose_intrabar_order():
     assert selector.assess(candidate) is None
 
 
+def test_close_beyond_objective_at_reaction_is_positive_delivery_proof():
+    candidate=setup()
+    source=bar(12,high=77500,low=77350)
+    assert source.close_ticks>candidate.target_ticks
+    selector=EpisodeSelection((source,*safe_bars()))
+    selector.prepare((candidate,))
+    assert selector.assess(candidate) is not None
+
+
 def test_nzdjpy_standing_confirmation_retains_unreached_objective():
     candidate=setup(instrument='NZDJPY', model='confirmation_standing_extreme',
                     entry=87337,stop=87299,target=87517)

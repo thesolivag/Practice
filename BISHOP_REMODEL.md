@@ -32,8 +32,11 @@ existing numerical stop buffer remains an engineering convention.
 
 The broker validates the new frozen source proof, claims an episode once per
 account, and holds new trades in a symbol with unresolved legacy exposure.
-Existing broker positions and pending orders are not silently repriced or
-closed by this revision. Legacy paper geometry remains immutable.
+Existing filled broker positions retain their protection. Tracked pending
+standalone limits from the replaced model are cancelled with an explicit
+migration reason; manual orders and the other strategy accounts are excluded.
+Legacy paper geometry remains immutable. New-model publication starts at its
+activation timestamp, so deployment does not backfill yesterday's signals.
 
 An unfilled remodeled limit is cancelled once closed evidence proves its
 first objective arrived before any fill. Filled or OHLC-ambiguous positions

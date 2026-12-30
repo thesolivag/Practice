@@ -259,6 +259,7 @@ def public_entry(row):
     target_sources=sorted({(p.get('tf'),p.get('objective_kind')) for p in proofs if p.get('tf') and p.get('objective_kind')})
     destination=target_plan.get('story_destination',{})
     return dict(target_sources=[{'timeframe':tf,'kind':kind} for tf,kind in target_sources],
+                model_revision=order.get('details',{}).get('selection_policy','legacy'),
                 story_target=price(destination.get('price_ticks')),story_target_timeframe=destination.get('tf'),
                 id='bishop:'+order['id'],strategy='bishop',strategy_label='Bishop + KK · Paper' if notification_mode(row)=='aligned' else 'Bishop Standalone · Paper',bishop_mode=notification_mode(row),pair=order['instrument'],
                 tf=order['tf'],side=order['side'],model=order['model'],entry=price(order['entry_ticks']),
@@ -325,7 +326,9 @@ class Repository:
                         from .trading_session import started_at
                         since=started_at(self.db)
                         cur.execute("SELECT payload FROM bishop_app_entries WHERE user_id=%s AND pair=%s AND status IN ('PENDING','TRIGGERED','UNKNOWN','SUSPENDED') AND created_at>=%s",(int(uid),pair,since))
-                        if sum(notification_mode(json.loads(r['payload']))==notification_mode(row) for r in cur.fetchall())>=10:continue
+                        active=[json.loads(r['payload']) for r in cur.fetchall()]
+                        remodel=row['order'].get('details',{}).get('selection_policy')=='bishop_episode_v1'
+                        if sum(notification_mode(r)==notification_mode(row) and (not remodel or r['order'].get('details',{}).get('selection_policy')=='bishop_episode_v1') for r in active)>=10:continue
                         episode=row['order'].get('details',{}).get('bishop_episode')
                         if notification_mode(row)=='standalone' and episode:
                             cur.execute('INSERT IGNORE INTO bishop_app_episode_claims (user_id,episode_id,signal_id,created_at) VALUES(%s,%s,%s,%s)',
@@ -388,6 +391,10 @@ def scan(*,budget=360,timeout=30,now=None,worker=None):
             if not stored.get('bishop_standalone_v1_since') or not vals['bishop_paper_entries']:
                 standalone_since=stamp
                 db.set_setting('bishop_standalone_v1_since',str(stamp))
+            episode_since=int(stored.get('bishop_standalone_episode_since') or stamp)
+            if not stored.get('bishop_standalone_episode_since'):
+                db.set_setting('bishop_standalone_episode_since',str(stamp))
+            standalone_since=max(standalone_since,episode_since)
         pairs=vals['pairs'] or (settings.PAIRS if uid==tenancy.owner_id() else tenancy.STARTER['pairs'].split(','))
         preference_selected=set(pairs)
         if weekend_paused(clock) and os.environ.get('GITHUB_EVENT_NAME')=='schedule':
