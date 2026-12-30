@@ -38,8 +38,10 @@ closed by this revision. Legacy paper geometry remains immutable.
 An unfilled remodeled limit is cancelled once closed evidence proves its
 first objective arrived before any fill. Filled or OHLC-ambiguous positions
 are not retrospectively erased. Broker admission independently checks fresh
-M1 observations through placement time, including touch-and-return. If the
-broker cannot provide the current partial-minute coverage, admission holds.
+M1 observations through placement time, including touch-and-return. Because
+the broker omits its open minute from historical candles, a complete BID tick
+reply covers that minute. Signed timestamp/price deltas are decoded using
+the documented protocol. Missing or truncated coverage holds admission.
 The database claims each standalone episode transactionally, so repeated
 scans cannot republish it under another model ID.
 

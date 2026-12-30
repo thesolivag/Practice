@@ -47,11 +47,13 @@ class Broker:
  def __enter__(self):return self
  def __exit__(self,*a):pass
  def get_trader(self):return dict(login=100+self.account_id,balance=100000,deposit_asset_id=2)
- def request(self,msg):return SimpleNamespace(symbol=[SimpleNamespace(symbolId=1,quoteAssetId=2,enabled=True)])
+ def request(self,msg):
+  if msg.DESCRIPTOR.name=='ProtoOAGetTickDataReq':return SimpleNamespace(tickData=[],hasMore=False)
+  return SimpleNamespace(symbol=[SimpleNamespace(symbolId=1,quoteAssetId=2,enabled=True)])
  def symbol(self,p):return dict(symbol_id=1,digits=5,pip_position=4,lot_size=10000000,min_volume=100000,step_volume=100000,max_volume=100000000)
  def get_spot(self,p):return 1.101,1.102
  def trendbar_rows(self,p,tf,start,end):
-  return [[int(start.timestamp()),1.101,1.101,1.101,1.101,0]]
+  return [[t,1.101,1.101,1.101,1.101,0] for t in range(int(start.timestamp()),int(end.timestamp())+1,60)]
  def place_limit_order(self,*a,**k):
   assert k['client_order_id'] in self.db.registry
   assert self.db.registry[k['client_order_id']]['state']=='SUBMITTING'

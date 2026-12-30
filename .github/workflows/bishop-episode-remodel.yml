@@ -120,3 +120,48 @@ jobs:
           name: bishop-episode-remodel-comparison
           path: remodel-results
           retention-days: 14
+  broker-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r requirements-dev.txt
+      - name: Verify full current-minute guard without placing orders or refreshing tokens
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime,timezone,timedelta
+          from ctrader.client import CTraderClient
+          from ctrader import tokens
+          from ctrader.framing import oa,model
+          from slk.demo_execution import account_routes
+          from bishop.v2.broker_admission import objective_with_tick_tail
+          class ReadOnlyClient(CTraderClient):
+              def _refresh(self):raise RuntimeError('Read-only check cannot refresh shared tokens')
+          route=account_routes()['bishop_standalone']
+          with ReadOnlyClient(env='demo',account_id=route['account_id'],settings=tokens.default_settings(strict=True)) as c:
+              if c.account_is_live is not False:raise RuntimeError('Demo only')
+              for pair in ('NZDCAD','NZDJPY'):
+                  bid,ask=c.get_spot(pair)
+                  at=datetime.now(timezone.utc);minute=at.replace(second=0,microsecond=0)
+                  since=minute-timedelta(minutes=2)
+                  rows=c.trendbar_rows(pair,'M1',since,at)
+                  ticks=c.request(oa.ProtoOAGetTickDataReq(ctidTraderAccountId=c.account_id,
+                      symbolId=c.symbol(pair)['symbol_id'],type=model.ProtoOAQuoteType.Value('BID'),
+                      fromTimestamp=int(minute.timestamp()*1000),toTimestamp=int(at.timestamp()*1000)))
+                  # This distant price tests only observed-interval coverage;
+                  # it is not a candidate target or a strategy performance test.
+                  ok=objective_with_tick_tail(rows,[(t.timestamp,t.tick) for t in ticks.tickData],
+                      bool(ticks.hasMore),'BUY',bid*1.1,since.timestamp(),at.timestamp())
+                  print(json.dumps(dict(pair=pair,coverage_verified=ok,closed_rows=len(rows),
+                      tail_ticks=len(ticks.tickData),orders_submitted=0,token_refreshes=0)))
+                  if not ok:raise RuntimeError('Broker history guard could not establish coverage')
+          PY

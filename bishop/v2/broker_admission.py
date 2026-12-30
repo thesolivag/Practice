@@ -88,3 +88,31 @@ def objective_still_pending(rows, side, target, since, now):
             return False
         cursor=max(cursor,min(t+60,float(now)))
     return cursor>=now
+
+
+def objective_with_tick_tail(rows, ticks, has_more, side, target, since, now):
+    """Complete closed M1 coverage plus a complete current-minute BID tick reply.
+
+    cTrader GetTickData returns newest-first deltas: the first timestamp/price
+    is absolute, subsequent values are signed deltas, and price uses 1e5.
+    Protocol reference: https://help.ctrader.com/open-api/messages/
+    """
+    tail=max(float(since),float(int(now//60)*60))
+    closed=[r for r in rows if r[0]<tail]
+    if has_more is not False or not objective_still_pending(closed,side,target,since,tail):
+        return False
+    stamp=price=0
+    for i,row in enumerate(ticks):
+        delta_time,delta_price=row
+        if not all(math.isfinite(float(v)) for v in row) or (i and delta_time>0):
+            return False
+        stamp=delta_time if not i else stamp+delta_time
+        price=delta_price if not i else price+delta_price
+        if not tail*1000<=stamp<=now*1000 or price<=0:
+            return False
+        value=price/100000
+        if (value>=target if side=='BUY' else value<=target):
+            return False
+    # An explicitly complete empty reply proves no quote updates in this
+    # interval; the completed preceding candles supplied its starting context.
+    return True

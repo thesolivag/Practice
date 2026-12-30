@@ -588,7 +588,7 @@ def detect_setups(bars_by_tf, structures, stories, instrument, policy, *, story_
     # Publish observed takes independently of whether a later reaction exists.
     # Otherwise adding that later reaction would backdate a new event into an
     # earlier report. One immutable event is shared by related reactions.
-    for tf in dict.fromkeys((*policy.entry_tfs,'H1') if 'nested_confirmation' in enabled else policy.entry_tfs):
+    for tf in dict.fromkeys((*policy.entry_tfs,'H1') if 'nested_confirmation' in enabled or profile == 'bishop_remodel' else policy.entry_tfs):
         for pool in all_liq:
             if pool.tf!='H4': continue
             first=next((b for b in bars_by_tf.get(tf,()) if b.start>=pool.available_at
@@ -671,7 +671,7 @@ def detect_setups(bars_by_tf, structures, stories, instrument, policy, *, story_
                 # not different clocks for resetting its delivered objective.
                 if story.side not in episode_h1_witnesses:
                     witnesses = {}
-                    for bar, kl, parent, hp in reaction_context('H1', story.side):
+                    for bar, kl, parent, hp in reaction_context('H1', story.side) if 'H1' in bars_by_tf else ():
                         if not hp:
                             continue
                         key = (parent.id, kl.id, tuple(sorted(p.id for p in hp)))

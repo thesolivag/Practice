@@ -1,5 +1,5 @@
 from copy import deepcopy
-from bishop.v2.broker_admission import verified_episode, commission_rate, commission_qualified_volume, objective_still_pending
+from bishop.v2.broker_admission import verified_episode, commission_rate, commission_qualified_volume, objective_still_pending, objective_with_tick_tail
 from bishop.v2.opportunities import episode_identity
 
 
@@ -70,3 +70,29 @@ def test_broker_history_must_cover_actual_admission_not_just_publication():
 def test_broker_sell_objective_and_future_rows():
     assert not objective_still_pending([[0,100,110,89,100]],'SELL',90,0,30)
     assert objective_still_pending([[0,100,110,95,100],[60,100,110,85,100]],'SELL',90,0,30)
+
+
+def test_complete_tick_tail_covers_missing_current_candle_without_guessing():
+    rows=[[0,1.1,1.11,1.09,1.1]]
+    assert objective_with_tick_tail(rows,[(89000,110000),(-1000,100)],False,'BUY',1.2,0,90)
+    assert not objective_with_tick_tail(rows,[(89000,110000),(-1000,100)],True,'BUY',1.2,0,90)
+    assert not objective_with_tick_tail([],[(89000,110000)],False,'BUY',1.2,0,90)
+
+
+def test_tick_deltas_reveal_target_touch_then_return():
+    rows=[[0,1.1,1.11,1.09,1.1]]
+    assert not objective_with_tick_tail(rows,[(89000,110000),(-1000,10000)],False,'BUY',1.2,0,90)
+    assert not objective_with_tick_tail(rows,[(89000,100000),(-1000,-10000)],False,'SELL',.9,0,90)
+
+
+def test_tick_timestamps_and_missing_coverage_fail_closed():
+    rows=[[0,1.1,1.11,1.09,1.1]]
+    assert not objective_with_tick_tail(rows,[(91000,110000)],False,'BUY',1.2,0,90)
+    assert not objective_with_tick_tail(rows,[(89000,110000),(1000,100)],False,'BUY',1.2,0,90)
+    assert not objective_with_tick_tail(rows,[(59000,110000)],False,'BUY',1.2,0,90)
+
+
+def test_actual_broker_delta_format_for_nzdcad_and_nzdjpy():
+    for price,target in ((77193,.78),(8724500,88)):
+        assert objective_with_tick_tail([],[(1798568214313,price),(-1206,2),(-400,-4)],
+                                       False,'BUY',target,1798568160,1798568218.115)

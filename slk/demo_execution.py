@@ -318,13 +318,14 @@ def submit_candidates(c,route,config,positions,orders,now,uid):
    if not (stop<entry<target if side=='BUY' else target<entry<stop):continue
    bid,ask=c.get_spot(row['pair'])
    if not (entry<ask if side=='BUY' else entry>bid):continue
+   if route=='bishop_standalone' and (bid>=target if side=='BUY' else bid<=target):continue
    symbol=next(s for s in light if s.symbolId==info['symbol_id'])
    conversion=quote_conversion(c,light,symbol.quoteAssetId,trader['deposit_asset_id'])
    volume=sized_volume(trader['balance'],config['risk_pct'],entry,stop,info,conversion)
    if volume<=0:continue
    commission=None
    if route=='bishop_standalone':
-    from bishop.v2.broker_admission import commission_rate,commission_qualified_volume,objective_still_pending
+    from bishop.v2.broker_admission import commission_rate,commission_qualified_volume,objective_with_tick_tail
     # Match symbols using their immutable position snapshot, not another market's fee.
     evidence=db.query('SELECT s.payload,t.snapshot FROM demo_account_review_state s JOIN demo_review_trades t ON t.account_id=s.account_id AND t.broker_position_id=s.broker_position_id AND t.user_id=s.user_id WHERE s.account_id=%s ORDER BY s.updated_at DESC LIMIT 100',(str(c.account_id),))
     states=[json.loads(r['payload']) for r in evidence if json.loads(r['snapshot']).get('pair')==row['pair']]
@@ -334,8 +335,14 @@ def submit_candidates(c,route,config,positions,orders,now,uid):
     if volume<=0:
      print(route+': commission evidence missing or net reward/risk admission failed',flush=True);continue
     published=datetime.fromisoformat(row['created_at']).astimezone(timezone.utc)
-    history=c.trendbar_rows(row['pair'],'M1',published,now)
-    if not objective_still_pending(history,side,target,published.timestamp(),now.timestamp()):
+    admission_at=datetime.now(timezone.utc)
+    history=c.trendbar_rows(row['pair'],'M1',published,admission_at)
+    tail=max(published.timestamp(),int(admission_at.timestamp()//60)*60)
+    ticks=c.request(oa.ProtoOAGetTickDataReq(ctidTraderAccountId=c.account_id,
+        symbolId=info['symbol_id'],type=model.ProtoOAQuoteType.Value('BID'),
+        fromTimestamp=int(tail*1000),toTimestamp=int(admission_at.timestamp()*1000)))
+    if not objective_with_tick_tail(history,[(t.timestamp,t.tick) for t in ticks.tickData],
+            bool(ticks.hasMore),side,target,published.timestamp(),admission_at.timestamp()):
      print(route+': first objective delivered or admission history incomplete',flush=True);continue
     commission=dict(policy='observed_same_account_pair_roundtrip_v1',per_volume_unit=rate,
                     estimated_roundtrip=rate*volume,observed_at=now.isoformat(),quote_spread=ask-bid)
