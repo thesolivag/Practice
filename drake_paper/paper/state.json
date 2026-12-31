@@ -294,7 +294,8 @@
 715267798,
 715618486,
 715619423,
-715631277
+715631277,
+715640256
 ],
 "sltp": {
 "706907716": [
@@ -467,7 +468,7 @@
 ]
 },
 "day_stop": {
-"day": 20817,
+"day": 20818,
 "reason": "won"
 }
 }
@@ -484,6 +485,12 @@
 "source": "IC Markets",
 "attempt": 4,
 "closed_at": 29977099
+},
+"2026-12-31": {
+"reason": "model first win",
+"source": "IC Markets",
+"attempt": 4,
+"closed_at": 29978509
 }
 },
 "reporting_mode": "ctrader",
