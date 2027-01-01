@@ -7,7 +7,7 @@ on:
       from_utc:
         description: "First UTC date, inclusive (YYYY-MM-DD)"
         required: true
-        default: "2026-11-15"
+        default: "2026-01-01"
       to_exclusive_utc:
         description: "Last UTC date, exclusive; blank means today UTC"
         required: false
@@ -34,7 +34,7 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
       DATABASE_CA: ${{ secrets.DATABASE_CA }}
-      FROM_UTC: ${{ inputs.from_utc || '2026-11-15' }}
+      FROM_UTC: ${{ inputs.from_utc || '2026-01-01' }}
       TO_EXCLUSIVE_UTC: ${{ inputs.to_exclusive_utc }}
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +83,7 @@ jobs:
               raise SystemExit('Missing, duplicate or unordered M1 candles')
           if not set(('time','open','high','low','close')).issubset(d.columns):
               raise SystemExit('Missing OHLC columns')
-          print(f'Exported {len(d)} broker M1 bars: {d.time.iloc[0]} .. {d.time.iloc[-1]}')
+          start=pd.Timestamp(__import__('os').environ['FROM_UTC'])\n          end=pd.Timestamp(__import__('os').environ['END_UTC'])\n          if d.time.min()>start+pd.Timedelta(days=3) or d.time.max()<end-pd.Timedelta(days=3):\n              raise SystemExit('Broker history does not cover the requested range')\n          print(f'Exported {len(d)} broker M1 bars: {d.time.iloc[0]} .. {d.time.iloc[-1]}')
           PY
       - uses: actions/upload-artifact@v4
         with:
