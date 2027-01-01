@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: claude/adoring-planck-pxd372
+          ref: research/drake-ml-audit
           path: self
           persist-credentials: false
       - uses: actions/checkout@v4
