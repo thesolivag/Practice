@@ -119,6 +119,9 @@ body[data-standalone=charts] #replay-panel #workspace-favourites:not([hidden]){p
 body[data-standalone=charts] #replay-panel #workspace-favourites.vertical:not([hidden]){flex-direction:column;width:44px;max-width:44px}
 body[data-standalone=charts] #replay-panel #workspace-favourites .favourites-drag-handle{touch-action:none;cursor:grab;min-width:26px;width:26px;flex:0 0 26px;padding:2px;font-size:22px}
 body[data-standalone=charts] #replay-panel #workspace-favourites .favourites-drag-handle:active{cursor:grabbing}
+body[data-standalone=charts] #replay-panel #workspace-favourites.compact:not([hidden]){width:76px;max-width:76px;overflow:hidden}
+body[data-standalone=charts] #replay-panel #workspace-favourites.compact:not([hidden]) button:not(.favourites-drag-handle):not(.favourites-toggle){display:none}
+body[data-standalone=charts] #replay-panel #workspace-favourites .favourites-toggle{flex:0 0 38px}
 
 @media(max-width:850px){
  body[data-standalone=charts] .charts-mobile-toolbar{height:94px;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:40px 44px}

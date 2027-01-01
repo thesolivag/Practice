@@ -818,9 +818,9 @@
       else if(drawing.kind==='rectangle') {const left=Math.min(x(drawing.time),x(drawing.time2)),top=Math.min(y(drawing.price),y(drawing.price2)),width=Math.abs(x(drawing.time2)-x(drawing.time)),height=Math.abs(y(drawing.price2)-y(drawing.price));ctx.strokeRect(left,top,width,height);ctx.fillStyle=(drawing.color||'#568ee8')+'22';ctx.fillRect(left,top,width,height);}
       else if(drawing.kind==='text') {ctx.fillText(drawing.text,x(drawing.time),y(drawing.price));if(index===chartSelected)ctx.strokeRect(x(drawing.time)-3,y(drawing.price)-17,ctx.measureText(drawing.text).width+6,22);}
       else {
-      const line = (price,color,label) => { ctx.strokeStyle=ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(padding,y(price));ctx.lineTo(w-padding,y(price));ctx.stroke();ctx.fillText(label+' '+price.toFixed(5),padding+8,y(price)-5); };
-      if(drawing.kind==='line') line(drawing.price,drawing.color||'#568ee8','Level');
-      else { const left=x(drawing.time),right=x(drawing.time2); ctx.fillStyle='#20a06b33';ctx.fillRect(left,Math.min(y(drawing.entry),y(drawing.target)),right-left,Math.abs(y(drawing.entry)-y(drawing.target)));ctx.fillStyle='#de565633';ctx.fillRect(left,Math.min(y(drawing.entry),y(drawing.stop)),right-left,Math.abs(y(drawing.entry)-y(drawing.stop)));line(drawing.entry,'#568ee8','Entry');line(drawing.stop,'#de5656','Stop');line(drawing.target,'#20a06b',`Target ${drawing.ratio}R`); }
+      const line = (price,color) => { ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(padding,y(price));ctx.lineTo(w-padding,y(price));ctx.stroke(); };
+      if(drawing.kind==='line') line(drawing.price,drawing.color||'#568ee8');
+      else { const left=x(drawing.time),right=x(drawing.time2); ctx.fillStyle='#20a06b33';ctx.fillRect(left,Math.min(y(drawing.entry),y(drawing.target)),right-left,Math.abs(y(drawing.entry)-y(drawing.target)));ctx.fillStyle='#de565633';ctx.fillRect(left,Math.min(y(drawing.entry),y(drawing.stop)),right-left,Math.abs(y(drawing.entry)-y(drawing.stop)));line(drawing.entry,'#568ee8');line(drawing.stop,'#de5656');line(drawing.target,'#20a06b'); }
       }
       ctx.restore();
     }
@@ -1191,7 +1191,7 @@
       if(d.kind==='ray'&&px>=x(d.time)-10&&Math.abs(py-y(d.price))<14)return i;
       if(d.kind==='vertical'&&Math.abs(px-x(d.time))<14)return i;
       if(d.kind==='line'&&Math.abs(py-y(d.price))<14)return i;
-      if(['long','short'].includes(d.kind)&&[d.entry,d.stop,d.target].some(p=>Math.abs(py-y(p))<14))return i;
+      if(['long','short'].includes(d.kind)&&px>=Math.min(x(d.time),x(d.time2))-14&&px<=Math.max(x(d.time),x(d.time2))+14&&[d.entry,d.stop,d.target].some(p=>Math.abs(py-y(p))<14))return i;
       if(d.kind==='text'&&px>=x(d.time)-10&&px<=x(d.time)+$('#replay-canvas').getContext('2d').measureText(d.text).width+10&&Math.abs(py-y(d.price))<22)return i;
       if(['trend','rectangle','fib'].includes(d.kind)){const ax=x(d.time),ay=y(d.price),bx=x(d.time2),by=y(d.price2);
         if(['rectangle','fib'].includes(d.kind)&&px>=Math.min(ax,bx)-10&&px<=Math.max(ax,bx)+10&&py>=Math.min(ay,by)-10&&py<=Math.max(ay,by)+10)return i;
@@ -1202,7 +1202,7 @@
   }
   function drawingHandles(d){
     if(!chartTransform)return [];const {x,y,w}=chartTransform;
-    if(['long','short'].includes(d.kind))return ['entry','stop','target'].map(field=>({x:x(d.time),y:y(d[field]),field}));
+    if(['long','short'].includes(d.kind))return ['entry','stop','target'].map(field=>({x:x(d.time),y:y(d[field]),field,time:'time'}));
     if(d.kind==='path')return d.points.map((p,point)=>({x:x(p.time),y:y(p.price),point}));
     if(d.kind==='vertical')return [{x:x(d.time),y:chartTransform.h/2,field:'price',time:'time'}];
     if(d.kind==='line')return [{x:w/2,y:y(d.price),field:'price'}];
@@ -1230,7 +1230,7 @@
     const price=chartTransform.price(py),time=chartTransform.time(px);if(!Number.isFinite(price)||!Number.isFinite(time))return;
     const d={...drag.original};
     if(d.kind==='path'){d.points=d.points.map((p,i)=>drag.handle?i===drag.handle.point?{price,time}:p:{price:p.price+price-drag.price,time:p.time+time-drag.time});}
-    else if(drag.handle){d[drag.handle.field]=price;if(drag.handle.time)d[drag.handle.time]=time;}
+    else if(drag.handle){d[drag.handle.field]=price;if(drag.handle.time){const dt=time-d[drag.handle.time];d[drag.handle.time]=time;if(['long','short'].includes(d.kind))d.time2+=dt;}}
     else{const dp=price-drag.price,delta=time-drag.time;for(const k of ['price','price2','entry','stop','target'])if(d[k]!==undefined)d[k]+=dp;for(const k of ['time','time2'])if(d[k]!==undefined)d[k]+=delta;}
     if(['price','price2','entry','stop','target'].some(k=>d[k]!==undefined&&(!Number.isFinite(d[k])||d[k]<=0)))return;
     if(['long','short'].includes(d.kind)){
@@ -1325,7 +1325,7 @@
   $('#chart-tool').addEventListener('change',()=>{
     placementStart=null;const kind=$('#chart-tool').value;
     placementAim=kind!=='cursor'&&chartTransform?{px:chartTransform.w/2,py:chartTransform.h/2}:null;
-    if(kind!=='cursor')$('#chart-help').textContent=(['line','ray','vertical','text'].includes(kind)?'Aim, then tap to place.':'Aim and tap the first point, then the second point.')+' You can also press, drag to aim, and release. Esc cancels.';
+    if(kind!=='cursor')$('#chart-help').textContent=['line','ray','vertical','text'].includes(kind)?'Tap a point · Esc to cancel':'Tap two points · drag to size';
     redrawChart();
   });
   placementStage.addEventListener('pointermove',event=>{

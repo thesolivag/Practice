@@ -10,7 +10,7 @@
  if(document.body.dataset.standalone==='charts'){try{vertical=localStorage.getItem(key+'.chartsVertical.v2')==='true';}catch{vertical=false;}}
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(favourites));localStorage.setItem(key+'.show',String(showFav));localStorage.setItem(key+'.vertical',String(vertical));if(document.body.dataset.standalone==='charts')localStorage.setItem(key+'.chartsVertical.v2',String(vertical));}catch{}};
  function sync(){panel.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===$('chart-tool').value)));panel.querySelectorAll('[data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===$('chart-timeframe').value)));}
- function pick(kind){if(kind!=='cursor')selection.hidden=true;$('chart-tool').value=kind;$('chart-tool').dispatchEvent(new Event('change',{bubbles:true}));if(kind!=='text')$('chart-tools-panel').open=false;sync();}
+ function pick(kind){if(kind!=='cursor')selection.hidden=true;$('chart-tool').value=kind;$('chart-tool').dispatchEvent(new Event('change',{bubbles:true}));if(kind!=='text')$('chart-tools-panel').open=false;setDockExpanded(false);sync();}
  const bottom=document.createElement('div');bottom.className='workspace-bottom';panel.append(bottom);bottom.append($('workspace-symbol'),$('chart-timeframe'));
  const details=$('chart-tools-panel');bottom.append(details);const summary=details.querySelector('summary');summary.innerHTML=icon('tools');summary.title='Drawing tools';summary.setAttribute('aria-label','Drawing tools');
  const replayToggle=button('Replay controls',()=>{const controls=panel.querySelector('.replay-playback');controls.hidden=!controls.hidden;if(!controls.hidden)$('chart-select-start').click();else if($('replay-play').textContent==='Pause')$('replay-play').click();},'replay');bottom.append(replayToggle);
@@ -21,7 +21,10 @@
  const overlay=document.createElement('div');overlay.className='workspace-market-overlay';overlay.innerHTML='<div id="workspace-market-name"></div><div id="workspace-market-change"></div>'; $('replay-chart-stage').append(overlay);
  $('replay-chart-stage').append($('workspace-favourites'));
  const floating=document.body.dataset.standalone==='charts';
+ let dockExpanded=false;
  const grip=button('Drag favourite tools',()=>{});grip.className='favourites-drag-handle';grip.textContent='⠿';
+ const dockToggle=button('Show drawing shortcuts',()=>setDockExpanded(!dockExpanded),'tools');dockToggle.className='favourites-toggle';
+ function setDockExpanded(value){dockExpanded=!!value;const bar=$('workspace-favourites');bar.classList.toggle('compact',!dockExpanded);dockToggle.setAttribute('aria-expanded',String(dockExpanded));dockToggle.setAttribute('aria-label',dockExpanded?'Hide drawing shortcuts':'Show drawing shortcuts');dockToggle.title=dockExpanded?'Hide drawing shortcuts':'Show drawing shortcuts';requestAnimationFrame(positionDock);}
  let dockPosition={x:0,y:null},dockDrag=null;
  try{dockPosition=JSON.parse(localStorage.getItem(key+'.position'))||dockPosition;}catch{}
  function dockRoom(){const stage=$('replay-chart-stage'),bar=$('workspace-favourites');return {maxX:Math.max(0,stage.clientWidth-(window.SLKCharts?.priceAxisWidth?.()||0)-bar.offsetWidth-16),maxY:Math.max(0,stage.clientHeight-bar.offsetHeight-16)};}
@@ -64,13 +67,13 @@
  const footer=document.createElement('div');footer.className='workspace-sheet-footer';const show=button('Show favourites on chart',()=>{showFav=!showFav;save();render();});const direction=button('Horizontal',()=>{vertical=!vertical;save();render();});footer.append(show,direction);sheet.append(footer);
  function render(){
   tabs.replaceChildren();for(const name of ['Favourites','Tools','Lines','Gann & Fib','Positions','Shapes','Text']){const b=button(name,()=>{tab=name;render();});b.setAttribute('aria-pressed',String(tab===name));tabs.append(b);}
-  const list=$('workspace-tool-list'),bar=$('workspace-favourites'),query=$('workspace-tool-search').value.toLowerCase().trim();list.replaceChildren();bar.replaceChildren();if(floating)bar.append(grip);
+  const list=$('workspace-tool-list'),bar=$('workspace-favourites'),query=$('workspace-tool-search').value.toLowerCase().trim();list.replaceChildren();bar.replaceChildren();if(floating)bar.append(grip);bar.append(dockToggle);
   const selected=tools.filter(t=>(query||tab==='Tools'||tab===t[2]||tab==='Favourites'&&favourites.includes(t[0]))&&(!query||t[1].toLowerCase().includes(query)));
   for(const group of [...new Set(selected.map(t=>t[2]))]){const h=document.createElement('h3');h.textContent={Lines:'Trend line tools',Positions:'Forecasting and measurement tools',Shapes:'Geometric shapes',Text:'Text and notes'}[group]||group;list.append(h);const grid=document.createElement('div');grid.className='workspace-tool-grid';list.append(grid);
    for(const [id,name] of selected.filter(t=>t[2]===group)){const tile=document.createElement('div');tile.className='workspace-tool-tile';const choose=button(name,()=>pick(id),id);choose.dataset.tool=id;const label=document.createElement('span');label.textContent=name;choose.append(label);const star=button(`${favourites.includes(id)?'Remove':'Add'} ${name} ${favourites.includes(id)?'from':'to'} favourites`,()=>{favourites=favourites.includes(id)?favourites.filter(x=>x!==id):[...favourites,id];save();render();});star.className='workspace-star';star.textContent=favourites.includes(id)?'★':'☆';star.setAttribute('aria-pressed',String(favourites.includes(id)));tile.append(choose,star);grid.append(tile);}
   }
   if(!selected.length){const p=document.createElement('p');p.className='workspace-empty';p.textContent=query?'No matching drawing tools.':'Star tools in the Tools tab to pin them here.';list.append(p);}
-  for(const id of favourites){const name=tools.find(t=>t[0]===id)[1],b=button(name,()=>pick(id),id);b.dataset.tool=id;bar.append(b);}bar.hidden=!showFav||!favourites.length;bar.classList.toggle('vertical',vertical);show.setAttribute('aria-pressed',String(showFav));direction.textContent=vertical?'Vertical ›':'Horizontal ›';sync();if(floating)requestAnimationFrame(positionDock);
+  for(const id of favourites){const name=tools.find(t=>t[0]===id)[1],b=button(name,()=>pick(id),id);b.dataset.tool=id;bar.append(b);}bar.hidden=!showFav||!favourites.length;bar.classList.toggle('vertical',vertical);bar.classList.toggle('compact',!dockExpanded);show.setAttribute('aria-pressed',String(showFav));direction.textContent=vertical?'Vertical ›':'Horizontal ›';sync();if(floating)requestAnimationFrame(positionDock);
  }
  $('workspace-tools-close').onclick=()=>{details.open=false;summary.focus();};$('workspace-tool-search').oninput=render;
  details.addEventListener('toggle',()=>{panel.classList.toggle('workspace-sheet-open',details.open);if(details.open){render();$('workspace-tools-close').focus({preventScroll:true});}});
