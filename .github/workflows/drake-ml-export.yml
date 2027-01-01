@@ -1,0 +1,93 @@
+name: Drake ML research cTrader export
+# Read-only IC Markets cTrader M1 export for a separate model audit.
+# The live Drake workflow and its order path are not changed.
+on:
+  workflow_dispatch:
+    inputs:
+      from_utc:
+        description: "First UTC date, inclusive (YYYY-MM-DD)"
+        required: true
+        default: "2026-11-15"
+      to_exclusive_utc:
+        description: "Last UTC date, exclusive; blank means today UTC"
+        required: false
+        default: ""
+  push:
+    branches: [research/drake-ml-audit]
+    paths: [.github/workflows/drake-ml-export.yml]
+permissions:
+  contents: read
+concurrency:
+  group: drake-ml-readonly-export
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}
+      CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+      CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}
+      CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}
+      CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+      CTRADER_ENV: demo
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_CA: ${{ secrets.DATABASE_CA }}
+      FROM_UTC: ${{ inputs.from_utc || '2026-11-15' }}
+      TO_EXCLUSIVE_UTC: ${{ inputs.to_exclusive_utc }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/adoring-planck-pxd372
+          path: self
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: claude-kevin-king
+          path: kk
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q "protobuf>=3.20" pandas numpy requests pymysql websocket-client
+      - name: Validate dates and broker access
+        run: |
+          python - <<'PY'
+          import datetime as dt, os
+          start=dt.date.fromisoformat(os.environ['FROM_UTC'])
+          end=dt.date.fromisoformat(os.environ['TO_EXCLUSIVE_UTC'] or dt.datetime.now(dt.timezone.utc).date().isoformat())
+          if not start < end <= dt.datetime.now(dt.timezone.utc).date():
+              raise SystemExit('Require a completed UTC date range; end is exclusive')
+          if (end-start).days > 370:
+              raise SystemExit('Limit each export to 370 days')
+          required=('CTRADER_CLIENT_ID','CTRADER_CLIENT_SECRET','DATABASE_URL')
+          missing=[name for name in required if not os.environ.get(name)]
+          if missing:raise SystemExit('Missing broker research prerequisites: '+', '.join(missing))
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'END_UTC={end.isoformat()}\n')
+          print(f'Read-only XAUUSD M1 export {start} through {end} exclusive')
+          PY
+      - name: Export broker candles
+        env:
+          PYTHONPATH: ${{ github.workspace }}/kk
+        run: |
+          python self/tools/drake_fetch_ctrader.py --jobs "XAUUSD:${FROM_UTC}:${END_UTC}" --out research-export
+          test -s research-export/XAUUSD_M1.csv.gz
+      - name: Validate export
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          p='research-export/XAUUSD_M1.csv.gz'
+          d=pd.read_csv(p,parse_dates=['time'])
+          if d.empty or d.time.isna().any() or d.time.duplicated().any() or not d.time.is_monotonic_increasing:
+              raise SystemExit('Missing, duplicate or unordered M1 candles')
+          if not set(('time','open','high','low','close')).issubset(d.columns):
+              raise SystemExit('Missing OHLC columns')
+          print(f'Exported {len(d)} broker M1 bars: {d.time.iloc[0]} .. {d.time.iloc[-1]}')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drake-ic-ctrader-m1-${{ github.run_id }}
+          path: research-export/XAUUSD_M1.csv.gz
+          retention-days: 30
+          if-no-files-found: error
