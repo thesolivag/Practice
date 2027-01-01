@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q "protobuf>=3.20" pandas numpy requests pymysql websocket-client
+      - run: pip install -q "protobuf>=3.20" pandas numpy requests pymysql websocket-client "psycopg[binary]>=3.2,<4"
       - name: Validate dates and broker access
         run: |
           python - <<'PY'
