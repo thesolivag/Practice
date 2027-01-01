@@ -10,6 +10,7 @@ import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
+import time
 import pandas as pd
 import ic_trader
 
@@ -37,7 +38,17 @@ def main():
                 for period in pd.period_range(start=start,end=end-pd.Timedelta(days=1),freq='M'):
                     lo=max(start,period.start_time)
                     hi=min(end,(period+1).start_time)
-                    hist=ex._history(client,millis(lo.isoformat()),millis(hi.isoformat()))
+                    for retry in range(4):
+                        try:
+                            hist=ex._history(client,millis(lo.isoformat()),millis(hi.isoformat()))
+                            break
+                        except Exception as exc:
+                            if 'rate limit' not in str(exc).lower() and 'BLOCKED_PAYLOAD_TYPE' not in str(exc):
+                                raise
+                            if retry==3:raise
+                            pause=20*(retry+1)
+                            print(f'{alias} broker history throttled; waiting {pause}s',flush=True)
+                            time.sleep(pause)
                     for pid,p in hist.items():
                         if not p['closed']:continue
                         open_utc=pd.to_datetime(p['open_t'],unit='ms',utc=True)
@@ -48,6 +59,7 @@ def main():
                             open_utc=open_utc.isoformat(),close_utc=close_utc.isoformat(),
                             side=p['side'],entry=p['entry'],exit=p.get('exit'),
                             stop=p.get('sl'),target=p.get('tp'),net_usd=p['net']))
+                    time.sleep(2)
                 print(f"{alias} {account['env']}: history retrieved",flush=True)
             except Exception as exc:
                 errors.append(f"{alias} {account['env']}: {type(exc).__name__}: {str(exc)[:160]}")
