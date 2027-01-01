@@ -7,12 +7,27 @@ from fastapi import Depends, HTTPException
 from slk import instruments
 import journal_replay
 import live_history
+import alert_quotes
 
 _LOCK = threading.Lock()
 _CACHE = OrderedDict()
 _INFLIGHT = set()
 _MAX_CACHE = 64
 _TTL = 60
+
+
+def _clock_meta(now, tf, pair):
+    try:
+        if tf == 'MN':
+            from webapp.replay_monthly import bounds
+            candle_open, candle_close = bounds(now, pair)
+        else:
+            candle_open, candle_close = journal_replay._bucket(now, tf, pair)
+        return dict(server_time=now, candle_open=candle_open, candle_close=candle_close,
+                    market_open=journal_replay._expected_hour(now//3600*3600, pair))
+    except ValueError:
+        # A broker DST edge may be ambiguous. Do not display a false close time.
+        return dict(server_time=now, candle_open=None, candle_close=None, market_open=False)
 
 
 def latest(db, uid, pair, timeframe):
@@ -31,7 +46,7 @@ def latest(db, uid, pair, timeframe):
         cached = _CACHE.get(key)
         if cached and now-cached[0] < _TTL:
             _CACHE.move_to_end(key)
-            return cached[1]
+            return {**cached[1], **_clock_meta(now, tf, src['pair'])}
         if key in _INFLIGHT:
             return {'available': False, 'status': 'loading', 'retry_after': 3,
                     'message': 'This chart is already loading. It will retry automatically.'}
@@ -51,6 +66,7 @@ def latest(db, uid, pair, timeframe):
         failure_message = view.get('message')
         view = {**view, 'snapshot_at': now, 'refresh_after': _TTL,
                 'message': 'IC Markets completed candles and partial higher-timeframe candles from available closed source bars. Quote samples are separate; this is not a tick stream.'}
+        view.update(_clock_meta(now, tf, src['pair']))
         if view.get('refresh_pending'):
             view['message'] = 'Showing available IC Markets candles while newer history refreshes.'
         if not view.get('available'):
@@ -71,3 +87,10 @@ def register_routes(app, require_user, db):
     @app.get('/api/charts/latest')
     def latest_chart(pair: str, timeframe: str = 'H1', user=Depends(require_user)):
         return latest(db, user['id'], pair, timeframe)
+
+    @app.get('/api/charts/quote')
+    def chart_quote(pair: str, user=Depends(require_user)):
+        try:
+            return alert_quotes.preview(pair, interval=alert_quotes.CHART_TTL)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None

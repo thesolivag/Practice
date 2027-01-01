@@ -9,14 +9,15 @@ _CACHE = OrderedDict()
 _ATTEMPTS = deque()
 _LOCK = threading.Lock()
 TTL = 60
+CHART_TTL = 5
 MAX_CACHE = 128
-MAX_REQUESTS_PER_MINUTE = 12
+MAX_REQUESTS_PER_MINUTE = 18
 
 
-def _unavailable(pair, reason='Broker quote unavailable; try again shortly.'):
+def _unavailable(pair, reason='Broker quote unavailable; try again shortly.', interval=TTL):
     return dict(pair=pair, available=False, fresh=False, price=None, quote_time=None, timestamp=None,
                 source='Deriv' if instruments.is_deriv(pair) else 'IC Markets',
-                reason=reason, refresh_after=TTL)
+                reason=reason, refresh_after=interval)
 
 
 def _fetch(pair):
@@ -31,31 +32,37 @@ def _fetch(pair):
             requirements={pair: {'quote': True, 'timeframes': []}}).get(pair, {})
 
 
-def preview(pair):
+def preview(pair, *, interval=TTL):
+    if interval not in (TTL, CHART_TTL):
+        raise ValueError('Unsupported quote refresh interval')
     pair = str(pair).strip().upper()
     if pair not in user_alerts.symbols():
         raise ValueError('Choose a symbol from the broker catalogue')
     if not _LOCK.acquire(blocking=False):
-        return _unavailable(pair, 'Quote service busy; try again shortly.')
+        return _unavailable(pair, 'Quote service busy; try again shortly.', interval)
     try:
         now = time.time()
         cached = _CACHE.get(pair)
-        if cached and now-cached[0] < TTL:
+        if cached and now-cached[0] < interval:
             result = dict(cached[1])
             # Recheck actual provider timestamp, not just the cache age.
             if result['available'] and not user_alerts.fresh_quote(result['price'], result['quote_time'], now):
-                return _unavailable(pair, 'Latest broker quote is stale. Market may be closed.')
+                return _unavailable(pair, 'Latest broker quote is stale. Market may be closed.', interval)
+            if result['available'] and interval == CHART_TTL and now-int(result['quote_time'])>15:
+                return _unavailable(pair, 'Latest broker quote is stale. Market may be closed.', interval)
+            result['refresh_after'] = interval
             return result
         while _ATTEMPTS and _ATTEMPTS[0] <= now-60:
             _ATTEMPTS.popleft()
         if len(_ATTEMPTS) >= MAX_REQUESTS_PER_MINUTE:
-            return _unavailable(pair, 'Quote refresh limit reached; try again in one minute.')
+            return _unavailable(pair, 'Quote refresh limit reached; try again in one minute.', interval)
         _ATTEMPTS.append(now)
-        result = _unavailable(pair)
+        result = _unavailable(pair, interval=interval)
         try:
             data = _fetch(pair)
             price, stamp = data.get('quote'), data.get('quote_time')
-            if user_alerts.fresh_quote(price, stamp, time.time()):
+            checked_at = time.time()
+            if user_alerts.fresh_quote(price, stamp, checked_at) and (interval != CHART_TTL or checked_at-int(stamp)<=15):
                 result.update(available=True, fresh=True, price=float(price), quote_time=int(stamp), timestamp=int(stamp),
                               formatted=instruments.fmt(pair, price), reason=None)
             elif stamp is not None:

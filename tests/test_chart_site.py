@@ -45,6 +45,7 @@ def test_requires_authentication(source):
     chart_site.register_routes(app, deny, None)
     response=TestClient(app).get('/api/charts/latest?pair=EURUSD')
     assert response.status_code == 401
+    assert TestClient(app).get('/api/charts/quote?pair=EURUSD').status_code == 401
     source.assert_not_called()
 
 @pytest.mark.parametrize('timeframe', ['M5', 'H4', 'D', 'W'])
@@ -93,6 +94,7 @@ def test_daily_weekly_open_from_recent_broker_bars_without_replay_cache(monkeypa
     result = chart_site.latest(NoReplayCache(), 1, 'BTCUSD', timeframe)
     assert result['available'] and result['provider'] == 'ctrader'
     assert result['bars'] and result['cursor']
+    assert result['market_open'] and result['candle_open'] <= now < result['candle_close']
 
 def test_unavailable_retains_actionable_loader_message(source):
     source.side_effect=None

@@ -643,7 +643,7 @@
     }
   }
   document.addEventListener('charts-indicator',e=>{if(!standalone||!replayViewport)return;const {kind,enabled}=e.detail;if(!['sma','ema'].includes(kind))return;if(!chartsIndicators[kind])chartsIndicators[kind]={series:replayViewport.chart.addSeries(LightweightCharts.LineSeries,{color:kind==='sma'?'#eebc63':'#9a8cff',lineWidth:1,priceLineVisible:false,lastValueVisible:false})};chartsIndicators[kind].series.applyOptions({visible:enabled});updateChartIndicators();});
-  let replayViewport=null, replayOlder=[], historyBusy=false, historyBefore=null, historyMore=true, historyUser=false, selectReplayStart=false, replayProvider=null;
+  let replayViewport=null, replayOlder=[], historyBusy=false, historyBefore=null, historyMore=true, historyUser=false, selectReplayStart=false, replayProvider=null, liveSample=null;
   let chartPath = [];
   let chartDrawings = [], chartPending = null, chartTransform = null, chartCount = 100, chartOffset = 0;
   const replayZone = () => settings.display_tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -682,7 +682,7 @@
     replayTimer = null; $("#replay-play").textContent = "Play";
   }
   function clearReplay(message = "Choose settings and open a replay.") {
-    stopReplay(); chartPath=[];$('#workspace-path-done').hidden=true; chartStatus(''); selectReplayStart=false; drawingDrag=null; drawingDragged=false; $('#chart-tool').value='cursor'; replayViewport?.interactions(true); chartTransform=null; replayViewport?.clear(); Object.values(chartsIndicators).forEach(x=>x.series.setData([])); replayOlder=[]; replayProvider=null; historyBefore=null; historyMore=true; historyUser=false; historyBusy=false; chartFull(false); replayGeneration++; replayState = null; replaySource = null;
+    stopReplay(); liveSample=null; chartPath=[];$('#workspace-path-done').hidden=true; chartStatus(''); selectReplayStart=false; drawingDrag=null; drawingDragged=false; $('#chart-tool').value='cursor'; replayViewport?.interactions(true); chartTransform=null; replayViewport?.clear(); Object.values(chartsIndicators).forEach(x=>x.series.setData([])); replayOlder=[]; replayProvider=null; historyBefore=null; historyMore=true; historyUser=false; historyBusy=false; chartFull(false); replayGeneration++; replayState = null; replaySource = null;
     $("#replay-panel").hidden = true;
     $("#replay-canvas").getContext("2d").clearRect(0,0,$("#replay-canvas").width,$("#replay-canvas").height);
     $("#replay-caption").textContent = ""; $("#replay-bar").textContent = ""; $("#replay-markers").textContent = "";
@@ -1383,11 +1383,32 @@
       replayViewport.candles.applyOptions({upColor:light?'#089981':'#26a69a',downColor:light?'#f23645':'#ef5350',wickUpColor:light?'#089981':'#26a69a',wickDownColor:light?'#f23645':'#ef5350',borderVisible:light,borderUpColor:'#111111',borderDownColor:'#111111'});
     },
     fit:()=>replayViewport?.fit(),
+    sampleQuote(price, timestamp) {
+      const state=replayState, start=Number(state?.candle_open), end=Number(state?.candle_close);
+      price=Number(price);timestamp=Number(timestamp);
+      if(!this.latestMode||!replayViewport||!state?.available||!state.market_open||
+         !Number.isFinite(price)||price<=0||!Number.isFinite(timestamp)||
+         !Number.isFinite(start)||!Number.isFinite(end)||!(start<=timestamp&&timestamp<end))return false;
+      const source=state.forming_bar?.time===start?state.forming_bar:null;
+      const open=Number(source?.open??price);
+      if(!Number.isFinite(open)||open<=0)return false;
+      if(!liveSample||liveSample.start!==start||liveSample.pair!==state.pair||liveSample.timeframe!==state.timeframe)
+        liveSample={start,pair:state.pair,timeframe:state.timeframe,high:open,low:open};
+      liveSample.high=Math.max(liveSample.high,Number(source?.high??open),price);
+      liveSample.low=Math.min(liveSample.low,Number(source?.low??open),price);
+      const bar={time:start,end,open,high:liveSample.high,low:liveSample.low,close:price,forming:true,quote_sampled:true,as_of:timestamp};
+      const bars=replayViewport.bars.filter(item=>item.time!==start&&item.time<start);
+      bars.push(bar);
+      replayViewport.set(bars,`${state.pair}:${state.timeframe}:${replayGeneration}`);
+      updateChartIndicators();
+      $('#replay-bar').textContent=`${replayDate(start)} · sampled broker bid ${this.priceText(price)} at ${replayDate(timestamp)} · open/high/low of the forming candle may miss moves between samples.`;
+      return true;
+    },
     async latest(pair, timeframe) {
       stopReplay();
       const changed=!replayState||replayState.pair!==pair||replayState.timeframe!==timeframe||!this.latestMode;
       this.latestMode=true;
-      if(changed){chartDrawings=[];chartHistory=[];chartRedo=[];chartSelected=-1;syncDrawingEditor();clearReplay('Loading IC Markets candles…');}
+      if(changed){liveSample=null;chartDrawings=[];chartHistory=[];chartRedo=[];chartSelected=-1;syncDrawingEditor();clearReplay('Loading IC Markets candles…');}
       const generation=replayGeneration;
       chartStatus('Loading IC Markets candles…');
       try {
