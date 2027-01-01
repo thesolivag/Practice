@@ -4,6 +4,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import time
 import threading
 from contextlib import asynccontextmanager
@@ -32,6 +33,34 @@ from slk import terms as T  # stdlib only
 log = logging.getLogger("slk.webapp")
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_AGE = 24 * 3600
+
+
+def _build_id():
+    deployed_commit = os.environ.get("RENDER_GIT_COMMIT", "").strip()
+    if deployed_commit:
+        return deployed_commit[:12]
+    digest = hashlib.sha256()
+    for path in (Path(__file__), STATIC / "index.html", STATIC / "app.js",
+                 STATIC / "standalone_charts.js", STATIC / "app_update.js"):
+        if path.is_file():
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
+BUILD_ID = _build_id()
+
+
+def _page_html(standalone=False):
+    page = (STATIC / "index.html").read_text()
+    if standalone:
+        page = page.replace('<title>SLK Bias</title>', '<title>Solivag Charts · IC Markets</title>')
+        page = page.replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>', '')
+        page = page.replace('<body>', '<body data-standalone="charts">')
+        page = page.replace('</head>', pwa.HEAD + '<link rel="stylesheet" href="/static/standalone_charts.css?v=drawing-ux2"></head>')
+        page = page.replace('</body>', '<script src="/static/standalone_charts.js?v=safe-focus16"></script><script src="/static/pwa/install.js?v=1"></script></body>')
+    page = page.replace('</head>', f'<meta name="slk-build" content="{BUILD_ID}"></head>')
+    return re.sub(r'((?:src|href)="/static/[^"?]+)(?:\?v=[^"]*)?"',
+                  lambda match: f'{match.group(1)}?v={BUILD_ID}"', page)
 
 BIAS_STATUSES = {"TAPPED", "CONFIRMED", "TARGET_HIT", "INVALIDATED", "ENDED_FLIP", "CANCELLED"}
 ACTIVE_BIAS = ("TAPPED", "CONFIRMED")
@@ -161,20 +190,20 @@ def version():
 
 @app.get("/")
 def index():
-    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(_page_html(), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/app-version")
+def app_version():
+    return JSONResponse({"version": BUILD_ID}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/charts")
 @app.get("/charts/")
 def standalone_charts():
     from fastapi.responses import HTMLResponse
-    page = (STATIC / "index.html").read_text()
-    page = page.replace('<title>SLK Bias</title>', '<title>Solivag Charts · IC Markets</title>')
-    page = page.replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>', '')
-    page = page.replace('<body>', '<body data-standalone="charts">')
-    page = page.replace('</head>', pwa.HEAD + '<link rel="stylesheet" href="/static/standalone_charts.css?v=drawing-ux2"></head>')
-    page = page.replace('</body>', '<script src="/static/standalone_charts.js?v=safe-focus16"></script><script src="/static/pwa/install.js?v=1"></script></body>')
-    return HTMLResponse(page, headers={"Cache-Control": "no-store"})
+    return HTMLResponse(_page_html(standalone=True), headers={"Cache-Control": "no-store"})
 
 
 import chart_site

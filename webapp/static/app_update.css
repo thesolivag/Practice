@@ -1,0 +1,32 @@
+.app-update-notice {
+  position: fixed;
+  z-index: 100000;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 14px;
+  color: #f5f7fb;
+  background: #202938;
+  border: 1px solid #7385a0;
+  border-radius: 14px;
+  box-shadow: 0 8px 32px #0009;
+  font: 14px/1.45 system-ui, sans-serif;
+}
+.app-update-notice[hidden] { display: none; }
+.app-update-notice strong { display: block; font-size: 16px; }
+.app-update-notice p { margin: 4px 0 12px; }
+.app-update-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.app-update-actions button {
+  min-height: 40px;
+  padding: 8px 14px;
+  color: #f5f7fb;
+  background: #39485d;
+  border: 1px solid #71839a;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+.app-update-actions button[data-update-now] { color: #fff; background: #245dbc; border-color: #5792f3; }
+.app-update-toast { pointer-events: none; text-align: center; }

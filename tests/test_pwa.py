@@ -1,6 +1,7 @@
 from io import BytesIO
 from PIL import Image
 from test_webapp import client
+import re
 
 
 def test_chart_manifest_and_real_launcher_icons(client):
@@ -38,3 +39,18 @@ def test_offline_page_and_worker_keep_private_market_data_out_of_cache(client):
     assert "request.headers.has('X-Telegram-Init-Data')" in worker
     assert 'cache.put' not in worker
     assert "PUBLIC = [OFFLINE" in worker
+
+
+def test_app_build_check_and_assets_are_versioned(client):
+    version = client.get('/api/app-version')
+    assert version.status_code == 200
+    assert version.headers['cache-control'] == 'no-store'
+    build = version.json()['version']
+    assert re.fullmatch(r'[a-f0-9]{12}', build)
+    for route in ('/', '/charts'):
+        page = client.get(route)
+        assert page.headers['cache-control'] == 'no-store'
+        assert f'<meta name="slk-build" content="{build}">' in page.text
+        assert f'/static/app_update.js?v={build}' in page.text
+        assert f'/static/app_update.css?v={build}' in page.text
+        assert f'/static/app.js?v={build}' in page.text
