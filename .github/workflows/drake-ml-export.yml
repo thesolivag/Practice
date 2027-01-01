@@ -14,7 +14,7 @@ on:
         default: ""
   push:
     branches: [research/drake-ml-audit]
-    paths: [.github/workflows/drake-ml-export.yml]
+    paths: [.github/workflows/drake-ml-export.yml, tools/drake_export_history.py]
 permissions:
   contents: read
 concurrency:
