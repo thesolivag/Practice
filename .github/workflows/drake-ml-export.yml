@@ -89,9 +89,17 @@ jobs:
               raise SystemExit('Broker history does not cover the requested range')
           print(f'Exported {len(d)} broker M1 bars: {d.time.iloc[0]} .. {d.time.iloc[-1]}')
           PY
+      - name: Export DRAKE broker positions (read-only)
+        env:
+          PYTHONPATH: ${{ github.workspace }}/kk:${{ github.workspace }}/self/drake_paper/paper
+        run: |
+          python self/tools/drake_export_history.py --from 2026-01-01 --to "${END_UTC}" --out research-export
       - uses: actions/upload-artifact@v4
         with:
-          name: drake-ic-ctrader-m1-${{ github.run_id }}
-          path: research-export/XAUUSD_M1.csv.gz
+          name: drake-ic-ctrader-audit-${{ github.run_id }}
+          path: |
+            research-export/XAUUSD_M1.csv.gz
+            research-export/broker_trades.csv
+            research-export/broker_days.csv
           retention-days: 30
           if-no-files-found: error
