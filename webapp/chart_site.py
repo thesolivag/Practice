@@ -37,8 +37,11 @@ def latest(db, uid, pair, timeframe):
                     'message': 'This chart is already loading. It will retry automatically.'}
         _INFLIGHT.add(key)
     try:
-        snapshot = live_history.load(db, src['pair'], now) if tf.startswith('H') else None
-        if tf.startswith('H') and snapshot is None:
+        # Daily and weekly charts can start from the same recent IC Markets H1
+        # snapshot as intraday charts. Requiring a separate 21-day replay cache
+        # window here makes them look broken when that history is not published.
+        snapshot = live_history.load(db, src['pair'], now) if tf.startswith('H') or tf in ('D', 'W') else None
+        if (tf.startswith('H') or tf in ('D', 'W')) and snapshot is None:
             return {'available': False, 'status': 'loading', 'retry_after': 3,
                     'message': 'Fetching recent IC Markets candles. This chart will retry automatically.'}
         options = {'snapshot': snapshot} if snapshot is not None else {}

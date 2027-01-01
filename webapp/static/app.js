@@ -1396,7 +1396,14 @@
         if(!data.available){chartStatus(data.message||'Candles unavailable.');feedback('#replay-feedback',data.message||'Candles unavailable.',true);return data;}
         replaySource={mode:'price',pair,start:new Date(data.clock*1000).toISOString(),timeframe};
         renderReplay(data);chartFull(false);chartStatus('');
-        if(changed)prefetchOlderReplay();
+        if(changed){
+          if(['D','W'].includes(timeframe)&&replayViewport?.bars.length){
+            // A recent H1 snapshot gets the chart open immediately; native
+            // broker pages then add enough context for useful daily/weekly views.
+            historyUser=true;
+            void loadOlderReplay();
+          }else prefetchOlderReplay();
+        }
         return data;
       } catch(e){if(generation===replayGeneration){chartStatus(e.message);feedback('#replay-feedback',e.message,true);}throw e;}
     }

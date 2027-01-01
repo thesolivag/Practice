@@ -1,6 +1,7 @@
 """Standalone charts must use IC feed and never share signed cursors across users."""
 import sys
 import threading
+from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import Mock
@@ -71,6 +72,27 @@ def test_live_anchor_passes_real_history_source_validation(monkeypatch):
         return {'available':True,'provider':'ctrader','bars':[]}
     monkeypatch.setattr(chart_site.journal_replay, 'replay_view', view)
     assert chart_site.latest(None,1,'BTCUSD','H4')['available']
+
+
+@pytest.mark.parametrize('timeframe', ['D', 'W'])
+def test_daily_weekly_open_from_recent_broker_bars_without_replay_cache(monkeypatch, timeframe):
+    chart_site._CACHE.clear()
+    chart_site._INFLIGHT.clear()
+    now = int(datetime(2027, 1, 1, 12, tzinfo=timezone.utc).timestamp())
+    monkeypatch.setattr(chart_site.time, 'time', lambda: now)
+    monkeypatch.setenv('TELEGRAM_BOT_TOKEN', 'test-signing-key')
+    hi = now // 3600 * 3600
+    rows = [[t, 100, 101, 99, 100.5] for t in range(hi - 14 * 86400, hi, 3600)]
+    monkeypatch.setattr(chart_site.live_history, 'load',
+                        lambda *args: {'rows': rows, 'provider': 'ctrader', 'refresh_pending': False})
+
+    class NoReplayCache:
+        def query(self, *args):
+            raise AssertionError('Recent daily and weekly charts must not require replay storage')
+
+    result = chart_site.latest(NoReplayCache(), 1, 'BTCUSD', timeframe)
+    assert result['available'] and result['provider'] == 'ctrader'
+    assert result['bars'] and result['cursor']
 
 def test_unavailable_retains_actionable_loader_message(source):
     source.side_effect=None

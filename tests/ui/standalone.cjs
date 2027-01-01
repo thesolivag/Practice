@@ -165,6 +165,15 @@ const root=path.resolve(__dirname,'../../webapp/static');
  assert.equal(await page.locator('.charts-header').isVisible(),width>=500);assert.equal(await page.locator('.charts-mobile-toolbar').isVisible(),width<500);
  if(width<500){await page.getByRole('button',{name:'Choose chart timeframe',exact:true}).click();await page.locator('#workspace-tf-sheet').getByRole('button',{name:'4h',exact:true}).click();}else await page.locator('#workspace-timeframes [data-tf=H4]').click();
  await page.waitForFunction(()=>document.querySelector('#chart-timeframe').value==='H4'&&!document.querySelector('#charts-latest').disabled);
+ for(const tf of ['D','W']){
+  const older=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/replay/history');
+  await page.locator('#chart-timeframe').evaluate((select,value)=>{select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));},tf);
+  await page.waitForFunction(value=>document.querySelector('#chart-timeframe').value===value&&!document.querySelector('#charts-latest').disabled,tf);
+  await older;
+  assert.equal(await page.locator('.charts-candle-state').isVisible(),false,`${tf} chart should open from recent broker candles`);
+ }
+ await page.locator('#chart-timeframe').evaluate(select=>{select.value='H4';select.dispatchEvent(new Event('change',{bubbles:true}));});
+ await page.waitForFunction(()=>document.querySelector('#chart-timeframe').value==='H4'&&!document.querySelector('#charts-latest').disabled);
  for(const expected of ['dark','light']){if(width<500){await page.getByRole('button',{name:'More chart options',exact:true}).click();await page.getByRole('button',{name:'Light / dark theme',exact:true}).click();}else await page.getByRole('button',{name:'Toggle light or dark chart theme',exact:true}).click();assert.equal(await page.locator('body').getAttribute('data-charts-theme'),expected);}
  if(width<500){await page.getByRole('button',{name:'Watchlist and alerts',exact:true}).click();assert(await page.locator('.charts-watchlist').isVisible());await page.getByRole('button',{name:'Close watchlist',exact:true}).click();assert(!await page.locator('.charts-watchlist').isVisible());}
  await page.locator(width<500?'#charts-mobile-market':'#charts-market').click();await page.getByLabel('Search all IC Markets instruments').fill('gbp');await page.locator('.charts-market-results').getByRole('button',{name:'GBPUSD',exact:true}).click();
