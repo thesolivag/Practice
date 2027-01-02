@@ -1,0 +1,85 @@
+name: Read-only KK pending setup review
+on:
+  push:
+    branches: [research/kk-demo-pending-audit-20270102]
+    paths: [.github/workflows/review-kk-pending1.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements-dev.txt cryptography
+      - name: Compare existing demo orders and candle history
+        env:
+          CTRADER_ENV: demo
+          CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID }}\n          CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}\n          CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN }}\n          CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN }}\n          CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}\n          DATABASE_URL: ${{ secrets.DATABASE_URL }}\n          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}\n          DATABASE_CA: ${{ secrets.DATABASE_CA }}\n          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,gzip
+from datetime import datetime,timezone,timedelta
+from slk import db,demo_execution as de
+from ctrader.client import CTraderClient
+from cryptography.hazmat.primitives import serialization,hashes
+from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+pub=serialization.load_pem_public_key(b"""-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAsrTxNPc3W1y435orkB98
+lWlA02Rjxn//q9xD/+ZF4N0HVj4ARGJvjl1RLy5uoPZjzyYI4WCVMK6xTzzc70H/
+hiA+bu3CEUaaLQWPTaMwLA4RKvZX2Lubvy+u3VRr6TIcQSEv4G5uMvh7jdrhyTPc
+YnubGHWlOlzWlLCMopIOuExDaK5nB1SEHDUlKdxeDAfXRkDtjj50Iy/miFgv8qsp
+yuaC7PouqATKzx67uUDf0FR35VmDo+p2c5yzQfiIhy0+e6sLSGIQ2bA2xSBZnQvH
+9b3aRoMtRTYH2UdACf2YmuqRJakQQl6c+FRyNZFMlY6GWdzjVdKgquZ6XpJWwdYx
+XrlIi3klpub1nC5zfGaWowcE4lWgs4l5sf0E57v7Pb72YjaA9opA+NjVBM0nK/kf
+FqWU2OvVh6B+ZjH/+6qG+BMXdLwqsxowNWjGOYhDHTQrDX05Cd1xG7shH3dKZIY+
+YKPzz/lUgmui4HeU5ggNm5cNKfb2gzHpNbZAit+0PQ3hAgMBAAE=
+-----END PUBLIC KEY-----
+""")
+out={}
+try:
+ now=datetime.now(timezone.utc)
+ out["now"]=now
+ out["entries"]=db.query("SELECT * FROM entries WHERE status='PENDING' OR created_at>=UTC_TIMESTAMP()-INTERVAL 35 DAY ORDER BY id DESC LIMIT 500")
+ out["bias"]=db.query("SELECT * FROM bias WHERE pair in ('EURGBP','EURJPY') AND (updated_at>=UTC_TIMESTAMP()-INTERVAL 60 DAY OR status='CONFIRMED') OR id IN (SELECT bias_id FROM entries WHERE status='PENDING' OR created_at>=UTC_TIMESTAMP()-INTERVAL 35 DAY) ORDER BY id DESC LIMIT 500")
+ aid=de.account_routes()["kk"]["account_id"]
+ reg={}
+ for r in db.query("SELECT client_id,entry_id,pair,state,plan,updated_at FROM demo_execution_orders WHERE entry_id>0 ORDER BY updated_at DESC LIMIT 300"):
+  plan=json.loads(r.pop("plan"))
+  if str(plan.get("account_id"))==str(aid) and plan.get("route")=="kk":
+   reg[r.pop("client_id")]=r
+ out["registry"]=list(reg.values())
+ with CTraderClient(env="demo",account_id=aid) as c:
+  assert c.account_is_live is False and str(c.account_id)==str(aid)
+  c.get_symbols()
+  out["open"]=[]
+  for order in c._reconcile().order:
+   o=c._order_dict(order)
+   out["open"].append(dict(pair=o["symbol"],side=o["side"],price=o["limit_price"],sl=o["stop_loss"],tp=o["take_profit"],entry=reg.get(o["client_order_id"],{}).get("entry_id"),opened=getattr(order.tradeData,"openTimestamp",0),changed=order.utcLastUpdateTimestamp))
+  pairs={"EURGBP","EURJPY"}|{r["pair"] for r in out["entries"] if r["status"]=="PENDING"}|{o["pair"] for o in out["open"] if o["pair"]}
+  for r in list(reg.values())[:12]:
+   pairs.add(r["pair"])
+  out["bars"]={}
+  for p in sorted(pairs):
+   for tf,days in [("H1",120),("M5",21)]:
+    try:out["bars"][p+tf]=c.get_trendbars(p,tf,now-timedelta(days=days),now).to_csv()
+    except Exception as e:out["bars"][p+tf]=type(e).__name__
+except Exception as e:
+ import traceback
+ out["error"]=[type(e).__name__,traceback.extract_tb(e.__traceback__)[-1].lineno,str(e)[:180] if type(e).__name__ in ("AttributeError","KeyError","ProgrammingError") else ""]
+k=AESGCM.generate_key(bit_length=256)
+nonce=os.urandom(12)
+wrapped=pub.encrypt(k,padding.OAEP(mgf=padding.MGF1(hashes.SHA256()),algorithm=hashes.SHA256(),label=None))
+open("audit.enc","wb").write(wrapped+nonce+AESGCM(k).encrypt(nonce,gzip.compress(json.dumps(out,default=str).encode()),None))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-encrypted
+          path: audit.enc
+          retention-days: 1
